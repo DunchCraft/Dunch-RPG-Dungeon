@@ -218,5 +218,5 @@ All six steps are done and approved. These came from playing the build.
 ## Published to GitHub and Nwah Launcher (2026-12-22)
 
 - Source: https://github.com/DunchCraft/Dunch-RPG-Dungeon (public). Purchased-pack art, Mixamo clips and UI art are not committed.
-- Release v0.1.0 carries `Aetherfall-Windows.zip`; the launcher lists the game as `aetherfall-the-living-codex`.
+- Latest release v0.1.1 (publisher renamed to DunchCraft) carries `Aetherfall-Windows.zip`; the launcher lists the game as `aetherfall-the-living-codex`.
 - Publish an update: close Unity, then `Tools\Release\publish.ps1 -Notes "..."` (see README).
