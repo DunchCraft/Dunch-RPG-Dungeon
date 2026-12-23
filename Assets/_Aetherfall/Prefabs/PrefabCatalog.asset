@@ -1,0 +1,4595 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceda6bfe6bb207a4b8fd83ff258e66c2, type: 3}
+  m_Name: PrefabCatalog
+  m_EditorClassIdentifier: Aetherfall.View::Aetherfall.View.PrefabCatalog
+  entries:
+  - id: altar
+    kind: 0
+    prefab: {fileID: 4279176763133908863, guid: 2e23857ee5eeec54f8146d9ed339a884, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.399, z: 0}
+      m_Extent: {x: 0.6934, y: 0.399, z: 1.1095}
+    sourcePivot: {x: -0.004, y: 0, z: -0.0115}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - altar
+    - cover_half
+  - id: banner
+    kind: 0
+    prefab: {fileID: 286355087165515164, guid: b1f2478f61b53e84f953d6f06303e6cb, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 2.3133, z: 0}
+      m_Extent: {x: 0.6263, y: 2.3133, z: 0.2014}
+    sourcePivot: {x: -0.0116, y: 0.0138, z: -0.0639}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+    - flammable
+  - id: barrel_ale
+    kind: 0
+    prefab: {fileID: 5239026467701235339, guid: 11bc491979f099a40b5d91e0af7a28b5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.42525, z: 0}
+      m_Extent: {x: 0.3728, y: 0.42525, z: 0.3755}
+    sourcePivot: {x: 0.0167, y: 0.0026, z: 0.0165}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+    - flammable
+    - movable
+  - id: barrel_dng
+    kind: 0
+    prefab: {fileID: 1938226485442106172, guid: fb5fc195db3f7f44abd41c0f74db5d3e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.42415, z: 0}
+      m_Extent: {x: 0.3639, y: 0.42415, z: 0.3745}
+    sourcePivot: {x: 0.0077, y: 0.002, z: 0.0262}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+    - flammable
+    - movable
+  - id: bench
+    kind: 0
+    prefab: {fileID: 8863063356208550309, guid: 59aaecc2ec987be438fe0aa4d6a0c77d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.25785, z: 0}
+      m_Extent: {x: 1.0456, y: 0.25785, z: 0.2824}
+    sourcePivot: {x: -0.0721, y: 0.0013, z: -0.021}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - movable
+    - flammable
+  - id: bone_thrall
+    kind: 4
+    prefab: {fileID: 8918977716753289034, guid: 3daf964e3a9df524ca370eea0dcab0a9, type: 3}
+    bounds:
+      m_Center: {x: -0.105399966, y: 1.04475, z: 0.44044998}
+      m_Extent: {x: 1.1544, y: 1.04785, z: 0.78505}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: bonepile
+    kind: 0
+    prefab: {fileID: 7908298752274476136, guid: 7ae3566e45d3c6f4eb2ab73c78ab3db5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.20795, z: 0}
+      m_Extent: {x: 0.7492, y: 0.20795, z: 0.72}
+    sourcePivot: {x: -0.1677, y: 0.0408, z: 0.0423}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - corpse
+    - difficult_terrain
+  - id: bookshelf_dng
+    kind: 0
+    prefab: {fileID: 2595262516601290732, guid: f704f24ca10846447a3e22fa69a5642f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.2748, z: 0}
+      m_Extent: {x: 0.9383, y: 1.2748, z: 0.4276}
+    sourcePivot: {x: -0.0047, y: 0.001, z: -0.1215}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - flammable
+    - heavy
+    - tippable
+  - id: bottle
+    kind: 0
+    prefab: {fileID: 923793290857771758, guid: e29303c13f97d804381d28ba9a19b5d2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.14355, z: 0}
+      m_Extent: {x: 0.046, y: 0.14355, z: 0.0467}
+    sourcePivot: {x: 0, y: 0.0002, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - throwable
+  - id: brazier
+    kind: 0
+    prefab: {fileID: 6541636896944918558, guid: 29cb4667dcc229e488139db54d710ad5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.49355, z: 0}
+      m_Extent: {x: 0.9797, y: 1.49355, z: 0.9604}
+    sourcePivot: {x: 0, y: 2.9152, z: -0.0149}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - fire_source
+    - hanging
+  - id: bread
+    kind: 0
+    prefab: {fileID: 1807207571573486177, guid: c36c9199e2d9917498aeeea0f8017403, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1111, z: 0}
+      m_Extent: {x: 0.1739, y: 0.1111, z: 0.1098}
+    sourcePivot: {x: -0.0029, y: 0.0022, z: 0.0031}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: cabinet
+    kind: 0
+    prefab: {fileID: 7252783635495213921, guid: 20998f6f1761d5c48b8ce89b77b8c796, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.47575, z: 0}
+      m_Extent: {x: 0.9712, y: 0.47575, z: 0.3202}
+    sourcePivot: {x: 0.0011, y: 0.0024, z: -0.0397}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+    - cover_half
+  - id: candle_holder
+    kind: 0
+    prefab: {fileID: 8578770083601379303, guid: 11c9a07360fb210409196230ab678325, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.12635, z: 0}
+      m_Extent: {x: 0.0571, y: 0.12635, z: 0.0707}
+    sourcePivot: {x: 0.0005, y: 0.0012, z: -0.013}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+  - id: candles_cluster
+    kind: 0
+    prefab: {fileID: 8605074086822652310, guid: 3428e60b6768ea94fb51171a24bbac1c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.32695, z: 0}
+      m_Extent: {x: 0.1621, y: 0.32695, z: 0.246}
+    sourcePivot: {x: -0.0008, y: -0.0003, z: -0.0034}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+  - id: candles_small
+    kind: 0
+    prefab: {fileID: 7759723320500630614, guid: ffcb94863e1f49443aa50bedae7989f7, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1601, z: 0}
+      m_Extent: {x: 0.1316, y: 0.1601, z: 0.1215}
+    sourcePivot: {x: -0.004, y: 0.0037, z: -0.0027}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+  - id: chair_dng
+    kind: 0
+    prefab: {fileID: 5077369953363454810, guid: 1806419a9a83320489aaad32d8d32e93, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.5299, z: 0}
+      m_Extent: {x: 0.2738, y: 0.5299, z: 0.3224}
+    sourcePivot: {x: -0.0332, y: 0.003, z: 0.0111}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - movable
+    - flammable
+  - id: chair_tavern
+    kind: 0
+    prefab: {fileID: 2340155355235503547, guid: ed3259164f88af24ba35cc4909a4d8dc, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.54875, z: 0}
+      m_Extent: {x: 0.2591, y: 0.54875, z: 0.2918}
+    sourcePivot: {x: -0.0016, y: 0.0013, z: 0.0162}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - movable
+    - flammable
+  - id: chandelier
+    kind: 0
+    prefab: {fileID: 2964851019983899018, guid: 0edfa8c6d38dd4f478bddecf4d2c8f59, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.3103, z: 0}
+      m_Extent: {x: 1.3403, y: 1.3103, z: 1.3305}
+    sourcePivot: {x: 0.0033, y: 2.5063, z: 0.0218}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - hanging
+    - droppable
+  - id: chest_wood
+    kind: 0
+    prefab: {fileID: 8117379657104616595, guid: 103b19cf1c1c61749ac7a1bc93a53510, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.3518, z: 0}
+      m_Extent: {x: 0.3888, y: 0.3518, z: 0.2922}
+    sourcePivot: {x: -0.0181, y: 0.0237, z: -0.0066}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+    - lockable
+  - id: chr_en_blade_swarm
+    kind: 3
+    prefab: {fileID: 8441313769444122417, guid: bf4815ec2837c6a4b8e7562f45c0c92b, type: 3}
+    bounds:
+      m_Center: {x: -0.1081, y: 1.06135, z: 0.08490002}
+      m_Extent: {x: 0.8593, y: 0.64275, z: 0.8707}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - floating
+    - construct
+  - id: chr_en_cistern_ooze
+    kind: 3
+    prefab: {fileID: 1432550897981909002, guid: 45b79b094a023674c9b1769523233387, type: 3}
+    bounds:
+      m_Center: {x: 0.00055003166, y: 0.58940005, z: 0.026000023}
+      m_Extent: {x: 0.84405005, y: 0.58540004, z: 0.8847}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - ooze
+    - translucent
+  - id: chr_en_ghoul
+    kind: 2
+    prefab: {fileID: 1590019971302096499, guid: e6c7e477f2308144284878efc5387ab0, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00845, z: 0.02595}
+      m_Extent: {x: 1.0993, y: 1.01125, z: 0.24815}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_gloom_wisp
+    kind: 3
+    prefab: {fileID: 5011424213497955603, guid: f502eb7f5e8097e41904e207bc9a3c78, type: 3}
+    bounds:
+      m_Center: {x: -0.02094999, y: 1.05455, z: -0.056549996}
+      m_Extent: {x: 0.26025, y: 0.73365, z: 0.29485}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - floating
+    - spirit
+  - id: chr_en_goblin
+    kind: 2
+    prefab: {fileID: 1542370297275165345, guid: fd0a6a42b3576574990d3ea218c1fd65, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0174, z: 0.24105002}
+      m_Extent: {x: 1.0669, y: 1.0174, z: 0.44985002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_golem
+    kind: 2
+    prefab: {fileID: 7420728286394465142, guid: 655a708565b26a14695578b5109714c2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0097001, z: 0.011949986}
+      m_Extent: {x: 1.1642, y: 1.0161, z: 0.31855}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_ogre
+    kind: 2
+    prefab: {fileID: 2528630327397472970, guid: 62a2197c36a2f95418794d6e4644e80d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.98715, z: 0.3514}
+      m_Extent: {x: 1.0669, y: 1.00125, z: 0.6023}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_orc
+    kind: 2
+    prefab: {fileID: 345157648335592928, guid: 9603ab91bdfe9354586e221596386e54, type: 3}
+    bounds:
+      m_Center: {x: 0.018700004, y: 1.0034, z: 0.4417}
+      m_Extent: {x: 1.0856, y: 1.0175999, z: 0.7166}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_skeleton_archer
+    kind: 2
+    prefab: {fileID: 6666534458280025324, guid: 7ddc8bb7c081b534db2c2ddd6e86c6de, type: 3}
+    bounds:
+      m_Center: {x: -0.12565005, y: 1.0397999, z: 0.052399993}
+      m_Extent: {x: 1.17465, y: 1.0412999, z: 0.8962}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_skeleton_base
+    kind: 2
+    prefab: {fileID: 1408677616783380673, guid: 95ed9da42b3911240959b6b4a021fdf6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.9943, z: -0.010649994}
+      m_Extent: {x: 1.049, y: 0.99950004, z: 0.13585001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_skeleton_mage
+    kind: 2
+    prefab: {fileID: 6940368976617873402, guid: 56538cffbb1c5184bbd1b6257b8595e5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0294499, z: -0.011349976}
+      m_Extent: {x: 1.049, y: 1.03465, z: 0.95095}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_skeleton_warrior
+    kind: 2
+    prefab: {fileID: 3135160848857582010, guid: 222204e117c237f4cba9d9251e75ee15, type: 3}
+    bounds:
+      m_Center: {x: -0.105399966, y: 1.04475, z: 0.44044998}
+      m_Extent: {x: 1.1544, y: 1.04785, z: 0.78505}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_treasure_mimic
+    kind: 3
+    prefab: {fileID: 4292641920787552174, guid: 3c38d7bcc9941834da03e54f617ff72c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.3526, z: 0.0015000105}
+      m_Extent: {x: 0.398, y: 0.3526, z: 0.2795}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - mimic
+    - container
+  - id: chr_en_troll
+    kind: 2
+    prefab: {fileID: 7256778371490286280, guid: f783b1380e2fa8349ae092f47242f413, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00525, z: -0.0123000145}
+      m_Extent: {x: 1.0766, y: 1.00525, z: 0.2491}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_zombie_f
+    kind: 2
+    prefab: {fileID: 3414669853683781477, guid: 20678133fb0a2b243abc47f2176057d2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.018, z: -0.030000001}
+      m_Extent: {x: 1.0548, y: 1.0196, z: 0.3179}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_en_zombie_m
+    kind: 2
+    prefab: {fileID: 7663925510102796222, guid: fb3526cc0a10f574c9b5aa186f8b36a8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.99615, z: -0.008550003}
+      m_Extent: {x: 1.0568, y: 0.99615, z: 0.20465}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_archer
+    kind: 2
+    prefab: {fileID: 8982344478335239231, guid: ae924ad2f2c3e8f4cad69af92235ef17, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.061, z: -0.13869998}
+      m_Extent: {x: 1.0548, y: 1.061, z: 0.3438}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_fighter
+    kind: 2
+    prefab: {fileID: 8160272642355507169, guid: 42c6b860233bb4145bfc622133312c8d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.01085, z: -0.12994999}
+      m_Extent: {x: 1.0548, y: 1.01085, z: 0.31155002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_hunter
+    kind: 2
+    prefab: {fileID: 1376181055489196521, guid: a63c415a4a08ec5409ecaa0bcd9662de, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0396, z: -0.01595001}
+      m_Extent: {x: 1.0548, y: 1.0396, z: 0.20885}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_knight
+    kind: 2
+    prefab: {fileID: 6867506143470182225, guid: 9478260a7c8129940aa8f3a831cb812c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0144, z: -0.07049999}
+      m_Extent: {x: 1.0548, y: 1.0144, z: 0.2976}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_mage
+    kind: 2
+    prefab: {fileID: 8377271643120628125, guid: 7a25b62349fcdda4da4410aaa4a6bf06, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.09575, z: -0.1291}
+      m_Extent: {x: 1.0548, y: 1.09575, z: 0.354}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_sorcerer
+    kind: 2
+    prefab: {fileID: 245370220989267449, guid: 197e8c97f85164a4daabf55c4f8b1ce5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.02425, z: -0.03305}
+      m_Extent: {x: 1.0548, y: 1.02585, z: 0.27135}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_swordsman
+    kind: 2
+    prefab: {fileID: 5231014872821338195, guid: 979f14c0ba3ec9648ac18e4ede1ca883, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.03205, z: -0.13345}
+      m_Extent: {x: 1.0562, y: 1.03205, z: 0.30805}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_f_witch
+    kind: 2
+    prefab: {fileID: 5815533469124557884, guid: ac1ad321117bcc5429dcee00d3d303ce, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.16685, z: -0.14019999}
+      m_Extent: {x: 1.0548, y: 1.16685, z: 0.3687}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_archer
+    kind: 2
+    prefab: {fileID: 8658317868084618262, guid: 178faecf096a4794fa988d2f6a60e9b3, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.04185, z: -0.12715}
+      m_Extent: {x: 1.0568, y: 1.04185, z: 0.35535}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_fighter
+    kind: 2
+    prefab: {fileID: 8834569844963135908, guid: 52dca39da923abf4cadf683d81e617da, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00955, z: -0.11964998}
+      m_Extent: {x: 1.0568, y: 1.00955, z: 0.36645}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_hunter
+    kind: 2
+    prefab: {fileID: 5221812175796002809, guid: 5fbfd1d3a39e34c4f9880781dd2187ab, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.06345, z: -0.11430001}
+      m_Extent: {x: 1.0568, y: 1.06345, z: 0.301}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_rogue
+    kind: 2
+    prefab: {fileID: 2151441848169976802, guid: e7e6ba02c5b7f3b48815ab7296bceae4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00955, z: -0.0012499988}
+      m_Extent: {x: 1.0568, y: 1.00955, z: 0.22365001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_sorcerer
+    kind: 2
+    prefab: {fileID: 5635103484197360199, guid: b1342cb29c28e1f40a4297411258bc04, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.121, z: -0.018649995}
+      m_Extent: {x: 1.0568, y: 1.121, z: 0.26795}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_swordsman
+    kind: 2
+    prefab: {fileID: 7200456391037228323, guid: 8263b75881e9b9e4da01ba410cca8b5d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0273, z: -0.0111500025}
+      m_Extent: {x: 1.0568, y: 1.0273, z: 0.26055}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_hero_m_warlock
+    kind: 2
+    prefab: {fileID: 5190391414411197129, guid: 6a3f8291387a13343ab3a49e4d64d0d4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0448, z: -0.14324999}
+      m_Extent: {x: 1.0568, y: 1.0448, z: 0.38155}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_blacksmith
+    kind: 2
+    prefab: {fileID: 1669392490953218809, guid: 9a418a11625371243926b2fa8971253c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.02505, z: -0.023599997}
+      m_Extent: {x: 1.0548, y: 1.02505, z: 0.2391}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_commoner
+    kind: 2
+    prefab: {fileID: 5298444996650394798, guid: 8fa8f715d22557b49a4c54f2c07f8b65, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0367, z: -0.030000001}
+      m_Extent: {x: 1.0548, y: 1.0383, z: 0.3179}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_cook
+    kind: 2
+    prefab: {fileID: 5199838593384541649, guid: 9d21a9fe3832321479b423237797a3e2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0337499, z: -0.030000001}
+      m_Extent: {x: 1.0548, y: 1.03535, z: 0.3179}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_merchant
+    kind: 2
+    prefab: {fileID: 966488403246474438, guid: 6e589b317f1184c4ab6dc4c25bf6e89f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.03165, z: -0.041350007}
+      m_Extent: {x: 1.0548, y: 1.03165, z: 0.27555}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_noble
+    kind: 2
+    prefab: {fileID: 79470252129467061, guid: 6a9f3459fa685ef4993362292388b9ab, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.02425, z: -0.03005001}
+      m_Extent: {x: 1.0548, y: 1.02585, z: 0.29444999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_nun
+    kind: 2
+    prefab: {fileID: 204876714650512649, guid: 4c078c02ce0bce84684c9286b20f63f5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0189, z: -0.06684998}
+      m_Extent: {x: 1.0548, y: 1.0205001, z: 0.33125}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_f_queen
+    kind: 2
+    prefab: {fileID: 4152309149534325013, guid: 47cb8933850c6704d834847f1639475b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.01925, z: -0.044099987}
+      m_Extent: {x: 1.0548, y: 1.0208501, z: 0.33200002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_blacksmith
+    kind: 2
+    prefab: {fileID: 1666726664953930403, guid: 28e93cf33cdc07543aad537c1ea1a608, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00955, z: 0.009499997}
+      m_Extent: {x: 1.0568, y: 1.00955, z: 0.19839999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_commoner
+    kind: 2
+    prefab: {fileID: 2668224193472701736, guid: 73668570d14fb554fbff25790af4bf1d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.01085, z: -0.0086000115}
+      m_Extent: {x: 1.0568, y: 1.01085, z: 0.1934}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_cook
+    kind: 2
+    prefab: {fileID: 8553477838940536131, guid: 36543a76ef6db0b4c9f19d99e9f5264c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0324, z: -0.015500009}
+      m_Extent: {x: 1.0568, y: 1.0324, z: 0.2214}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_healer
+    kind: 2
+    prefab: {fileID: 5348224693290557956, guid: 35171ed5b46a9c74c822aadf688df9be, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00955, z: -0.033549994}
+      m_Extent: {x: 1.0568, y: 1.00955, z: 0.27295}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_king
+    kind: 2
+    prefab: {fileID: 6871328244119674560, guid: d22b5910cd4ea8847b4a6162a17c19cc, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.05245, z: -0.15939999}
+      m_Extent: {x: 1.0568, y: 1.05245, z: 0.3995}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_merchant
+    kind: 2
+    prefab: {fileID: 8823007501414231113, guid: 0e4ef46dd314b1446802f5d0f861fa7f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.03335, z: -0.047199994}
+      m_Extent: {x: 1.0568, y: 1.03335, z: 0.24900001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_noble
+    kind: 2
+    prefab: {fileID: 813614471475997890, guid: 8167d3c6e7ac02e468a5b5b54915f79d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.00955, z: -0.0028000027}
+      m_Extent: {x: 1.0568, y: 1.00955, z: 0.2174}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_npc_m_priest
+    kind: 2
+    prefab: {fileID: 7461388760124809295, guid: 7997b15691b002543aab5ba22922cb0e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0094999, z: -0.028600007}
+      m_Extent: {x: 1.0568, y: 1.0095999, z: 0.27789998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_pc_cleric
+    kind: 2
+    prefab: {fileID: 2364837914337876987, guid: 0ee3cde101fb4fc42a90308e2668de3a, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.03195, z: -0.041350007}
+      m_Extent: {x: 1.0548, y: 1.03195, z: 0.27365}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_pc_fighter
+    kind: 2
+    prefab: {fileID: 7504191620637496890, guid: 71cd8ccd6c4890049b78c20973a0390a, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.02335, z: -0.036900014}
+      m_Extent: {x: 1.0568, y: 1.02335, z: 0.2507}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_pc_rogue
+    kind: 2
+    prefab: {fileID: 8346141672258745961, guid: f3148f3bd3cf3fd4bab67774e6f7ac49, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.02505, z: -0.033199996}
+      m_Extent: {x: 1.0548, y: 1.02505, z: 0.2295}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_pc_wizard
+    kind: 2
+    prefab: {fileID: 2430644209828568071, guid: dd115663c46cbc54e97479aa7fbf7ce5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.09165, z: -0.035349995}
+      m_Extent: {x: 1.0568, y: 1.09165, z: 0.30135}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: chr_sum_spectral_mace
+    kind: 3
+    prefab: {fileID: 8854925444555881822, guid: 1911666cea3326e42a442aa9bfeb387e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.254, z: -0.00030001998}
+      m_Extent: {x: 0.27, y: 0.666, z: 0.26819998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - summon
+    - floating
+  - id: cistern_ooze
+    kind: 4
+    prefab: {fileID: 1985164279186786429, guid: 2be840a17dffbf3449543930a282eb41, type: 3}
+    bounds:
+      m_Center: {x: 0.00055003166, y: 0.58940005, z: 0.026000023}
+      m_Extent: {x: 0.84405005, y: 0.58540004, z: 0.8847}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - ooze
+    - translucent
+  - id: coffin
+    kind: 0
+    prefab: {fileID: 2947674490912548622, guid: 698bc47bdd7c6a94cb2ae7cc94eee327, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.28445, z: 0}
+      m_Extent: {x: 0.5323, y: 0.28445, z: 1.1204}
+    sourcePivot: {x: 0, y: 0, z: 0.0213}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+    - flammable
+  - id: crate_dng
+    kind: 0
+    prefab: {fileID: 7662331254729034906, guid: 6b66742451d631142a8f86eeb1e20e3e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.4243, z: 0}
+      m_Extent: {x: 0.4729, y: 0.4243, z: 0.472}
+    sourcePivot: {x: 0, y: 0, z: 0.0009}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+    - breakable
+    - movable
+    - cover_half
+  - id: crypt_longbowman
+    kind: 4
+    prefab: {fileID: 8008532044946180971, guid: 8e64c759976df304b8b055ddc13ba577, type: 3}
+    bounds:
+      m_Center: {x: -0.12565005, y: 1.0397999, z: 0.052399993}
+      m_Extent: {x: 1.17465, y: 1.0412999, z: 0.8962}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: cult_cinder_priest
+    kind: 4
+    prefab: {fileID: 5064275911386836841, guid: da38a9ac86a6d424cb52acf69614591b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.09165, z: -0.035349995}
+      m_Extent: {x: 1.0568, y: 1.09165, z: 0.30135}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: cult_initiate
+    kind: 4
+    prefab: {fileID: 2618811483726845972, guid: 4ce4c6e6158bcef499dee3d84a985ba4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.02505, z: -0.033199996}
+      m_Extent: {x: 1.0548, y: 1.02505, z: 0.2295}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: dirtpile
+    kind: 0
+    prefab: {fileID: 6463340741068644124, guid: 758874002925d454ab5894349c514bbd, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1199, z: 0}
+      m_Extent: {x: 0.6923, y: 0.1199, z: 0.7214}
+    sourcePivot: {x: 0.0218, y: 0.0198, z: 0.0327}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: dng_arch
+    kind: 0
+    prefab: {fileID: 6656777954279934365, guid: 01c55a40914fd0a498196f2b1540cfa8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.54905, z: 0}
+      m_Extent: {x: 2.4643, y: 1.54905, z: 0.6336}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - doorway
+  - id: dng_column
+    kind: 0
+    prefab: {fileID: 4378954790865693884, guid: 974c2e65dc3136543b0b83a69ca77f1b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.95, z: 0}
+      m_Extent: {x: 0.5191, y: 1.95, z: 0.5191}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - pillar
+    - blocks_los
+  - id: dng_column_base
+    kind: 0
+    prefab: {fileID: 6892590881915982757, guid: 087c087fc317ab84cb06def4963c2fc8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.51, z: 0}
+      m_Extent: {x: 0.6978, y: 0.51, z: 0.6978}
+    sourcePivot: {x: 0, y: 0.02, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - pillar
+  - id: dng_column_capital
+    kind: 0
+    prefab: {fileID: 8676362338046449555, guid: f61027a3aab719444932592c9c2f01d8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.2951, z: 0}
+      m_Extent: {x: 0.6114, y: 0.2951, z: 0.6114}
+    sourcePivot: {x: 0, y: 0.6102, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - pillar
+  - id: dng_column_tall
+    kind: 0
+    prefab: {fileID: 6643128414665107246, guid: a296fc1218d3ec346beca33a1c0c29d5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 2.95, z: 0}
+      m_Extent: {x: 0.5133, y: 2.95, z: 0.5133}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - pillar
+    - blocks_los
+  - id: dng_door_iron
+    kind: 0
+    prefab: {fileID: 4245539196545793982, guid: 79d54dee5f997d64fbb931b4fcd8b601, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.9791, z: 0}
+      m_Extent: {x: 1.7652, y: 1.9791, z: 0.3439}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - door
+  - id: dng_floor_4x2
+    kind: 0
+    prefab: {fileID: 8284647104647783137, guid: ffedfa306e6d2274ab7d53844e46c258, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 2, y: 0, z: 1}
+    sourcePivot: {x: 2, y: 0, z: -1}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - floor
+  - id: dng_floor_4x4
+    kind: 0
+    prefab: {fileID: 5253525248572039357, guid: 8574525799dc6d34e966e84487dd9ca3, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 2, y: 0, z: 2}
+    sourcePivot: {x: 2, y: 0, z: -2}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - floor
+  - id: dng_floor_hole
+    kind: 0
+    prefab: {fileID: 9017758913575613992, guid: 7bcf4fcf86e849f40970cb8feba68564, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 1, y: 0, z: 1}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: dng_floor_stone
+    kind: 0
+    prefab: {fileID: 6680207701324704647, guid: 68b9887d7d9de414ab431d75a655f0ce, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.03305, z: 0}
+      m_Extent: {x: 0.5, y: 0.03305, z: 0.5}
+    sourcePivot: {x: 0.5, y: 0, z: -0.5}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - floor
+    - deco
+  - id: dng_floor_stone_broken
+    kind: 0
+    prefab: {fileID: 4515627825003048168, guid: e086e0710381b694eb66d152431cbf3b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0465, z: 0}
+      m_Extent: {x: 0.3888, y: 0.0465, z: 0.5}
+    sourcePivot: {x: 0.3888, y: 0, z: -0.5}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - floor
+    - deco
+  - id: dng_wall_4
+    kind: 0
+    prefab: {fileID: 9050039270834368149, guid: e5fed1380faee8340898de4960278b7b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 2, z: 0}
+      m_Extent: {x: 2, y: 2, z: 0}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: dng_wall_4_deco
+    kind: 0
+    prefab: {fileID: 1375994312656666329, guid: 129fa558896bbf54da55bb926ac47462, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 2, z: 0}
+      m_Extent: {x: 2, y: 2, z: 0.0783}
+    sourcePivot: {x: 2, y: 0, z: -0.0783}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: dng_wall_4_low
+    kind: 0
+    prefab: {fileID: 2773902079674588693, guid: db9b8409c9ea6e94d8f6566244ff69b4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1, z: 0}
+      m_Extent: {x: 2, y: 1, z: 0}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: dng_wall_4_tall
+    kind: 0
+    prefab: {fileID: 8035752452932624663, guid: 2cd425e191971704e81edb37c917db1d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 3, z: 0}
+      m_Extent: {x: 2, y: 3, z: 0}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: dng_wall_thick_4
+    kind: 0
+    prefab: {fileID: 890402615632211643, guid: 3d30a24f90c99ca4c99d77f5e274acdf, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.85, z: 0}
+      m_Extent: {x: 2, y: 1.85, z: 0.25}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: dng_wall_thick_corner
+    kind: 0
+    prefab: {fileID: 1930558592294500468, guid: 086f21e73ce05c44597e0ed6fd95c2b4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.85, z: 0}
+      m_Extent: {x: 2.125, y: 1.85, z: 2.125}
+    sourcePivot: {x: 1.875, y: 0, z: -1.875}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: dng_walltrim_4
+    kind: 0
+    prefab: {fileID: 3602931138451954621, guid: 5cb41fca89922fb4fa03d68d9dcb1590, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.2853, z: 0}
+      m_Extent: {x: 2, y: 0.2853, z: 0.1371}
+    sourcePivot: {x: 2, y: 0, z: -0.1371}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - trim
+  - id: fireplace
+    kind: 0
+    prefab: {fileID: 515190218448696205, guid: b8551b409f9308443878937d81aedec1, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.2891, z: 0}
+      m_Extent: {x: 1.1518, y: 1.2891, z: 0.7283}
+    sourcePivot: {x: 0.0113, y: 0, z: -0.2952}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - fire_source
+    - hearth
+  - id: firewood
+    kind: 0
+    prefab: {fileID: 6636724284859507461, guid: 78b1e2b8a33cf1c46a1a95882aebd7c3, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.11845, z: 0}
+      m_Extent: {x: 0.3496, y: 0.11845, z: 0.3195}
+    sourcePivot: {x: -0.0151, y: 0.0026, z: -0.0475}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - flammable
+  - id: food_plate
+    kind: 0
+    prefab: {fileID: 2385125380836249169, guid: 8b72446634374d049b24c9e4c3fb2687, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0312, z: 0}
+      m_Extent: {x: 0.1691, y: 0.0312, z: 0.1707}
+    sourcePivot: {x: -0.0045, y: -0.0005, z: 0.0005}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: fx_flame
+    kind: 8
+    prefab: {fileID: 9175719890872208589, guid: 1be433f56a8ba71488737d0509b75053, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.5, z: 0}
+      m_Extent: {x: 0.45, y: 0.6, z: 0.45}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: gloom_wisp_lantern
+    kind: 4
+    prefab: {fileID: 1535574036473281296, guid: c52e4c25ed282cf4fa554139cc6efe1f, type: 3}
+    bounds:
+      m_Center: {x: -0.02094999, y: 1.05455, z: -0.056549996}
+      m_Extent: {x: 0.26025, y: 0.73365, z: 0.29485}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - floating
+    - spirit
+  - id: goldpile
+    kind: 0
+    prefab: {fileID: 7270862452940319082, guid: eab52eab993b1814e962737541bfaf80, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.2131, z: 0}
+      m_Extent: {x: 0.8951, y: 0.2131, z: 0.921}
+    sourcePivot: {x: -0.0517, y: 0.003, z: 0.0014}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - loot
+  - id: gravestone
+    kind: 0
+    prefab: {fileID: 520063178045234628, guid: 607fc9e9cda03f04dbbef5919340e17f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.4182, z: 0}
+      m_Extent: {x: 0.3145, y: 0.4182, z: 0.091}
+    sourcePivot: {x: -0.0002, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+    - cover_half
+  - id: hw_armethelmet_f
+    kind: 6
+    prefab: {fileID: 2548612113254841699, guid: 593e793d9152bf44cbaf776d907c75f1, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.101, z: 0.011399999}
+      m_Extent: {x: 0.1372, y: 0.1683, z: 0.1718}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_armethelmet_m
+    kind: 6
+    prefab: {fileID: 961956825780212519, guid: 70a991c0be423be4a97b18dd3593cc5b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.100999996, z: 0.01640001}
+      m_Extent: {x: 0.1439, y: 0.1705, z: 0.1791}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_armingcap_f
+    kind: 6
+    prefab: {fileID: 7521258888801637549, guid: 238be32cfb4d6a94c833006ae71d73ea, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.11735, z: -0.008849993}
+      m_Extent: {x: 0.1428, y: 0.15615, z: 0.13675001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_armingcap_m
+    kind: 6
+    prefab: {fileID: 2729727630588538130, guid: 07b02e3424b5e8140a46900f442562a5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1223, z: -0.005699992}
+      m_Extent: {x: 0.1538, y: 0.1611, z: 0.1453}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_barbutehelm
+    kind: 6
+    prefab: {fileID: 5482586728223254013, guid: e0306e7f199478b49a8b6738d7dd0b6b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1288, z: 0.0011499971}
+      m_Extent: {x: 0.1385, y: 0.1762, z: 0.15095}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_bascinet_f
+    kind: 6
+    prefab: {fileID: 6443714898913437111, guid: 0d75dc2ff516ce24c854935bffb0003f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.14665002, z: -0.014849991}
+      m_Extent: {x: 0.1314, y: 0.17725001, z: 0.13095}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_bascinet_m
+    kind: 6
+    prefab: {fileID: 82874485689003181, guid: 17eecd55bf973d44e8405f81825b87cc, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.16035, z: -0.023900002}
+      m_Extent: {x: 0.1374, y: 0.18515, z: 0.14919999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_bascinethoundskull_f
+    kind: 6
+    prefab: {fileID: 6473793772041648700, guid: f013ebee002804d42b1b3201129c3aae, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1302, z: 0.055800006}
+      m_Extent: {x: 0.1426, y: 0.1918, z: 0.2131}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_bascinethounskull_m
+    kind: 6
+    prefab: {fileID: 7542116270586335428, guid: b2549a3d5a07f5547993e862bec0c51a, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1431, z: 0.051799998}
+      m_Extent: {x: 0.1516, y: 0.2047, z: 0.2173}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_beanie_f
+    kind: 6
+    prefab: {fileID: 3357390831728282851, guid: 2b1bbee5c2f235a49a8e3e819721d2d6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.16104999, z: -0.039499998}
+      m_Extent: {x: 0.1528, y: 0.14305, z: 0.1963}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_beanie_m
+    kind: 6
+    prefab: {fileID: 7734813229420522320, guid: 3e16a450ad8378a43b6533171302d4cb, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.23844999, z: -0.023049995}
+      m_Extent: {x: 0.1429, y: 0.08175, z: 0.15455}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_beauforthelm
+    kind: 6
+    prefab: {fileID: 8314243359680959400, guid: d6be5dc44be5d5c48a6a85a10e228b83, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13589999, z: -0.00079999864}
+      m_Extent: {x: 0.1446, y: 0.1987, z: 0.17210001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_beret
+    kind: 6
+    prefab: {fileID: 2915372023116633911, guid: b5855db21cf440946a5551cc3dd4694f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.18599999, z: -0.0308}
+      m_Extent: {x: 0.1729, y: 0.1337, z: 0.1738}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_bishophat
+    kind: 6
+    prefab: {fileID: 6541040224365828641, guid: 6c33c17bf19491441b46688ac44992de, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.33029997, z: -0.013250008}
+      m_Extent: {x: 0.1514, y: 0.15219998, z: 0.15384999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_blindfold_f
+    kind: 6
+    prefab: {fileID: 1486643489731945027, guid: a5363cc0e742ae14e8caadc3b4fe08bc, type: 3}
+    bounds:
+      m_Center: {x: -0.0011000037, y: 0.14774999, z: 0.005100012}
+      m_Extent: {x: 0.1346, y: 0.07515, z: 0.143}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_blindfold_m
+    kind: 6
+    prefab: {fileID: 2103854545863030821, guid: 603094eee8664114caa32e9d32f41492, type: 3}
+    bounds:
+      m_Center: {x: -0.00059999526, y: 0.151, z: -0.0046000034}
+      m_Extent: {x: 0.1346, y: 0.073, z: 0.1347}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_bycockethat
+    kind: 6
+    prefab: {fileID: 7713242518569697709, guid: cd44361ac5638e3478a90fe279a0ba67, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.23840001, z: -0.008599997}
+      m_Extent: {x: 0.147, y: 0.12410001, z: 0.2279}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_chaperonhat
+    kind: 6
+    prefab: {fileID: 2812542424490784917, guid: 274b34928abd6304f96c9991aa75358c, type: 3}
+    bounds:
+      m_Center: {x: 0.032649994, y: 0.1046, z: -0.0061499923}
+      m_Extent: {x: 0.21835, y: 0.2025, z: 0.19205001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_circlet_f
+    kind: 6
+    prefab: {fileID: 2042098986918010665, guid: 98a29d0b003cda44f8d8c93d2204cfea, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.18055001, z: 0.00064998865}
+      m_Extent: {x: 0.1102, y: 0.026650004, z: 0.12785}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_circlet_m
+    kind: 6
+    prefab: {fileID: 1670735625127098858, guid: 2ed027ade84dcd946a12502f561a33ad, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.18055001, z: -0.0024999976}
+      m_Extent: {x: 0.1159, y: 0.026650004, z: 0.131}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_conicalhelm_f
+    kind: 6
+    prefab: {fileID: 3869074608076380240, guid: 70a640069622873439d344207dcb2fb1, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.2091, z: -0.0038000047}
+      m_Extent: {x: 0.1321, y: 0.1459, z: 0.1584}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_conicalhelm_m
+    kind: 6
+    prefab: {fileID: 1666742376386195020, guid: 34849e9174f625e418ceefd73b2b1794, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.21165001, z: -0.0038000047}
+      m_Extent: {x: 0.1468, y: 0.14595, z: 0.1611}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_coppercirclet_f
+    kind: 6
+    prefab: {fileID: 7602301552381429210, guid: c1bf4b7ea101c834e8e2c2d36618bfdd, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.18744999, z: -0.0034999996}
+      m_Extent: {x: 0.1088, y: 0.015649997, z: 0.1289}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_coppercirclet_m
+    kind: 6
+    prefab: {fileID: 591793367357061710, guid: 88bfe908d2b7e984583344d6cb04c6d7, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1879, z: -0.0064499974}
+      m_Extent: {x: 0.1207, y: 0.016099997, z: 0.13025}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_cowl
+    kind: 6
+    prefab: {fileID: 4407738065048310268, guid: 3595eac660e31cc4faf12645b408ad76, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.10045, z: 0.027899995}
+      m_Extent: {x: 0.1404, y: 0.21165, z: 0.1652}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_crown
+    kind: 6
+    prefab: {fileID: 2894360578267090242, guid: af88496d7001e094e8daa91ad39a0f35, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.25395, z: 0.0036499947}
+      m_Extent: {x: 0.1517, y: 0.08195, z: 0.15224999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_crownedhelm
+    kind: 6
+    prefab: {fileID: 4751307819052863679, guid: 475934c98f1a9bf4bb801b069d2cd738, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1495, z: 0.004799992}
+      m_Extent: {x: 0.1555, y: 0.1971, z: 0.15799999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_demonmask
+    kind: 6
+    prefab: {fileID: 1722360059049946849, guid: e13492d2765d52246b3685556e015e34, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13334998, z: 0.10025}
+      m_Extent: {x: 0.1622, y: 0.14134999, z: 0.08545}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_escoffion_f
+    kind: 6
+    prefab: {fileID: 558199985295643851, guid: a1119e175f31b344b9a7652972a0014a, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.17914999, z: -0.0396}
+      m_Extent: {x: 0.1945, y: 0.15664999, z: 0.1764}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_eyepatch_l
+    kind: 6
+    prefab: {fileID: 192577745640549142, guid: e100105e49fbe464298145ee5bee24c1, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.108950004, z: 0.0013999939}
+      m_Extent: {x: 0.1198, y: 0.06185, z: 0.13409999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_eyepatch_r
+    kind: 6
+    prefab: {fileID: 7467855602168625883, guid: 860d934bacbd1a1448fa5e2d1b1ba12d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.108950004, z: 0.0013999939}
+      m_Extent: {x: 0.1198, y: 0.06185, z: 0.13409999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_facemask_f
+    kind: 6
+    prefab: {fileID: 5411542812846397173, guid: 0811d03d7776cc44692a8400e355d8ee, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.014599994, z: -0.016949996}
+      m_Extent: {x: 0.1102, y: 0.1164, z: 0.14895001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_facemask_m
+    kind: 6
+    prefab: {fileID: 1615094483090409957, guid: b67bd4cf7566eff42989b5959c47be68, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.014599994, z: -0.016650006}
+      m_Extent: {x: 0.1102, y: 0.1164, z: 0.14925}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_feltedhat
+    kind: 6
+    prefab: {fileID: 5121853091488088349, guid: 44dc0427e336a344fa43e0618b8e604f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.26459998, z: -0.0039000064}
+      m_Extent: {x: 0.1379, y: 0.1028, z: 0.16819999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_frogmouthhelm
+    kind: 6
+    prefab: {fileID: 5452674275192444410, guid: 51d8c6ede40c8aa4e8ad0b5f0e0cc4de, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.11305001, z: 0.0176}
+      m_Extent: {x: 0.1996, y: 0.21475, z: 0.2351}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_goldcirclet_f
+    kind: 6
+    prefab: {fileID: 3140545741580012893, guid: a116dc1cacd629c4e884ce9b87651594, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.166, z: 0.00014999509}
+      m_Extent: {x: 0.1089, y: 0.0557, z: 0.13765}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_goldcirclet_m
+    kind: 6
+    prefab: {fileID: 7530297399266567523, guid: 8e5b80c29463f3441b99f2af900ea431, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.16565, z: -0.004950002}
+      m_Extent: {x: 0.1207, y: 0.056649998, z: 0.13255}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_greathelm
+    kind: 6
+    prefab: {fileID: 832343086495383702, guid: 4c674ea8f27ff594ab74be5e3d33d479, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.109249994, z: 0.006549999}
+      m_Extent: {x: 0.1398, y: 0.17785, z: 0.15525}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_headband
+    kind: 6
+    prefab: {fileID: 4748962197479384255, guid: 8c999adb1e0a84d4e8597b76e8153766, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.15474999, z: 0.00045000017}
+      m_Extent: {x: 0.1324, y: 0.06865, z: 0.13585}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_hood
+    kind: 6
+    prefab: {fileID: 7598311997995398741, guid: 279e316cf3038564282cfa76be231757, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0925, z: -0.024749994}
+      m_Extent: {x: 0.222, y: 0.2376, z: 0.21715}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_hornedhelm_f
+    kind: 6
+    prefab: {fileID: 5462323344636368692, guid: a9897bb96208a24409c532999c3d26b2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.2202, z: -0.0063499957}
+      m_Extent: {x: 0.1836, y: 0.1518, z: 0.16055}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_hornedhelm_m
+    kind: 6
+    prefab: {fileID: 6917802473787950252, guid: 18eab814498eca74aa4101fa0e917e17, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.23069999, z: -0.007850006}
+      m_Extent: {x: 0.1888, y: 0.15179999, z: 0.15805}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_jestermask
+    kind: 6
+    prefab: {fileID: 864751164353299324, guid: 7ffd52f5f26e12e40a61767445e9c11c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.16190001, z: 0.14415}
+      m_Extent: {x: 0.2263, y: 0.20310001, z: 0.10655}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_kettlehat_f
+    kind: 6
+    prefab: {fileID: 2062587964662118222, guid: 56330968c062f2947ad6a13ae2bb04e2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13480002, z: 0.003399998}
+      m_Extent: {x: 0.1673, y: 0.16970001, z: 0.1866}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_kettlehat_m
+    kind: 6
+    prefab: {fileID: 4150526865126252716, guid: 2a9b8b1d06e7903448ee9ca8e90ef7a6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1493, z: -0.006400004}
+      m_Extent: {x: 0.2142, y: 0.1909, z: 0.2087}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_leathercap
+    kind: 6
+    prefab: {fileID: 3759943918576009053, guid: 4195f7b2407d31e4bb5ddbed9beeb8c8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.23345, z: -0.011799991}
+      m_Extent: {x: 0.1813, y: 0.10225, z: 0.20750001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_leathercirclet_f
+    kind: 6
+    prefab: {fileID: 7023885679663642959, guid: 53d5f80edfaed3841af6e38037fcf9dc, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.18259999, z: -0.017350003}
+      m_Extent: {x: 0.1134, y: 0.040599994, z: 0.15885}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_leathercirclet_m
+    kind: 6
+    prefab: {fileID: 5357591434464512486, guid: 47e2373a720aef345946dfc0acd452e3, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.183, z: -0.01985}
+      m_Extent: {x: 0.1207, y: 0.039900005, z: 0.15715}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_leathercoif_f
+    kind: 6
+    prefab: {fileID: 1129879395327761502, guid: 7f9b727df67252e4fa465f9acc17993b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.077149995, z: -0.0076999962}
+      m_Extent: {x: 0.1333, y: 0.18505, z: 0.12650001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_leathercoif_m
+    kind: 6
+    prefab: {fileID: 7237977726095007859, guid: 8ba0ce94d96fb814a8bf0582fccf2120, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.077149995, z: -0.0076999962}
+      m_Extent: {x: 0.1375, y: 0.18505, z: 0.12650001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_leatherhelm
+    kind: 6
+    prefab: {fileID: 7829641347233485328, guid: 0f2330c0af924b24a8d6dbdc2c4b8cf4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.14895001, z: -0.00054998696}
+      m_Extent: {x: 0.1431, y: 0.15135, z: 0.16455}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_magehat_a
+    kind: 6
+    prefab: {fileID: 3415169214619886195, guid: abdbe7e025c01374eb6848794fb210b6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.24225001, z: -0.015150011}
+      m_Extent: {x: 0.268, y: 0.18145001, z: 0.30135}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_magehat_b
+    kind: 6
+    prefab: {fileID: 2615478554767678527, guid: 953eed3756c1a88469b481f30576ca17, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.27555, z: 0.0094500035}
+      m_Extent: {x: 0.2479, y: 0.15635, z: 0.23565}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_mailcoif
+    kind: 6
+    prefab: {fileID: 5049538909428273212, guid: bba224728f7e694418c7f9e7ad6b3f0d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.08245, z: 0.00060001016}
+      m_Extent: {x: 0.137, y: 0.20295, z: 0.13890001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_metalcirclet_f
+    kind: 6
+    prefab: {fileID: 4199620022779490535, guid: 4c4b6515515d64945a8198053ed0187b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.21215001, z: -0.0011000037}
+      m_Extent: {x: 0.1169, y: 0.06155, z: 0.1356}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_metalcirclet_m
+    kind: 6
+    prefab: {fileID: 5076280370285207247, guid: 06c96b82275cdf74a8d3003e5e745b1d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.21235, z: -0.0035999864}
+      m_Extent: {x: 0.1258, y: 0.060949996, z: 0.1342}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_piratehat
+    kind: 6
+    prefab: {fileID: 8078049021415307924, guid: f6d21d12f33748a448ae1132219d6a2f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.22855, z: 0.009050012}
+      m_Extent: {x: 0.1907, y: 0.074650005, z: 0.20495}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_plaguemask
+    kind: 6
+    prefab: {fileID: 8181233690358472221, guid: e77584f43d304af43b616b37f6f58b0e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.060150005, z: 0.020449996}
+      m_Extent: {x: 0.1151, y: 0.12755, z: 0.16345}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_plumehorsehair
+    kind: 6
+    prefab: {fileID: 6155288574758757077, guid: 9efc3842af829084bab070d49607214d, type: 3}
+    bounds:
+      m_Center: {x: -0.0008000005, y: 0.34425002, z: -0.078999996}
+      m_Extent: {x: 0.029, y: 0.15455, z: 0.20199999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_pointedhat
+    kind: 6
+    prefab: {fileID: 1373799179429227559, guid: 8e78e1042f1b04b4d96af8ad789b48c4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.27504998, z: 0.0016500056}
+      m_Extent: {x: 0.1759, y: 0.15715, z: 0.21325001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_ponytail
+    kind: 6
+    prefab: {fileID: 780923298849395650, guid: 582e43220be2d324e9d88aea0700be2c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.24265, z: -0.16915}
+      m_Extent: {x: 0.0897, y: 0.19055, z: 0.16255}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_sallet_f
+    kind: 6
+    prefab: {fileID: 5622225049264678934, guid: b29905eb90fc2c240991637528387f8f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13885, z: -0.03035}
+      m_Extent: {x: 0.1618, y: 0.17375, z: 0.21085}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_sallet_m
+    kind: 6
+    prefab: {fileID: 1785699967344076195, guid: 24581fe3c41945244941cbd3c458a3c2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13355, z: -0.046450004}
+      m_Extent: {x: 0.159, y: 0.17905, z: 0.22695}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_skullcap
+    kind: 6
+    prefab: {fileID: 4154364409888035991, guid: fee763c3d10294b44938789cffcca4bd, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0873, z: -0.00049999356}
+      m_Extent: {x: 0.136, y: 0.2078, z: 0.154}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_skullmask
+    kind: 6
+    prefab: {fileID: 3680191412260283893, guid: 336081be6c5aee34099b6906b01e8582, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.112, z: 0.0019499958}
+      m_Extent: {x: 0.1151, y: 0.0986, z: 0.14495}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_spangenhelm
+    kind: 6
+    prefab: {fileID: 5941135970999583420, guid: 6f46c54eb8012854a90ffec24f46ffea, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.108899996, z: 0.0074499995}
+      m_Extent: {x: 0.1525, y: 0.2165, z: 0.15835}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_tyroleanhat
+    kind: 6
+    prefab: {fileID: 1808549988172618461, guid: ff67a99e77c38b84792be1d5c5bf3287, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.21970001, z: 0.036349997}
+      m_Extent: {x: 0.1436, y: 0.1045, z: 0.21204999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_veiledtiara_f
+    kind: 6
+    prefab: {fileID: 4624498229819485500, guid: 5a067b7569fba5f49bc551c593793a19, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1174, z: -0.04505001}
+      m_Extent: {x: 0.2308, y: 0.1829, z: 0.22335}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_venetianmask
+    kind: 6
+    prefab: {fileID: 2108406757768584456, guid: aac75b60d084261489069fa88e54dc58, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.10505, z: -0.0046499968}
+      m_Extent: {x: 0.1185, y: 0.052750003, z: 0.13835001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_wimple_f
+    kind: 6
+    prefab: {fileID: 786777819157714334, guid: 4c84cee8c743a3940a6959f3db7b9dc3, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.083149984, z: -0.039499998}
+      m_Extent: {x: 0.1998, y: 0.19064999, z: 0.1866}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_wingedhelm
+    kind: 6
+    prefab: {fileID: 5583183832980572697, guid: 54104d20a779a884baf85bc45e43445e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.17420001, z: 0.018299997}
+      m_Extent: {x: 0.2048, y: 0.24990001, z: 0.1657}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: hw_witchhat
+    kind: 6
+    prefab: {fileID: 6634708878635529533, guid: 5f69f6abb68ee4b49a0c6005167a5673, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.34594998, z: -0.027549982}
+      m_Extent: {x: 0.2925, y: 0.22824998, z: 0.27445}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: int_column
+    kind: 0
+    prefab: {fileID: 3379403288264926422, guid: c03ec451b07600e409822cecf9dc2a60, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 2.0687, z: 0}
+      m_Extent: {x: 0.6187, y: 2.0687, z: 0.6485}
+    sourcePivot: {x: 0, y: 0.0286, z: 0.004}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - pillar
+    - blocks_los
+  - id: int_door
+    kind: 0
+    prefab: {fileID: 4964619543199164243, guid: 45980b06f9351b34baf2155feba9d0b9, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.2104, z: 0}
+      m_Extent: {x: 0.6893, y: 1.2104, z: 0.33}
+    sourcePivot: {x: 0, y: 0.0017, z: -0.189}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - door
+  - id: int_floor_4x2
+    kind: 0
+    prefab: {fileID: 3840527900554595395, guid: 73dbde5c0114cee44b9e41eb0ef7d63a, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 2, y: 0, z: 1}
+    sourcePivot: {x: 2, y: 0, z: -1}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - floor
+  - id: int_floor_4x4
+    kind: 0
+    prefab: {fileID: 7436274416695755280, guid: a7687ce483eb6f54fb7575380fb3abc8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 2, y: 0, z: 2}
+    sourcePivot: {x: 2, y: 0, z: -2}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - floor
+  - id: int_floor_hole
+    kind: 0
+    prefab: {fileID: 8833445650868784724, guid: e66d68736026cf745ab9f18535f2e3e7, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 1, y: 0, z: 1}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: int_wall_4
+    kind: 0
+    prefab: {fileID: 1548175550777416058, guid: e0a6047ea40de194c8b7518a3e7bc147, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 2, z: 0}
+      m_Extent: {x: 2, y: 2, z: 0}
+    sourcePivot: {x: 2, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - cutaway
+  - id: int_wall_beams_a
+    kind: 0
+    prefab: {fileID: 6994449785239853641, guid: ce391f4e6d0785d439bd1f8ce66e8d88, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.6011, z: 0}
+      m_Extent: {x: 1.8154, y: 1.6011, z: 0.0663}
+    sourcePivot: {x: 2.0426, y: -0.3956, z: -0.0663}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - deco
+  - id: int_wall_beams_b
+    kind: 0
+    prefab: {fileID: 3504178988852390075, guid: 7c14f9f823e35ac4790c876a8af68aea, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.6011, z: 0}
+      m_Extent: {x: 1.8154, y: 1.6011, z: 0.0663}
+    sourcePivot: {x: 2.0426, y: -0.3956, z: -0.0663}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - deco
+  - id: int_wall_corner_post
+    kind: 0
+    prefab: {fileID: 7838012975909645429, guid: 03aedf830304ad2488b68d56bd65df75, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.9946, z: 0}
+      m_Extent: {x: 0.6146, y: 1.9946, z: 0.6305}
+    sourcePivot: {x: 0.4476, y: 0, z: -0.4635}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - wall
+    - deco
+  - id: int_walltrim_4
+    kind: 0
+    prefab: {fileID: 6452395564018737854, guid: d4497465c1719b740b1adf17f14c4323, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.15455, z: 0}
+      m_Extent: {x: 2, y: 0.15455, z: 0.075}
+    sourcePivot: {x: 2, y: 0, z: -0.075}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - trim
+  - id: int_window
+    kind: 0
+    prefab: {fileID: 3695074462266627630, guid: 1c5852bef182e374ba7693f7bab942ad, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.2331, z: 0}
+      m_Extent: {x: 0.6375, y: 1.2331, z: 0.2846}
+    sourcePivot: {x: -0.0114, y: 1.2153, z: -0.0307}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - window
+  - id: lantern
+    kind: 0
+    prefab: {fileID: 2657582291267112478, guid: a164a0e6aeb719f429d2eb6caf5cb073, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.33145, z: 0}
+      m_Extent: {x: 0.1335, y: 0.33145, z: 0.1417}
+    sourcePivot: {x: 0, y: 0.5037, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - throwable
+  - id: lever
+    kind: 0
+    prefab: {fileID: 4949620859126784571, guid: bba4dbff7c8a25a4a96df6c8e7075d95, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.59775, z: 0}
+      m_Extent: {x: 0.277, y: 0.59775, z: 0.4262}
+    sourcePivot: {x: 0, y: 0.0012, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - lever
+    - interactable
+  - id: mug
+    kind: 0
+    prefab: {fileID: 2808133262462167057, guid: 370d2a8cb59b6bc4b88da5421419cd92, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.06095, z: 0}
+      m_Extent: {x: 0.0801, y: 0.06095, z: 0.059}
+    sourcePivot: {x: 0.0259, y: 0, z: 0.0066}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - throwable
+  - id: ossuary_shield_guard
+    kind: 4
+    prefab: {fileID: 7747403567041468254, guid: 1a9704bff711cee48aa6b9969d72a2d9, type: 3}
+    bounds:
+      m_Center: {x: -0.105399966, y: 1.04475, z: 0.44044998}
+      m_Extent: {x: 1.1544, y: 1.04785, z: 0.78505}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: painting
+    kind: 0
+    prefab: {fileID: 1756030594866424786, guid: f118539117dbdef49adff10d2f42b6f4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.4558, z: 0}
+      m_Extent: {x: 0.3623, y: 0.4558, z: 0.0346}
+    sourcePivot: {x: 0.0038, y: 0.4608, z: -0.0339}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: poltergeist_blade_swarm
+    kind: 4
+    prefab: {fileID: 5538380549944537602, guid: 14b65dd88d919ec4fa4d6ee150aa89c1, type: 3}
+    bounds:
+      m_Center: {x: -0.1081, y: 1.06135, z: 0.08490002}
+      m_Extent: {x: 0.8593, y: 0.64275, z: 0.8707}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - floating
+    - construct
+  - id: prop_cellar_stairwell
+    kind: 1
+    prefab: {fileID: 2867195897127492566, guid: 8c2d9c0b94322364cad53ef3b56c9b91, type: 3}
+    bounds:
+      m_Center: {x: 0.013449907, y: -0.739, z: -0.0000500679}
+      m_Extent: {x: 1.6795499, y: 0.9947, z: 1.0006499}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - prop
+    - stairs
+    - exit
+    - tavern
+  - id: prop_soul_brazier
+    kind: 1
+    prefab: {fileID: 4967935042534434475, guid: 492f1baccbd5f9f49aed0c298cfc22e9, type: 3}
+    bounds:
+      m_Center: {x: -0.026899993, y: 0.6458, z: 0.00029999018}
+      m_Extent: {x: 0.92980003, y: 0.65569997, z: 0.92289996}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - prop
+    - destructible
+    - light
+    - ritual
+  - id: prop_waygate_act2
+    kind: 1
+    prefab: {fileID: 8652807075562941748, guid: 91c406aae33cfd04baddb7b8ef81d3f2, type: 3}
+    bounds:
+      m_Center: {x: -0.00024998188, y: 1.94955, z: 0.021600008}
+      m_Extent: {x: 1.99565, y: 1.99545, z: 0.73870003}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - prop
+    - gate
+    - portal
+    - landmark
+  - id: rubble
+    kind: 0
+    prefab: {fileID: 4464601319098353620, guid: cf8f41a519bfd0d46869149de17bb010, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.142, z: 0}
+      m_Extent: {x: 0.4347, y: 0.142, z: 0.4853}
+    sourcePivot: {x: 0.0255, y: 0, z: -0.0755}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - difficult_terrain
+  - id: rug_dng
+    kind: 0
+    prefab: {fileID: 3717605433648565341, guid: 2cbdbb6a657f13749ac241f85f45d0d9, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 1.1719, y: 0, z: 2.3987}
+    sourcePivot: {x: -0.0462, y: -0.0002, z: -0.0831}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - rug
+    - flammable
+    - pullable
+  - id: rug_tavern
+    kind: 0
+    prefab: {fileID: 1374831020264456777, guid: e189309519933804c8d07cef0dbd0235, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 1.4467, y: 0, z: 0.998}
+    sourcePivot: {x: -0.0893, y: -0.0026, z: -0.0153}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - rug
+    - pullable
+  - id: sack
+    kind: 0
+    prefab: {fileID: 2489137922344639152, guid: c3483e893a39cad4b94870cc0304628f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1862, z: 0}
+      m_Extent: {x: 0.2336, y: 0.1862, z: 0.2387}
+    sourcePivot: {x: 0.0218, y: 0.0129, z: 0.0046}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - container
+  - id: shelf_wall
+    kind: 0
+    prefab: {fileID: 5812522317086029288, guid: 61d924b813cd72843b2fbfa01a7e0e38, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.18025, z: 0}
+      m_Extent: {x: 0.7526, y: 0.18025, z: 0.1745}
+    sourcePivot: {x: -0.0062, y: 0.2534, z: -0.17}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: shield_wall
+    kind: 0
+    prefab: {fileID: 7849075923569763469, guid: a81dbcd4831e85a42822d1c3546aa01b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.04415, z: 0}
+      m_Extent: {x: 0.2451, y: 0.04415, z: 0.3304}
+    sourcePivot: {x: 0.0042, y: 0.0153, z: -0.0363}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: skull
+    kind: 0
+    prefab: {fileID: 3766911572212893123, guid: 071c9ea3f9b4b834a9ba7e2e28ce7a13, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1119, z: 0}
+      m_Extent: {x: 0.1158, y: 0.1119, z: 0.1356}
+    sourcePivot: {x: -0.0001, y: 0.0035, z: 0.0248}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: spiderweb
+    kind: 0
+    prefab: {fileID: 7986114272913894144, guid: f7d4e825ea635ef4b887160e196d3dad, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.988, z: 0}
+      m_Extent: {x: 0.8833, y: 0.988, z: 0.7715}
+    sourcePivot: {x: -0.2449, y: 0.0075, z: 0.4984}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+    - flammable
+  - id: spiritual_weapon
+    kind: 4
+    prefab: {fileID: 5196668164308040453, guid: 8719bfc34e7f52042ac1450a6151c866, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.254, z: -0.00030001998}
+      m_Extent: {x: 0.27, y: 0.666, z: 0.26819998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - summon
+    - floating
+  - id: stool
+    kind: 0
+    prefab: {fileID: 1203465406781900547, guid: 12cd7a564633a4447a9930d98564fd2d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.24965, z: 0}
+      m_Extent: {x: 0.2578, y: 0.24965, z: 0.2571}
+    sourcePivot: {x: -0.003, y: 0.0013, z: -0.0185}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - movable
+    - throwable
+  - id: table_dng
+    kind: 0
+    prefab: {fileID: 7834099526893826236, guid: a1aeeaa0416e48443883e286b0e1b592, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.3804, z: 0}
+      m_Extent: {x: 1.0963, y: 0.3804, z: 0.5717}
+    sourcePivot: {x: 0.0445, y: 0.0009, z: 0.0238}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - flippable
+    - flammable
+  - id: table_long
+    kind: 0
+    prefab: {fileID: 4233800923830826741, guid: 526e2a94c92f08341a40cb90932193c6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.4452, z: 0}
+      m_Extent: {x: 0.8696, y: 0.4452, z: 0.8075}
+    sourcePivot: {x: -0.0022, y: 0.0023, z: -0.0048}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - flippable
+    - flammable
+  - id: table_round
+    kind: 0
+    prefab: {fileID: 2946023524149996724, guid: f8b88b1885a6d5e4080f8fb9bdb45a05, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.4452, z: 0}
+      m_Extent: {x: 0.459, y: 0.4452, z: 0.411}
+    sourcePivot: {x: 0.0012, y: 0.0023, z: -0.0019}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - flippable
+    - flammable
+  - id: throne
+    kind: 0
+    prefab: {fileID: 8962426182283018270, guid: 2440e40c0c7e2c94098b23336a676512, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.2018, z: 0}
+      m_Extent: {x: 0.9344, y: 1.2018, z: 0.7868}
+    sourcePivot: {x: 0, y: 0, z: -0.1072}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - throne
+  - id: tomb_lidded
+    kind: 0
+    prefab: {fileID: 5489055479330359410, guid: 2134cfee6a8f9f14a883cfc96ce341d1, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.98485, z: 0}
+      m_Extent: {x: 1.147, y: 0.98485, z: 1.6704}
+    sourcePivot: {x: -0.0129, y: 0.0001, z: -0.015}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - sarcophagus
+    - heavy
+    - cover_full
+  - id: tomb_open
+    kind: 0
+    prefab: {fileID: 1771250420629002269, guid: 39c17b778529b8142a45a2e4abf0d7e9, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.7438, z: 0}
+      m_Extent: {x: 1.1496, y: 0.7438, z: 1.6742}
+    sourcePivot: {x: -0.0129, y: 0.007, z: -0.0151}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - sarcophagus
+    - container
+    - cover_half
+  - id: torch_standing
+    kind: 0
+    prefab: {fileID: 1485808009790783320, guid: 5b04ecc0ca22e4d4aa5067fafcc5f249, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.9211, z: 0}
+      m_Extent: {x: 0.2685, y: 0.9211, z: 0.236}
+    sourcePivot: {x: 0.0069, y: 0.0068, z: -0.0165}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - fire_source
+    - movable
+  - id: torch_wall
+    kind: 0
+    prefab: {fileID: 7461382934664371856, guid: 98bf43deb433ba24c912386fe26c008e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.29805, z: 0}
+      m_Extent: {x: 0.1201, y: 0.29805, z: 0.2356}
+    sourcePivot: {x: -0.0023, y: 0.308, z: -0.1044}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - fire_source
+  - id: trap_spikes
+    kind: 0
+    prefab: {fileID: 3399727314792889559, guid: 3dd81c1598e7f024395fc05c2b6aa234, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.3483, z: 0}
+      m_Extent: {x: 1.0019, y: 0.3483, z: 1.0037}
+    sourcePivot: {x: -0.0008, y: 0.0067, z: -0.0011}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - trap
+    - pressure_plate
+  - id: treasure_mimic
+    kind: 4
+    prefab: {fileID: 1294457094358633559, guid: 7ccb5a9f5002f664e9cbf3df98d10b8e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.3526, z: 0.0015000105}
+      m_Extent: {x: 0.398, y: 0.3526, z: 0.2795}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - enemy
+    - mimic
+    - container
+  - id: ui_tabletop_d20
+    kind: 7
+    prefab: {fileID: 4445678344572838601, guid: 8e88e9243b6df33478eb13fa4e5e0f8d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0.4747, y: 0.5285, z: 0.4549}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - ui
+    - dice
+  - id: vaelen_ashcrown
+    kind: 4
+    prefab: {fileID: 1659026084232447602, guid: e456f1839c4e51d419de1bf1431acbd5, type: 3}
+    bounds:
+      m_Center: {x: -0.14228995, y: 1.4104125, z: 0.5946075}
+      m_Extent: {x: 1.55844, y: 1.4145975, z: 1.0598174}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags: []
+  - id: w_arrow
+    kind: 5
+    prefab: {fileID: 5645185945599771746, guid: 0218fff053f73dc4f91c3a1c654af9d0, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.16864997}
+      m_Extent: {x: 0.0546, y: 0.0157, z: 0.55114996}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: normal
+    rarity: common
+    weaponType: arrow
+    tags: []
+  - id: w_arrow_bone
+    kind: 5
+    prefab: {fileID: 7973431828982209671, guid: 2289b024787b58c4c8da9fbbd8964ad6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.16864997}
+      m_Extent: {x: 0.0479, y: 0.0108, z: 0.55114996}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: bone
+    rarity: very_rare
+    weaponType: arrow
+    tags: []
+  - id: w_arrow_obsidian
+    kind: 5
+    prefab: {fileID: 8512132482838937732, guid: be6000564826ef040a30fa37071984b6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.16864997}
+      m_Extent: {x: 0.0504, y: 0.0141, z: 0.55114996}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: obsidian
+    rarity: rare
+    weaponType: arrow
+    tags: []
+  - id: w_arrow_ornate
+    kind: 5
+    prefab: {fileID: 7747315504773501733, guid: f4fd07d30db0ae345a088c2e25f01e6c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.18435001}
+      m_Extent: {x: 0.0559, y: 0.0149, z: 0.56685}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: ornate
+    rarity: uncommon
+    weaponType: arrow
+    tags: []
+  - id: w_axe
+    kind: 5
+    prefab: {fileID: 7328863437060668999, guid: f17450a4098adc94593559ab4391b096, type: 3}
+    bounds:
+      m_Center: {x: 0.04294999, y: 0, z: 0.10550001}
+      m_Extent: {x: 0.20714998, y: 0.0254, z: 0.4296}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: axe
+    tags: []
+  - id: w_axe_bone
+    kind: 5
+    prefab: {fileID: 4104983866107603629, guid: 53bcaa2187a3f524fb6e1177151d9871, type: 3}
+    bounds:
+      m_Center: {x: 0.045049995, y: 0, z: 0.14970002}
+      m_Extent: {x: 0.20305, y: 0.0305, z: 0.4018}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: axe
+    tags: []
+  - id: w_axe_obsidian
+    kind: 5
+    prefab: {fileID: 2078140385716517024, guid: c770e3abd8bf33b48b380f3d2367803e, type: 3}
+    bounds:
+      m_Center: {x: 0.04365, y: 0, z: 0.079650015}
+      m_Extent: {x: 0.20675, y: 0.04, z: 0.42575002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: axe
+    tags: []
+  - id: w_axe_ornate
+    kind: 5
+    prefab: {fileID: 1788272390038267209, guid: bbf9c98d86818af45b11e314391b6e61, type: 3}
+    bounds:
+      m_Center: {x: 0.061000004, y: 0, z: 0.1458}
+      m_Extent: {x: 0.1788, y: 0.032, z: 0.43809998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: axe
+    tags: []
+  - id: w_bolt
+    kind: 5
+    prefab: {fileID: 2544379539453091378, guid: ccc2f1305da8aac47b4db1b33fed77b9, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.07470001}
+      m_Extent: {x: 0.0378, y: 0.0121, z: 0.23640001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: normal
+    rarity: common
+    weaponType: bolt
+    tags: []
+  - id: w_bolt_bone
+    kind: 5
+    prefab: {fileID: 2378327895530367478, guid: 39e64f74253e3834c890b7e33667973b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.07470001}
+      m_Extent: {x: 0.0378, y: 0.0164, z: 0.23640001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: bone
+    rarity: very_rare
+    weaponType: bolt
+    tags: []
+  - id: w_bolt_obsidian
+    kind: 5
+    prefab: {fileID: 1982736838785773018, guid: 26f90787d0e7aee4d96123dff459db67, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.07470001}
+      m_Extent: {x: 0.0378, y: 0.0121, z: 0.23640001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: obsidian
+    rarity: rare
+    weaponType: bolt
+    tags: []
+  - id: w_bolt_ornate
+    kind: 5
+    prefab: {fileID: 2574146262162683562, guid: 1a522423eb8cbb94fb50f07f0f792b5c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.074900016}
+      m_Extent: {x: 0.0394, y: 0.0121, z: 0.23660001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: ornate
+    rarity: uncommon
+    weaponType: bolt
+    tags: []
+  - id: w_bow
+    kind: 5
+    prefab: {fileID: 1591496288321436357, guid: 1118e25403c3afd44879bb4818cc708e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.18015}
+      m_Extent: {x: 1.0546, y: 0.0242, z: 0.21135}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: normal
+    rarity: common
+    weaponType: bow
+    tags: []
+  - id: w_bow_bone
+    kind: 5
+    prefab: {fileID: 8581911806683944990, guid: 373abec4a65aea644a989fded7fac774, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.1942}
+      m_Extent: {x: 1.0569, y: 0.0461, z: 0.2368}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: bone
+    rarity: very_rare
+    weaponType: bow
+    tags: []
+  - id: w_bow_obsidian
+    kind: 5
+    prefab: {fileID: 7852629491578719111, guid: 15fe852fe89b9754383247cfb2c694ba, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.1697}
+      m_Extent: {x: 1.0569, y: 0.0323, z: 0.2218}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: obsidian
+    rarity: rare
+    weaponType: bow
+    tags: []
+  - id: w_bow_ornate
+    kind: 5
+    prefab: {fileID: 2799632076966722493, guid: be54ef3277822c8478e049c1450267d2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.18665}
+      m_Extent: {x: 1.0543, y: 0.0418, z: 0.20485}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: ornate
+    rarity: uncommon
+    weaponType: bow
+    tags: []
+  - id: w_bow_quiver
+    kind: 5
+    prefab: {fileID: 5070154861184558498, guid: 769b56c92527b1d41b4b2f445ad2845e, type: 3}
+    bounds:
+      m_Center: {x: 0.008800007, y: -0.11315, z: 0.010249995}
+      m_Extent: {x: 0.12010001, y: 0.40455002, z: 0.13194999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: normal
+    rarity: common
+    weaponType: bow_quiver
+    tags: []
+  - id: w_bow_quiver_bone
+    kind: 5
+    prefab: {fileID: 9099240370905837790, guid: 2f5fdba24c79edc478d4c42c1490e0e9, type: 3}
+    bounds:
+      m_Center: {x: 0.0088, y: -0.107850015, z: 0.0068499893}
+      m_Extent: {x: 0.1037, y: 0.40475, z: 0.13645}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: bone
+    rarity: very_rare
+    weaponType: bow_quiver
+    tags: []
+  - id: w_bow_quiver_obsidian
+    kind: 5
+    prefab: {fileID: 7575125906687592179, guid: 98896916675dac145a4ec6b828e74f97, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.1164, z: 0.012600005}
+      m_Extent: {x: 0.1393, y: 0.439, z: 0.1013}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: obsidian
+    rarity: rare
+    weaponType: bow_quiver
+    tags: []
+  - id: w_bow_quiver_ornate
+    kind: 5
+    prefab: {fileID: 7403787927557499099, guid: e0e17eb8d97655a4eb9aa78380d09a18, type: 3}
+    bounds:
+      m_Center: {x: 0.0031500012, y: -0.09280002, z: -0.02139999}
+      m_Extent: {x: 0.14035, y: 0.4221, z: 0.17660001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: ornate
+    rarity: uncommon
+    weaponType: bow_quiver
+    tags: []
+  - id: w_caestus
+    kind: 5
+    prefab: {fileID: 8596382419499616339, guid: 13830e4a8da190b4a907e08c31a775bd, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.0045000017, z: 0.022200003}
+      m_Extent: {x: 0.0986, y: 0.114199996, z: 0.1463}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: caestus
+    tags: []
+  - id: w_caestus_bone
+    kind: 5
+    prefab: {fileID: 3528967118661818959, guid: 3bf64462e9e38914097e224e6595e52b, type: 3}
+    bounds:
+      m_Center: {x: 0.0018000007, y: -0.006799996, z: 0.074599996}
+      m_Extent: {x: 0.1218, y: 0.1536, z: 0.2104}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: caestus
+    tags: []
+  - id: w_caestus_obsidian
+    kind: 5
+    prefab: {fileID: 4000759671027597856, guid: da69dcbf3cfbd19448b0127308fb8aee, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.022350006, z: 0.0141}
+      m_Extent: {x: 0.1125, y: 0.12765001, z: 0.1817}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: caestus
+    tags: []
+  - id: w_caestus_ornate
+    kind: 5
+    prefab: {fileID: 2033418769695997464, guid: 0a2f115eaa421594bb89cc07ce44b4ab, type: 3}
+    bounds:
+      m_Center: {x: -0.0018500015, y: 0, z: -0.0053499937}
+      m_Extent: {x: 0.12175, y: 0.1179, z: 0.19815001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: caestus
+    tags: []
+  - id: w_claw
+    kind: 5
+    prefab: {fileID: 1976215698354061528, guid: bc7f7c10b536bc946916077d9c52ae6c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.039199997, z: 0.13709998}
+      m_Extent: {x: 0.1045, y: 0.062299997, z: 0.26029998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: claw
+    tags: []
+  - id: w_claw_bone
+    kind: 5
+    prefab: {fileID: 5834125117231340278, guid: 896a2dc4154a691428d9006f22a53391, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.04075, z: 0.13430002}
+      m_Extent: {x: 0.1288, y: 0.07805, z: 0.26770002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: claw
+    tags: []
+  - id: w_claw_obsidian
+    kind: 5
+    prefab: {fileID: 2484931444378728237, guid: d1bcce1d9865ce545bb02d8d562b4266, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.04, z: 0.13865001}
+      m_Extent: {x: 0.1093, y: 0.0756, z: 0.27305}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: claw
+    tags: []
+  - id: w_claw_ornate
+    kind: 5
+    prefab: {fileID: 8314570590492242688, guid: 84b24dfab80959749a2b4ae3289ae673, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0288, z: 0.1398}
+      m_Extent: {x: 0.1169, y: 0.0832, z: 0.2119}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: claw
+    tags: []
+  - id: w_crossbow
+    kind: 5
+    prefab: {fileID: 779267296637888404, guid: 25165225cad2cee44b2dfd6d1dad951d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.0039000064, z: 0.25274998}
+      m_Extent: {x: 0.4027, y: 0.0773, z: 0.45905}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: normal
+    rarity: common
+    weaponType: crossbow
+    tags: []
+  - id: w_crossbow_bone
+    kind: 5
+    prefab: {fileID: 4472756093727426441, guid: 6f4037f8371531d4199808717d1d8c68, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.032150008, z: 0.29454997}
+      m_Extent: {x: 0.392, y: 0.13105, z: 0.49554998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: bone
+    rarity: very_rare
+    weaponType: crossbow
+    tags: []
+  - id: w_crossbow_obsidian
+    kind: 5
+    prefab: {fileID: 4315055321314452282, guid: 00e0d585b85e6d441a2b48c4c9c18817, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.018700004, z: 0.2629}
+      m_Extent: {x: 0.4229, y: 0.092099994, z: 0.47039998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: obsidian
+    rarity: rare
+    weaponType: crossbow
+    tags: []
+  - id: w_crossbow_ornate
+    kind: 5
+    prefab: {fileID: 4477462895596872540, guid: b6b99ab174962de4ab3959d089f056f8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.013349995, z: 0.2344}
+      m_Extent: {x: 0.4326, y: 0.11125, z: 0.4289}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: ornate
+    rarity: uncommon
+    weaponType: crossbow
+    tags: []
+  - id: w_crossbow_quiver
+    kind: 5
+    prefab: {fileID: 5669501841757167431, guid: bcc05f4fcca2aca4bae416d065d21c69, type: 3}
+    bounds:
+      m_Center: {x: -0.0072500035, y: -0.022949994, z: -0.00009999424}
+      m_Extent: {x: 0.09864999, y: 0.24955001, z: 0.103300005}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: normal
+    rarity: common
+    weaponType: crossbow_quiver
+    tags: []
+  - id: w_crossbow_quiver_bone
+    kind: 5
+    prefab: {fileID: 8743071182514466720, guid: 300548b89a0b52d49ad650445cb85a99, type: 3}
+    bounds:
+      m_Center: {x: -0.0008499995, y: -0.032550007, z: -0.008749999}
+      m_Extent: {x: 0.08245, y: 0.25215, z: 0.09755}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: bone
+    rarity: very_rare
+    weaponType: crossbow_quiver
+    tags: []
+  - id: w_crossbow_quiver_obsidian
+    kind: 5
+    prefab: {fileID: 7781906887363497512, guid: f1ac5909e565db24ab6a7a156195e9c1, type: 3}
+    bounds:
+      m_Center: {x: -0.0025499985, y: -0.019299984, z: 0.0312}
+      m_Extent: {x: 0.097550005, y: 0.2648, z: 0.062}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: obsidian
+    rarity: rare
+    weaponType: crossbow_quiver
+    tags: []
+  - id: w_crossbow_quiver_ornate
+    kind: 5
+    prefab: {fileID: 1417825391100554803, guid: 961808eec1477ba40b23e1daf29883bf, type: 3}
+    bounds:
+      m_Center: {x: -0.00615, y: -0.022750005, z: 0.0026500002}
+      m_Extent: {x: 0.09005, y: 0.24975, z: 0.11145}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: ornate
+    rarity: uncommon
+    weaponType: crossbow_quiver
+    tags: []
+  - id: w_curvedgreatsword
+    kind: 5
+    prefab: {fileID: 1197608691476920121, guid: 45248d3bd585777459742a6c70964ac3, type: 3}
+    bounds:
+      m_Center: {x: -0.00909999, y: -0.0003500022, z: 0.7157501}
+      m_Extent: {x: 0.1455, y: 0.039049998, z: 1.0661501}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: curvedgreatsword
+    tags: []
+  - id: w_curvedgreatsword_bone
+    kind: 5
+    prefab: {fileID: 3095327190582433698, guid: a898fe56307f8c448a27075fab724991, type: 3}
+    bounds:
+      m_Center: {x: 0.006850004, y: 0, z: 0.7451501}
+      m_Extent: {x: 0.14025, y: 0.0381, z: 1.0467501}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: curvedgreatsword
+    tags: []
+  - id: w_curvedgreatsword_obsidian
+    kind: 5
+    prefab: {fileID: 625609446392053375, guid: e05eb502cf0882644a035ae81787d597, type: 3}
+    bounds:
+      m_Center: {x: -0.03915, y: 0, z: 0.71435}
+      m_Extent: {x: 0.20015, y: 0.0571, z: 1.08725}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: curvedgreatsword
+    tags: []
+  - id: w_curvedgreatsword_ornate
+    kind: 5
+    prefab: {fileID: 1219147375044821373, guid: 9d11741ad51971e43ac80631c469e930, type: 3}
+    bounds:
+      m_Center: {x: -0.0097, y: 0, z: 0.7351999}
+      m_Extent: {x: 0.1714, y: 0.0271, z: 1.0514}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: curvedgreatsword
+    tags: []
+  - id: w_curvedsword
+    kind: 5
+    prefab: {fileID: 1311846980382117545, guid: ea238f988de2bd2498b7b3f11e5ecb64, type: 3}
+    bounds:
+      m_Center: {x: -0.0045000017, y: 0, z: 0.4149}
+      m_Extent: {x: 0.1442, y: 0.0335, z: 0.6145}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: curvedsword
+    tags: []
+  - id: w_curvedsword_bone
+    kind: 5
+    prefab: {fileID: 5001281547420730089, guid: d16913e0e53091347879168c1f4612e9, type: 3}
+    bounds:
+      m_Center: {x: -0.023900002, y: 0, z: 0.41720003}
+      m_Extent: {x: 0.1206, y: 0.0206, z: 0.6175}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: curvedsword
+    tags: []
+  - id: w_curvedsword_obsidian
+    kind: 5
+    prefab: {fileID: 8384799697968990803, guid: a621941a90aaa384086d4d8896c27d30, type: 3}
+    bounds:
+      m_Center: {x: 0.008500002, y: 0, z: 0.42040002}
+      m_Extent: {x: 0.0793, y: 0.0437, z: 0.611}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: curvedsword
+    tags: []
+  - id: w_curvedsword_ornate
+    kind: 5
+    prefab: {fileID: 840792504076878407, guid: c841e5fb02e9c0741b839084897f2843, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.47189996}
+      m_Extent: {x: 0.1365, y: 0.0256, z: 0.72609997}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: curvedsword
+    tags: []
+  - id: w_dagger
+    kind: 5
+    prefab: {fileID: 1262771425271928100, guid: 3caccd40abaa206489d9939e04048460, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.21024999}
+      m_Extent: {x: 0.1006, y: 0.0205, z: 0.35305}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: dagger
+    tags: []
+  - id: w_dagger_bone
+    kind: 5
+    prefab: {fileID: 2923460618574179734, guid: a83e8a62552cef6458f5b7486d72b77f, type: 3}
+    bounds:
+      m_Center: {x: 0.002799999, y: 0, z: 0.2144}
+      m_Extent: {x: 0.062, y: 0.0233, z: 0.3491}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: dagger
+    tags: []
+  - id: w_dagger_obsidian
+    kind: 5
+    prefab: {fileID: 7678421489881985025, guid: f0e764fef45518d4592f5abe81fb5c78, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.2291}
+      m_Extent: {x: 0.1216, y: 0.0309, z: 0.3806}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: dagger
+    tags: []
+  - id: w_dagger_ornate
+    kind: 5
+    prefab: {fileID: 3843907785216775662, guid: bc4f5ec62432b10439d8b68f3247ec6e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.19885}
+      m_Extent: {x: 0.1101, y: 0.0276, z: 0.36445}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: dagger
+    tags: []
+  - id: w_flail
+    kind: 5
+    prefab: {fileID: 3930394049994809180, guid: cf693a9ed3f0c0c47af8f89bd38342f8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.66095}
+      m_Extent: {x: 0.1166, y: 0.1361, z: 0.89665}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: flail
+    tags: []
+  - id: w_flail_bone
+    kind: 5
+    prefab: {fileID: 4526047862487222632, guid: 54235c60a90557146acf386d146a2f1d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.005499989, z: 0.67385}
+      m_Extent: {x: 0.134, y: 0.1376, z: 0.92915}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: flail
+    tags: []
+  - id: w_flail_obsidian
+    kind: 5
+    prefab: {fileID: 3194721342191154520, guid: 8f3bd8b0ac45fa947bdf262efdd6b51f, type: 3}
+    bounds:
+      m_Center: {x: -0.000050008297, y: -0.00050000846, z: 0.64379996}
+      m_Extent: {x: 0.15654999, y: 0.1566, z: 0.89989996}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: flail
+    tags: []
+  - id: w_flail_ornate
+    kind: 5
+    prefab: {fileID: 3359766176885004760, guid: 9e5622ec228726749bc4b017f3545d24, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.7081}
+      m_Extent: {x: 0.1488, y: 0.0958, z: 0.9746}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: flail
+    tags: []
+  - id: w_greataxe
+    kind: 5
+    prefab: {fileID: 4935250010300205460, guid: 5e9e7854f53cd9a4c99455191519f5f9, type: 3}
+    bounds:
+      m_Center: {x: 0.00085002184, y: -0.0002999995, z: 0.18615001}
+      m_Extent: {x: 0.26055002, y: 0.0298, z: 0.65805}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: greataxe
+    tags: []
+  - id: w_greataxe_bone
+    kind: 5
+    prefab: {fileID: 6961402298174319736, guid: 57f8701239f72224e8ec480c5525dc0d, type: 3}
+    bounds:
+      m_Center: {x: -0.0009999871, y: 0, z: 0.21775001}
+      m_Extent: {x: 0.28570002, y: 0.029, z: 0.70835}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: greataxe
+    tags: []
+  - id: w_greataxe_obsidian
+    kind: 5
+    prefab: {fileID: 2494943401769042939, guid: a8f00edbfefce944891788ecc3e3d8dc, type: 3}
+    bounds:
+      m_Center: {x: 0.011950001, y: 0, z: 0.18884999}
+      m_Extent: {x: 0.25915, y: 0.0373, z: 0.65545}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: greataxe
+    tags: []
+  - id: w_greataxe_ornate
+    kind: 5
+    prefab: {fileID: 3789044790725614139, guid: 571e70a8c0b28d144af1afe13f47f5fc, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.22055003}
+      m_Extent: {x: 0.2569, y: 0.0368, z: 0.72035}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: greataxe
+    tags: []
+  - id: w_greathammer
+    kind: 5
+    prefab: {fileID: 3572699034166320027, guid: 28fd4cc738f561b4aa24ae3b9545c71e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.19759998}
+      m_Extent: {x: 0.2488, y: 0.0838, z: 0.6083}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: greathammer
+    tags: []
+  - id: w_greathammer_bone
+    kind: 5
+    prefab: {fileID: 4424361313060076985, guid: ac1fcbac4b34d5e45a813f831f65cc04, type: 3}
+    bounds:
+      m_Center: {x: 0.012999997, y: 0.00030000508, z: 0.16154999}
+      m_Extent: {x: 0.2613, y: 0.2141, z: 0.60775}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: greathammer
+    tags: []
+  - id: w_greathammer_obsidian
+    kind: 5
+    prefab: {fileID: 3390355949956789133, guid: 9d2e3e7a8d42831409a01b92bb3953c3, type: 3}
+    bounds:
+      m_Center: {x: -0.024049997, y: 0, z: 0.12170002}
+      m_Extent: {x: 0.29465, y: 0.1084, z: 0.5982}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: greathammer
+    tags: []
+  - id: w_greathammer_ornate
+    kind: 5
+    prefab: {fileID: 6201595184734493243, guid: 3b55a90fa07e3354abeac9fd4a509380, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.1769}
+      m_Extent: {x: 0.2488, y: 0.1025, z: 0.5876}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: greathammer
+    tags: []
+  - id: w_greatsword
+    kind: 5
+    prefab: {fileID: 9118701176622068247, guid: e4a070d74f9604d4696ff6c69a5d5e9e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.70595}
+      m_Extent: {x: 0.1542, y: 0.0338, z: 1.09155}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: greatsword
+    tags: []
+  - id: w_greatsword_bone
+    kind: 5
+    prefab: {fileID: 6489199562497014729, guid: 7a31b3e0eb11d6d4593095fb45a463aa, type: 3}
+    bounds:
+      m_Center: {x: 0.0030499995, y: 0, z: 0.69605005}
+      m_Extent: {x: 0.20045, y: 0.0712, z: 1.09115}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: greatsword
+    tags: []
+  - id: w_greatsword_obsidian
+    kind: 5
+    prefab: {fileID: 3179836648584421387, guid: c2fbac5a3b2d5694abac1b6587c7f000, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.6925}
+      m_Extent: {x: 0.2044, y: 0.0609, z: 1.0975}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: greatsword
+    tags: []
+  - id: w_greatsword_ornate
+    kind: 5
+    prefab: {fileID: 3762445608924689213, guid: 261cd906e5fdb664c8eeac36c7e89f64, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.7162}
+      m_Extent: {x: 0.1899, y: 0.0368, z: 1.0813}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: greatsword
+    tags: []
+  - id: w_hammer
+    kind: 5
+    prefab: {fileID: 6203952009146340629, guid: debe65eca49a9334d8d416b3070d3b81, type: 3}
+    bounds:
+      m_Center: {x: 0.011399999, y: -0.00030000135, z: 0.114549994}
+      m_Extent: {x: 0.1857, y: 0.04, z: 0.37164998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: hammer
+    tags: []
+  - id: w_hammer_bone
+    kind: 5
+    prefab: {fileID: 2963898169048817599, guid: 0f3367caa048422429025ab3bf1c5638, type: 3}
+    bounds:
+      m_Center: {x: 0.024100006, y: 0, z: 0.13545}
+      m_Extent: {x: 0.18, y: 0.0931, z: 0.40745002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: hammer
+    tags: []
+  - id: w_hammer_obsidian
+    kind: 5
+    prefab: {fileID: 8310406852957112508, guid: 8ed96871d2b213942acfb572fcfb12b6, type: 3}
+    bounds:
+      m_Center: {x: 0.010099992, y: 0, z: 0.11399999}
+      m_Extent: {x: 0.19029999, y: 0.0668, z: 0.398}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: hammer
+    tags: []
+  - id: w_hammer_ornate
+    kind: 5
+    prefab: {fileID: 6396498361372580957, guid: 95c6a7673ac849e4e87f7b1f4dc76b58, type: 3}
+    bounds:
+      m_Center: {x: -0.0299, y: 0, z: 0.13399997}
+      m_Extent: {x: 0.1945, y: 0.0422, z: 0.39099997}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: hammer
+    tags: []
+  - id: w_kiteshield
+    kind: 5
+    prefab: {fileID: 6902934041545417898, guid: e88710ff714561f41a1aafb3c8b952fb, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.047749996, z: -0.09670001}
+      m_Extent: {x: 0.286, y: 0.11995, z: 0.48409998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: normal
+    rarity: common
+    weaponType: kiteshield
+    tags: []
+  - id: w_kiteshield_bone
+    kind: 5
+    prefab: {fileID: 5646986608553625074, guid: a7a87f60d5ad84e4f95cbc41bcf1a328, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.11534999, z: -0.08840001}
+      m_Extent: {x: 0.3256, y: 0.19174999, z: 0.4662}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: bone
+    rarity: very_rare
+    weaponType: kiteshield
+    tags: []
+  - id: w_kiteshield_obsidian
+    kind: 5
+    prefab: {fileID: 2413687789581974724, guid: 0b4970762e7beea4ab01bbab48e5d82f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.052949995, z: -0.09079999}
+      m_Extent: {x: 0.2981, y: 0.12515, z: 0.5611}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: obsidian
+    rarity: rare
+    weaponType: kiteshield
+    tags: []
+  - id: w_kiteshield_ornate
+    kind: 5
+    prefab: {fileID: 6175858132903510961, guid: 3a4255f6017b19f43bbc0e2a3127bd6b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0494, z: -0.08950001}
+      m_Extent: {x: 0.2754, y: 0.1216, z: 0.4913}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: ornate
+    rarity: uncommon
+    weaponType: kiteshield
+    tags: []
+  - id: w_longbow
+    kind: 5
+    prefab: {fileID: 302358171967571585, guid: cca5b1d6d9ff90f4b9d4028a9f3e6af6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.18024999}
+      m_Extent: {x: 1.2209, y: 0.0337, z: 0.22345}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: normal
+    rarity: common
+    weaponType: longbow
+    tags: []
+  - id: w_longbow_bone
+    kind: 5
+    prefab: {fileID: 5954913578703267288, guid: c679e3f33ecd6cb46a5e9aede9cb2ddf, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.183}
+      m_Extent: {x: 1.2328, y: 0.0274, z: 0.21169999}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: bone
+    rarity: very_rare
+    weaponType: longbow
+    tags: []
+  - id: w_longbow_obsidian
+    kind: 5
+    prefab: {fileID: 8147695797517127730, guid: 9f5f340bf914cfa41a8e193c4c05c78d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.00010000169, z: -0.1746}
+      m_Extent: {x: 1.2209, y: 0.0504, z: 0.2238}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: obsidian
+    rarity: rare
+    weaponType: longbow
+    tags: []
+  - id: w_longbow_ornate
+    kind: 5
+    prefab: {fileID: 8269060859522627436, guid: ceaba50f3461b1e409e86fbf34322fbd, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: -0.17099999}
+      m_Extent: {x: 1.2325, y: 0.0298, z: 0.2307}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: bow
+    tier: ornate
+    rarity: uncommon
+    weaponType: longbow
+    tags: []
+  - id: w_longbow_quiver
+    kind: 5
+    prefab: {fileID: 3946037825974369058, guid: 9ac93f9973a1873469edae29adb4f2ff, type: 3}
+    bounds:
+      m_Center: {x: 0.013600007, y: -0.15259999, z: 0.008299999}
+      m_Extent: {x: 0.12560001, y: 0.444, z: 0.13}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: normal
+    rarity: common
+    weaponType: longbow_quiver
+    tags: []
+  - id: w_longbow_quiver_bone
+    kind: 5
+    prefab: {fileID: 264756476076600258, guid: 1fab4783d84ee9548870dfc4c364d18f, type: 3}
+    bounds:
+      m_Center: {x: 0.0072000027, y: -0.18330002, z: 0}
+      m_Extent: {x: 0.1145, y: 0.4831, z: 0.1073}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: bone
+    rarity: very_rare
+    weaponType: longbow_quiver
+    tags: []
+  - id: w_longbow_quiver_obsidian
+    kind: 5
+    prefab: {fileID: 4565536079622817220, guid: 847dcf79b6c788e44b22e33b4a4c849b, type: 3}
+    bounds:
+      m_Center: {x: 0.019749999, y: -0.15810001, z: 0.008649997}
+      m_Extent: {x: 0.13525, y: 0.4684, z: 0.087349996}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: obsidian
+    rarity: rare
+    weaponType: longbow_quiver
+    tags: []
+  - id: w_longbow_quiver_ornate
+    kind: 5
+    prefab: {fileID: 3081619957168010853, guid: 1fe06965c30c3bb48be0cf072b1cf00d, type: 3}
+    bounds:
+      m_Center: {x: -0.0079, y: -0.121800005, z: -0.0076000094}
+      m_Extent: {x: 0.1081, y: 0.4928, z: 0.1625}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: none
+    tier: ornate
+    rarity: uncommon
+    weaponType: longbow_quiver
+    tags: []
+  - id: w_longsword
+    kind: 5
+    prefab: {fileID: 8160551916394652083, guid: 3a8a45a30a34d294297bde0e4f140b0e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.5188}
+      m_Extent: {x: 0.1138, y: 0.0234, z: 0.7092}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: longsword
+    tags: []
+  - id: w_longsword_bone
+    kind: 5
+    prefab: {fileID: 636691671360552410, guid: 98fc6344b48565d4980df454d81da4b6, type: 3}
+    bounds:
+      m_Center: {x: 0.00014999509, y: -0.002799999, z: 0.57780004}
+      m_Extent: {x: 0.11475, y: 0.0348, z: 0.7641}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: longsword
+    tags: []
+  - id: w_longsword_obsidian
+    kind: 5
+    prefab: {fileID: 902184128646310977, guid: 115afe2991b78f54db0d1d6546de5b88, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.51985}
+      m_Extent: {x: 0.095, y: 0.0365, z: 0.72445}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: longsword
+    tags: []
+  - id: w_longsword_ornate
+    kind: 5
+    prefab: {fileID: 7532457008702664816, guid: 0aed210d8d6ea0f489337136c9dfb94c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.5188}
+      m_Extent: {x: 0.1191, y: 0.027, z: 0.7092}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: longsword
+    tags: []
+  - id: w_mace
+    kind: 5
+    prefab: {fileID: 1858840293967653540, guid: 3896d820b124ee347aeafaa9754ddab7, type: 3}
+    bounds:
+      m_Center: {x: -0.00024999678, y: -0.00010000169, z: 0.3144}
+      m_Extent: {x: 0.10615, y: 0.106199995, z: 0.4644}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: mace
+    tags: []
+  - id: w_mace_bone
+    kind: 5
+    prefab: {fileID: 3734396443370369056, guid: 114d1d5e34895cf4fb7faca743132929, type: 3}
+    bounds:
+      m_Center: {x: 0.006099999, y: 0, z: 0.26775}
+      m_Extent: {x: 0.1313, y: 0.1354, z: 0.49965}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: mace
+    tags: []
+  - id: w_mace_obsidian
+    kind: 5
+    prefab: {fileID: 3427150137274839698, guid: 7b8924a53a86f9340bbe8da4c019be43, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.29869998}
+      m_Extent: {x: 0.1157, y: 0.0948, z: 0.5075}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: mace
+    tags: []
+  - id: w_mace_ornate
+    kind: 5
+    prefab: {fileID: 3973769442908989785, guid: 01324fe9213a1334690a4ed159571ef4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.3071}
+      m_Extent: {x: 0.0832, y: 0.0832, z: 0.47640002}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: mace
+    tags: []
+  - id: w_morningstar
+    kind: 5
+    prefab: {fileID: 6195934104309383635, guid: 6f071855664ce1741930a87215a0729b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.2712}
+      m_Extent: {x: 0.1319, y: 0.1202, z: 0.4559}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: morningstar
+    tags: []
+  - id: w_morningstar_bone
+    kind: 5
+    prefab: {fileID: 2138098565731316788, guid: cc45f85d48129b44aa5187ba97dd7768, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.020099998, z: 0.27124998}
+      m_Extent: {x: 0.1566, y: 0.0772, z: 0.44924998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: morningstar
+    tags: []
+  - id: w_morningstar_obsidian
+    kind: 5
+    prefab: {fileID: 4370200964349667310, guid: a77d8451547cb7845b1b141f2399b2ae, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.2652}
+      m_Extent: {x: 0.1267, y: 0.1069, z: 0.4439}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: morningstar
+    tags: []
+  - id: w_morningstar_ornate
+    kind: 5
+    prefab: {fileID: 795668934049967686, guid: 7376e530432985c4da885c803082c317, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.26905}
+      m_Extent: {x: 0.1356, y: 0.1565, z: 0.50365}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: morningstar
+    tags: []
+  - id: w_poleaxe
+    kind: 5
+    prefab: {fileID: 2339690570582461469, guid: 27e07cce514a7f84b99ca8dec51533ea, type: 3}
+    bounds:
+      m_Center: {x: 0.018199995, y: 0, z: 0.57315}
+      m_Extent: {x: 0.2038, y: 0.0273, z: 1.53045}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: normal
+    rarity: common
+    weaponType: poleaxe
+    tags: []
+  - id: w_poleaxe_bone
+    kind: 5
+    prefab: {fileID: 4757621518374188858, guid: 0309bcb261c95b441828d7447ced4d2a, type: 3}
+    bounds:
+      m_Center: {x: 0.05905001, y: 0, z: 0.5731}
+      m_Extent: {x: 0.19635001, y: 0.0253, z: 1.5337}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: bone
+    rarity: very_rare
+    weaponType: poleaxe
+    tags: []
+  - id: w_poleaxe_obsidian
+    kind: 5
+    prefab: {fileID: 4490378335103712035, guid: 377a4171648c22e419aa5262a2841907, type: 3}
+    bounds:
+      m_Center: {x: 0.040250003, y: 0, z: 0.44670004}
+      m_Extent: {x: 0.31415, y: 0.0458, z: 1.404}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: obsidian
+    rarity: rare
+    weaponType: poleaxe
+    tags: []
+  - id: w_poleaxe_ornate
+    kind: 5
+    prefab: {fileID: 6256517867799150457, guid: cb8cbfe885bd74c41903c2d34a83090f, type: 3}
+    bounds:
+      m_Center: {x: 0.055199996, y: 0, z: 0.40275002}
+      m_Extent: {x: 0.2582, y: 0.0324, z: 1.4203501}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: ornate
+    rarity: uncommon
+    weaponType: poleaxe
+    tags: []
+  - id: w_rapier
+    kind: 5
+    prefab: {fileID: 5882808150417467480, guid: 065d0d13f6c81d842893d0e69eedc3e6, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.5211}
+      m_Extent: {x: 0.1623, y: 0.0825, z: 0.6716}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: rapier
+    tags: []
+  - id: w_rapier_bone
+    kind: 5
+    prefab: {fileID: 3700963660106004494, guid: 2feec1f36452c1247952b65c037715f6, type: 3}
+    bounds:
+      m_Center: {x: 0.008500002, y: 0, z: 0.51405}
+      m_Extent: {x: 0.090900004, y: 0.1069, z: 0.65325}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: rapier
+    tags: []
+  - id: w_rapier_obsidian
+    kind: 5
+    prefab: {fileID: 2906159684692709252, guid: d837f5becb86cb448b8399544ac74f9c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.518}
+      m_Extent: {x: 0.1579, y: 0.0742, z: 0.6747}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: rapier
+    tags: []
+  - id: w_rapier_ornate
+    kind: 5
+    prefab: {fileID: 6485384078501321660, guid: f3123b880f6cb034fa80d248e25a83e8, type: 3}
+    bounds:
+      m_Center: {x: 0.009200007, y: 0, z: 0.5163}
+      m_Extent: {x: 0.109400004, y: 0.0257, z: 0.6764}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: rapier
+    tags: []
+  - id: w_roundshield
+    kind: 5
+    prefab: {fileID: 7639116373782842700, guid: 8c35c97ab0aa4b74dbd151c7b6251771, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.05815001, z: 0}
+      m_Extent: {x: 0.338, y: 0.08665001, z: 0.338}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: normal
+    rarity: common
+    weaponType: roundshield
+    tags: []
+  - id: w_roundshield_bone
+    kind: 5
+    prefab: {fileID: 5478310237326110463, guid: d112e48808008f049839d83fd2c14c72, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.06245, z: 0}
+      m_Extent: {x: 0.3826, y: 0.09995, z: 0.3826}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: bone
+    rarity: very_rare
+    weaponType: roundshield
+    tags: []
+  - id: w_roundshield_obsidian
+    kind: 5
+    prefab: {fileID: 4512689383003759134, guid: 0bf416370520caa428720b92a7f50bd9, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.0657, z: 0}
+      m_Extent: {x: 0.3907, y: 0.0942, z: 0.3907}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: obsidian
+    rarity: rare
+    weaponType: roundshield
+    tags: []
+  - id: w_roundshield_ornate
+    kind: 5
+    prefab: {fileID: 8676121549104595195, guid: 53d34aade4f717a4885bc583f82a1fa4, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.056950003, z: 0}
+      m_Extent: {x: 0.338, y: 0.08545, z: 0.338}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: ornate
+    rarity: uncommon
+    weaponType: roundshield
+    tags: []
+  - id: w_shortsword
+    kind: 5
+    prefab: {fileID: 1977621666526761536, guid: 1f3b67d38134fba4a9228d7daf2c552f, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.33055}
+      m_Extent: {x: 0.1155, y: 0.0184, z: 0.47855}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: shortsword
+    tags: []
+  - id: w_shortsword_bone
+    kind: 5
+    prefab: {fileID: 1138538413018437112, guid: a4121acc968908c478e186bf01bb63c6, type: 3}
+    bounds:
+      m_Center: {x: -0.0014499947, y: 0.0036999993, z: 0.32549998}
+      m_Extent: {x: 0.067650005, y: 0.0241, z: 0.48619998}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: shortsword
+    tags: []
+  - id: w_shortsword_obsidian
+    kind: 5
+    prefab: {fileID: 6838990443361838733, guid: 96fcf6fd678398a4eb99b8457f7b516b, type: 3}
+    bounds:
+      m_Center: {x: -0.0023500025, y: 0, z: 0.312}
+      m_Extent: {x: 0.09375, y: 0.0564, z: 0.4898}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: shortsword
+    tags: []
+  - id: w_shortsword_ornate
+    kind: 5
+    prefab: {fileID: 4934899867597688956, guid: b92af4b96a3248f439a90107aca04a0c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.3266}
+      m_Extent: {x: 0.129, y: 0.0306, z: 0.4825}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: shortsword
+    tags: []
+  - id: w_spear
+    kind: 5
+    prefab: {fileID: 6808171265671783601, guid: 0e9556aa47f9b2b49a0590fde70cd2b8, type: 3}
+    bounds:
+      m_Center: {x: 0.029299997, y: -0.033749998, z: 0.50895005}
+      m_Extent: {x: 0.1047, y: 0.06965, z: 1.4662501}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: normal
+    rarity: common
+    weaponType: spear
+    tags: []
+  - id: w_spear_bone
+    kind: 5
+    prefab: {fileID: 6814602055323652941, guid: 34c616df59f24444ea68e1db85f314b9, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.50044996}
+      m_Extent: {x: 0.1026, y: 0.0504, z: 1.46845}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: bone
+    rarity: very_rare
+    weaponType: spear
+    tags: []
+  - id: w_spear_obsidian
+    kind: 5
+    prefab: {fileID: 5642273659597415611, guid: 7321f716152904143a994e8a73190f3e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.5430001}
+      m_Extent: {x: 0.1307, y: 0.0377, z: 1.5013001}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: obsidian
+    rarity: rare
+    weaponType: spear
+    tags: []
+  - id: w_spear_ornate
+    kind: 5
+    prefab: {fileID: 163491573177716492, guid: 5bf35c6d3d9f77a4496eadcb7f6caf85, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.5392}
+      m_Extent: {x: 0.1532, y: 0.0536, z: 1.5057}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: ornate
+    rarity: uncommon
+    weaponType: spear
+    tags: []
+  - id: w_staff
+    kind: 5
+    prefab: {fileID: 3821059073566432225, guid: ea64a8f00561a2a45b21c54144b6e6e6, type: 3}
+    bounds:
+      m_Center: {x: -0.0014499947, y: -0.0038499981, z: -0.08614999}
+      m_Extent: {x: 0.091450006, y: 0.08225, z: 0.92825}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: normal
+    rarity: common
+    weaponType: staff
+    tags: []
+  - id: w_staff_bone
+    kind: 5
+    prefab: {fileID: 281259377107257551, guid: 5ba26e243b39ef0448ce9a1907aa5483, type: 3}
+    bounds:
+      m_Center: {x: 0.018299997, y: 0, z: 0.16090006}
+      m_Extent: {x: 0.1398, y: 0.2827, z: 1.0663}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: bone
+    rarity: very_rare
+    weaponType: staff
+    tags: []
+  - id: w_staff_obsidian
+    kind: 5
+    prefab: {fileID: 355792764669440680, guid: 9ac9483bc78cf46479317bc4fd4f2a7e, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.0002500005, z: -0.048650026}
+      m_Extent: {x: 0.195, y: 0.05755, z: 0.98655}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: obsidian
+    rarity: rare
+    weaponType: staff
+    tags: []
+  - id: w_staff_ornate
+    kind: 5
+    prefab: {fileID: 7066463280766086729, guid: f755796c0e5346247bbea83c58bc03b4, type: 3}
+    bounds:
+      m_Center: {x: 0.00090000033, y: -0.0012000054, z: -0.052899957}
+      m_Extent: {x: 0.1299, y: 0.0747, z: 0.9584}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: staff
+    tier: ornate
+    rarity: uncommon
+    weaponType: staff
+    tags: []
+  - id: w_towershield
+    kind: 5
+    prefab: {fileID: 6435010233570070404, guid: d7d978c6056317f44ab007907e115cf8, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.037100002, z: -0.39600003}
+      m_Extent: {x: 0.3752, y: 0.1093, z: 0.8069}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: normal
+    rarity: common
+    weaponType: towershield
+    tags: []
+  - id: w_towershield_bone
+    kind: 5
+    prefab: {fileID: 5307268381298942921, guid: bcb234b3eca9d854cad7dac723b19f91, type: 3}
+    bounds:
+      m_Center: {x: -0.00029999018, y: 0.0672, z: -0.38340002}
+      m_Extent: {x: 0.4214, y: 0.1635, z: 0.8257}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: bone
+    rarity: very_rare
+    weaponType: towershield
+    tags: []
+  - id: w_towershield_obsidian
+    kind: 5
+    prefab: {fileID: 7049930216028830592, guid: 9528c28ca132ae741a671da3c79bf19b, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.054849997, z: -0.39540005}
+      m_Extent: {x: 0.4391, y: 0.12705, z: 0.8341}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: obsidian
+    rarity: rare
+    weaponType: towershield
+    tags: []
+  - id: w_towershield_ornate
+    kind: 5
+    prefab: {fileID: 7935612060849843741, guid: f1eb8d676ad503d42ae4b4ca67070ebe, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.049900003, z: 0}
+      m_Extent: {x: 0.384, y: 0.1221, z: 0.8069}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: shield
+    tier: ornate
+    rarity: uncommon
+    weaponType: towershield
+    tags: []
+  - id: w_wand
+    kind: 5
+    prefab: {fileID: 1055337103167898854, guid: b12563bf8b1998244bcdbf5bd95f2257, type: 3}
+    bounds:
+      m_Center: {x: 0, y: -0.0018499997, z: 0.1903}
+      m_Extent: {x: 0.0251, y: 0.02385, z: 0.3526}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: normal
+    rarity: common
+    weaponType: wand
+    tags: []
+  - id: w_wand_bone
+    kind: 5
+    prefab: {fileID: 4039821084436274100, guid: 37f85a1cdca02da45affb84ea2575055, type: 3}
+    bounds:
+      m_Center: {x: 0.001600001, y: 0, z: 0.1936}
+      m_Extent: {x: 0.0313, y: 0.0222, z: 0.3513}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: bone
+    rarity: very_rare
+    weaponType: wand
+    tags: []
+  - id: w_wand_obsidian
+    kind: 5
+    prefab: {fileID: 1079644659995585016, guid: ac7660a3cfb6fb54b9d9b2d3bfac472d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.17085001}
+      m_Extent: {x: 0.0415, y: 0.0415, z: 0.37865}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: obsidian
+    rarity: rare
+    weaponType: wand
+    tags: []
+  - id: w_wand_ornate
+    kind: 5
+    prefab: {fileID: 4684443233566542966, guid: 35778387c68e8254c921cf063ca041ed, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0.18094999}
+      m_Extent: {x: 0.0914, y: 0.0693, z: 0.44465}
+    sourcePivot: {x: 0, y: 0, z: 0}
+    grip: blade
+    tier: ornate
+    rarity: uncommon
+    weaponType: wand
+    tags: []
+  - id: wld_bedroll
+    kind: 0
+    prefab: {fileID: 4048478543620434283, guid: 5b98a1c8e74017548b0965876fe15832, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1876, z: 0}
+      m_Extent: {x: 0.373, y: 0.1876, z: 0.2132}
+    sourcePivot: {x: 0, y: 0.1547, z: -0.0501}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - camp
+  - id: wld_boulder_a
+    kind: 0
+    prefab: {fileID: 6577458318069949771, guid: 2273fbcb623c1c948add5a52ca049d9a, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.88105, z: 0}
+      m_Extent: {x: 1.631, y: 0.88105, z: 1.0634}
+    sourcePivot: {x: 0.0013, y: 0, z: 0.0428}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - boulder
+    - cover_full
+  - id: wld_boulder_b
+    kind: 0
+    prefab: {fileID: 2432601458817734906, guid: 6a000ca8746f05d408b48e5beca13223, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.83725, z: 0}
+      m_Extent: {x: 1.0464, y: 0.83725, z: 1.5671}
+    sourcePivot: {x: -0.1677, y: 0.0299, z: -0.1851}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - boulder
+    - cover_full
+  - id: wld_boulder_c
+    kind: 0
+    prefab: {fileID: 4765686706603167293, guid: 9a45a215d6d3b7841b79d77704b8f627, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.6536, z: 0}
+      m_Extent: {x: 1.1398, y: 0.6536, z: 0.8676}
+    sourcePivot: {x: -0.1891, y: 0, z: -0.0687}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - boulder
+    - cover_full
+  - id: wld_boulder_d
+    kind: 0
+    prefab: {fileID: 7236879675311668247, guid: fb1cfdec84ca2ad45b944e6ecec0c287, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.9008, z: 0}
+      m_Extent: {x: 0.9889, y: 0.9008, z: 0.8736}
+    sourcePivot: {x: -0.0654, y: 0, z: -0.2229}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - boulder
+    - cover_full
+  - id: wld_bush_a
+    kind: 0
+    prefab: {fileID: 3134309145682282925, guid: 34251c0b7d0c3e443922623421d271fb, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.4894, z: 0}
+      m_Extent: {x: 1.1865, y: 0.4894, z: 1.1742}
+    sourcePivot: {x: -0.0057, y: 0.0523, z: 0.0509}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - bush
+    - cover_half
+  - id: wld_bush_b
+    kind: 0
+    prefab: {fileID: 8391454903934699185, guid: 7f56d247fbd25a74a89ae8dd48468034, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.46365, z: 0}
+      m_Extent: {x: 1.135, y: 0.46365, z: 1.1639}
+    sourcePivot: {x: 0.0338, y: 0.045, z: 0.0787}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - bush
+    - cover_half
+  - id: wld_campfire
+    kind: 0
+    prefab: {fileID: 7642079656160933320, guid: bb176ff9f467e144da0f6e477f103070, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13955, z: 0}
+      m_Extent: {x: 0.4294, y: 0.13955, z: 0.4371}
+    sourcePivot: {x: -0.0054, y: 0.0607, z: 0.0268}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+    - fire_source
+  - id: wld_deerskull
+    kind: 0
+    prefab: {fileID: 5329545492824913593, guid: ce42f90def8b1214aae9aa141ab32a6c, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.2432, z: 0}
+      m_Extent: {x: 0.5729, y: 0.2432, z: 0.3966}
+    sourcePivot: {x: 0, y: 0.1166, z: 0.0262}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: wld_fence
+    kind: 0
+    prefab: {fileID: 3648930701211137110, guid: 6963e701b7600274d809df5db225bb54, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.55005, z: 0}
+      m_Extent: {x: 0.1115, y: 0.55005, z: 0.97}
+    sourcePivot: {x: -0.0028, y: 0.099, z: 0.0236}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - camp
+    - cover_half
+  - id: wld_hatchet
+    kind: 0
+    prefab: {fileID: 664585150791094759, guid: 12218c76350e22842b83153de512c6c0, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.375, z: 0}
+      m_Extent: {x: 0.0436, y: 0.375, z: 0.1591}
+    sourcePivot: {x: -0.0027, y: 0.2154, z: -0.0764}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - camp
+  - id: wld_pot
+    kind: 0
+    prefab: {fileID: 8874771821563994555, guid: a21b9b0d901321346aa08401c087fcc1, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1415, z: 0}
+      m_Extent: {x: 0.1661, y: 0.1415, z: 0.2067}
+    sourcePivot: {x: -0.0006, y: 0.001, z: -0.0013}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - camp
+  - id: wld_ribs
+    kind: 0
+    prefab: {fileID: 5646308743799827424, guid: f198a8ef456ce6c4da553b2f53baea01, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.13985, z: 0}
+      m_Extent: {x: 0.2142, y: 0.13985, z: 0.2582}
+    sourcePivot: {x: -0.0038, y: 0.0212, z: -0.0147}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: wld_shrooms
+    kind: 0
+    prefab: {fileID: 8850186993809794760, guid: 2dee792c60f101d4990035a6d173c95d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.1183, z: 0}
+      m_Extent: {x: 0.1756, y: 0.1183, z: 0.1795}
+    sourcePivot: {x: 0.0044, y: -0.0008, z: 0.0013}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - deco
+  - id: wld_tent
+    kind: 0
+    prefab: {fileID: 7529614234544993666, guid: c6aef41e51d1eaa4ba63b721d95f1d8d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 1.0121, z: 0}
+      m_Extent: {x: 2.2553, y: 1.0121, z: 1.844}
+    sourcePivot: {x: 0, y: 0.1254, z: 0}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - camp
+    - cover_full
+  - id: wld_torch
+    kind: 0
+    prefab: {fileID: 2580748931789043741, guid: 13e118b0564c6124fb23b41dcf82c8ff, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.3149, z: 0}
+      m_Extent: {x: 0.0613, y: 0.3149, z: 0.0597}
+    sourcePivot: {x: 0.0054, y: 0.0737, z: 0.0012}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - light
+  - id: wld_tree_birch_a
+    kind: 0
+    prefab: {fileID: 1922338537912748563, guid: 7d656554854f83b4c8f1959bd5f08c54, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 7.2822, z: 0}
+      m_Extent: {x: 2.7621, y: 7.2822, z: 3.011}
+    sourcePivot: {x: 0.3039, y: 0.5839, z: 0.1134}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - tree
+    - blocks_los
+  - id: wld_tree_birch_dead
+    kind: 0
+    prefab: {fileID: 834282204868842193, guid: f0627b62c19454643bdef09638d3aec7, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 4.65505, z: 0}
+      m_Extent: {x: 0.293, y: 4.65505, z: 0.4242}
+    sourcePivot: {x: 0.0305, y: 0.5839, z: 0.0081}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - tree
+  - id: wld_tree_pine_a
+    kind: 0
+    prefab: {fileID: 5821018285333173798, guid: fd9f22504a771a349b7dfac21be53d8d, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 8.043, z: 0}
+      m_Extent: {x: 3.036, y: 8.043, z: 3.2499}
+    sourcePivot: {x: 0.0355, y: 0.5726, z: -0.1148}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - tree
+    - blocks_los
+  - id: wld_tree_pine_b
+    kind: 0
+    prefab: {fileID: 6449828053248729906, guid: 3d0f8cf4750b3aa459ce67665f22aff5, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 8.04305, z: 0}
+      m_Extent: {x: 2.2187, y: 8.04305, z: 2.5999}
+    sourcePivot: {x: 0.3127, y: 0.5726, z: 0.0686}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - tree
+    - blocks_los
+  - id: wld_tree_pine_dead
+    kind: 0
+    prefab: {fileID: 3259185396328961508, guid: 727b4b40c78eb82408c90dd931905734, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 4.47605, z: 0}
+      m_Extent: {x: 0.6969, y: 4.47605, z: 0.4589}
+    sourcePivot: {x: 0.1353, y: 0.5726, z: 0.1159}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - tree
+  - id: wld_woodpile
+    kind: 0
+    prefab: {fileID: 4372419833948998245, guid: 69c01639ee0e28f419f18a74ef0562b2, type: 3}
+    bounds:
+      m_Center: {x: 0, y: 0.12685, z: 0}
+      m_Extent: {x: 0.2197, y: 0.12685, z: 0.1989}
+    sourcePivot: {x: 0.0167, y: 0.0282, z: -0.0043}
+    grip: 
+    tier: 
+    rarity: 
+    weaponType: 
+    tags:
+    - camp
+    - flammable
+  grips:
+  - hand: 0
+    grip: blade
+    rotation: {x: -0.5, y: -0.5, z: 0.5, w: 0.5}
+  - hand: 0
+    grip: bow
+    rotation: {x: 0, y: 0.000001, z: 1, w: 0}
+  - hand: 0
+    grip: shield
+    rotation: {x: -0.5, y: -0.5, z: -0.5, w: 0.499999}
+  - hand: 0
+    grip: staff
+    rotation: {x: 0, y: 0.000001, z: 1, w: 0}
+  - hand: 1
+    grip: blade
+    rotation: {x: 0.5, y: 0.5, z: 0.5, w: 0.5}
+  - hand: 1
+    grip: bow
+    rotation: {x: 0, y: -1, z: 0, w: 0}
+  - hand: 1
+    grip: shield
+    rotation: {x: -0.5, y: -0.5, z: -0.5, w: 0.5}
+  - hand: 1
+    grip: staff
+    rotation: {x: 0, y: -1, z: 0, w: 0}
+  headRotation: {x: 0.49422127, y: -0.50571275, z: -0.49422142, w: -0.5057127}

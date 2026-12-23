@@ -1,0 +1,7 @@
+<!-- Codec reads these by reflection: keep their fields and constructors in the player. -->
+<linker>
+  <assembly fullname="Aetherfall.Engine" preserve="all"/>
+  <assembly fullname="Aetherfall.Data" preserve="all"/>
+  <assembly fullname="Aetherfall.AI" preserve="all"/>
+  <assembly fullname="Aetherfall.Net" preserve="all"/>
+</linker>

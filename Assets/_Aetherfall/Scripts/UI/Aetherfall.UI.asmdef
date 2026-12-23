@@ -1,0 +1,23 @@
+{
+    "name": "Aetherfall.UI",
+    "rootNamespace": "Aetherfall.UI",
+    "references": [
+        "Aetherfall.Engine",
+        "Aetherfall.Data",
+        "Aetherfall.View",
+        "Aetherfall.AI",
+        "Aetherfall.Net",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

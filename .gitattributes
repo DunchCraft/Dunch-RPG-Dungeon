@@ -1,0 +1,5 @@
+# Store files byte for byte: no line-ending conversion.
+* -text
+
+# Blanks the Unity Cloud account and project ids on commit (the filter is set up in this clone's .git/config).
+ProjectSettings/ProjectSettings.asset filter=scrub-ids

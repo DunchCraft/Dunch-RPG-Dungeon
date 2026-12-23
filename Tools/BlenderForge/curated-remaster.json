@@ -1,0 +1,1381 @@
+{
+ "note": "Track A curated list. id = semantic asset id (same ids as the TypeScript game); src = path under the vault Assets folder. shared = modular piece that keeps tiling UVs and a shared material set.",
+ "arch": {
+  "dng_floor_4x4": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Floor/OneSided/MOD_Floor_01_O_straight_med.fbx",
+   "tags": [
+    "floor"
+   ],
+   "shared": true
+  },
+  "dng_floor_4x2": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Floor/OneSided/MOD_Floor_01_O_straight_small.fbx",
+   "tags": [
+    "floor"
+   ],
+   "shared": true
+  },
+  "dng_floor_stone": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Floor/OneSided/MOD_Floor_01_O_singlestone_1.fbx",
+   "tags": [
+    "floor",
+    "deco"
+   ],
+   "shared": true
+  },
+  "dng_floor_stone_broken": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Floor/OneSided/MOD_Floor_01_O_singlestone_broken_1.fbx",
+   "tags": [
+    "floor",
+    "deco"
+   ],
+   "shared": true
+  },
+  "dng_wall_4": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Wall/OneSided/MOD_Wall_01_O_straight_med.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "dng_wall_4_low": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Wall/OneSided/MOD_Wall_01_O_straight_small.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "dng_wall_4_deco": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Wall/OneSided/MOD_Wall_01_O_straight_med_deco_1.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "dng_wall_4_tall": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Wall/OneSided/MOD_Wall_01_O_straight_large.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "dng_wall_thick_4": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Wall/PivotMiddle/MOD_Wall_01_M_straight_med.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "dng_wall_thick_corner": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Wall/PivotMiddle/MOD_Wall_01_M_corner_med.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "dng_walltrim_4": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Trim/WallTrim/OneSided/MOD_WallTrim_01_O_straight.fbx",
+   "tags": [
+    "trim"
+   ],
+   "shared": true
+  },
+  "dng_column_tall": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Column/MOD_Column_01_large.fbx",
+   "tags": [
+    "pillar",
+    "blocks_los"
+   ]
+  },
+  "dng_column": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Column/MOD_Column_01_med.fbx",
+   "tags": [
+    "pillar",
+    "blocks_los"
+   ]
+  },
+  "dng_column_base": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Column/MOD_Column_01_base.fbx",
+   "tags": [
+    "pillar"
+   ]
+  },
+  "dng_column_capital": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Column/MOD_Column_01_capital.fbx",
+   "tags": [
+    "pillar"
+   ]
+  },
+  "dng_arch": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Gateway/MOD_Gateway_Arc_01.fbx",
+   "tags": [
+    "doorway"
+   ]
+  },
+  "dng_door_iron": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/modular/Gateway/MOD_Gateway_Door_01_med_01.fbx",
+   "tags": [
+    "door"
+   ]
+  },
+  "int_floor_4x4": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Floor/MOD_Floor_02_O_straight_med.fbx",
+   "tags": [
+    "floor"
+   ],
+   "shared": true
+  },
+  "int_floor_4x2": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Floor/MOD_Floor_02_O_straight_small.fbx",
+   "tags": [
+    "floor"
+   ],
+   "shared": true
+  },
+  "int_wall_4": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Wall/OneSided/MOD_Wall_02_O_straight_med.fbx",
+   "tags": [
+    "wall",
+    "cutaway"
+   ],
+   "shared": true
+  },
+  "int_wall_beams_a": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Wall/OneSided/MOD_Wall_02_O_straight_med_deco_01.fbx",
+   "tags": [
+    "wall",
+    "deco"
+   ],
+   "matOverride": {
+    "M_ENV_MOD_Wall": "M_ENV_MOD_Interior_Bricks_01_v1"
+   },
+   "shared": true
+  },
+  "int_wall_beams_b": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Wall/OneSided/MOD_Wall_02_O_straight_med_deco_02.fbx",
+   "tags": [
+    "wall",
+    "deco"
+   ],
+   "matOverride": {
+    "M_ENV_MOD_Wall": "M_ENV_MOD_Interior_Bricks_01_v1"
+   },
+   "shared": true
+  },
+  "int_wall_corner_post": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Wall/OneSided/MOD_Wall_02_O_corner_med_deco.fbx",
+   "tags": [
+    "wall",
+    "deco"
+   ],
+   "matOverride": {
+    "M_ENV_MOD_Wall": "M_ENV_MOD_Interior_Bricks_01_v1"
+   },
+   "shared": true
+  },
+  "int_column": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Column/MOD_Column_02_med_01.fbx",
+   "tags": [
+    "pillar",
+    "blocks_los"
+   ]
+  },
+  "int_walltrim_4": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Trim/MOD_WallTrim_02_O_straight.fbx",
+   "tags": [
+    "trim"
+   ],
+   "shared": true
+  },
+  "int_window": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Gateways/MOD_Window_interior_01.fbx",
+   "tags": [
+    "window"
+   ]
+  },
+  "int_door": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/ENV/Gateways/MOD_Door_interior.fbx",
+   "tags": [
+    "door"
+   ]
+  }
+ },
+ "props": {
+  "tomb_lidded": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_tomb_dungeon_01.fbx",
+   "tags": [
+    "sarcophagus",
+    "heavy",
+    "cover_full"
+   ]
+  },
+  "tomb_open": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_tomb_dungeon_02.fbx",
+   "tags": [
+    "sarcophagus",
+    "container",
+    "cover_half"
+   ]
+  },
+  "coffin": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_coffin_dungeon.fbx",
+   "tags": [
+    "container",
+    "flammable"
+   ]
+  },
+  "altar": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_altar_dungeon_01.fbx",
+   "tags": [
+    "altar",
+    "cover_half"
+   ]
+  },
+  "throne": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_throne_dungeon_01.fbx",
+   "tags": [
+    "throne"
+   ]
+  },
+  "brazier": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_brazier_dungeon_01.fbx",
+   "tags": [
+    "light",
+    "fire_source",
+    "hanging"
+   ]
+  },
+  "torch_wall": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_torch_wall_dungeon.fbx",
+   "tags": [
+    "light",
+    "fire_source"
+   ]
+  },
+  "torch_standing": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_torch_standing_dungeon.fbx",
+   "tags": [
+    "light",
+    "fire_source",
+    "movable"
+   ]
+  },
+  "candles_cluster": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_candle_dungeon_03.fbx",
+   "tags": [
+    "light"
+   ]
+  },
+  "candles_small": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_candle_dungeon_07.fbx",
+   "tags": [
+    "light"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "bonepile": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_skeleton_bonepile_dungeon_01.fbx",
+   "tags": [
+    "corpse",
+    "difficult_terrain"
+   ]
+  },
+  "skull": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_skeleton_skull_dungeon.fbx",
+   "tags": [
+    "deco"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "spiderweb": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_spiderweb_dungeon_01.fbx",
+   "tags": [
+    "deco",
+    "flammable"
+   ]
+  },
+  "rubble": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_debris_stones_dungeon_01.fbx",
+   "tags": [
+    "difficult_terrain"
+   ]
+  },
+  "chest_wood": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_chest_dungeon_01.fbx",
+   "tags": [
+    "container",
+    "lockable"
+   ]
+  },
+  "goldpile": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_goldpile_dungeon_02.fbx",
+   "tags": [
+    "loot"
+   ]
+  },
+  "barrel_dng": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_barrel_dungeon_01.fbx",
+   "tags": [
+    "container",
+    "flammable",
+    "movable"
+   ]
+  },
+  "crate_dng": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_box_dungeon_01.fbx",
+   "tags": [
+    "container",
+    "breakable",
+    "movable",
+    "cover_half"
+   ]
+  },
+  "table_dng": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_table_dungeon_01.fbx",
+   "tags": [
+    "flippable",
+    "flammable"
+   ]
+  },
+  "chair_dng": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_chair_01_dungeon.fbx",
+   "tags": [
+    "movable",
+    "flammable"
+   ]
+  },
+  "rug_dng": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_rug_dungeon_01.fbx",
+   "tags": [
+    "rug",
+    "flammable",
+    "pullable"
+   ]
+  },
+  "chandelier": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_chandelier_dungeon_01.fbx",
+   "tags": [
+    "light",
+    "hanging",
+    "droppable"
+   ]
+  },
+  "lever": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_lever_dungeon_01.fbx",
+   "tags": [
+    "lever",
+    "interactable"
+   ]
+  },
+  "trap_spikes": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_trap_floor_dungeon_01.fbx",
+   "tags": [
+    "trap",
+    "pressure_plate"
+   ]
+  },
+  "banner": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_flag_dungeon_01.fbx",
+   "tags": [
+    "deco",
+    "flammable"
+   ]
+  },
+  "gravestone": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_gravestone_dungeon_01.fbx",
+   "tags": [
+    "deco",
+    "cover_half"
+   ]
+  },
+  "bookshelf_dng": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_bookshelf_dungeon_01.fbx",
+   "tags": [
+    "flammable",
+    "heavy",
+    "tippable"
+   ]
+  },
+  "dirtpile": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_dirtpile_dungeon_01.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "fireplace": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_fireplace_interior.fbx",
+   "tags": [
+    "light",
+    "fire_source",
+    "hearth"
+   ]
+  },
+  "table_long": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_table_interior_01.fbx",
+   "tags": [
+    "flippable",
+    "flammable"
+   ]
+  },
+  "table_round": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_table_interior_03.fbx",
+   "tags": [
+    "flippable",
+    "flammable"
+   ]
+  },
+  "bench": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_bench_interior_01.fbx",
+   "tags": [
+    "movable",
+    "flammable"
+   ]
+  },
+  "chair_tavern": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_chair_interior_01.fbx",
+   "tags": [
+    "movable",
+    "flammable"
+   ]
+  },
+  "stool": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_stool_interior.fbx",
+   "tags": [
+    "movable",
+    "throwable"
+   ]
+  },
+  "barrel_ale": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_barrel_interior_01.fbx",
+   "tags": [
+    "container",
+    "flammable",
+    "movable"
+   ]
+  },
+  "mug": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_cup_interior_01.fbx",
+   "tags": [
+    "throwable"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "candle_holder": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_candle_interior_01.fbx",
+   "tags": [
+    "light"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "lantern": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_lantern_interior_01.fbx",
+   "tags": [
+    "light",
+    "throwable"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "shelf_wall": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_shelf_interior_01.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "bottle": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_bottle_interior_01.fbx",
+   "tags": [
+    "throwable"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "rug_tavern": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_rug_interior_01.fbx",
+   "tags": [
+    "rug",
+    "pullable"
+   ]
+  },
+  "painting": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_painting_interior_01.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "sack": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_sack_interior_01.fbx",
+   "tags": [
+    "container"
+   ]
+  },
+  "food_plate": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_foodplate_interior.fbx",
+   "tags": [
+    "deco"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "bread": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_bread_interior_01.fbx",
+   "tags": [
+    "deco"
+   ],
+   "density": 900,
+   "size": 512
+  },
+  "firewood": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_woodlogs_interior.fbx",
+   "tags": [
+    "flammable"
+   ]
+  },
+  "shield_wall": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_weapon_shield_interior_01.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "cabinet": {
+   "pack": "interior",
+   "src": "Fantastic Interior Pack/3d/PROPS/SM_PROP_cabinet_interior_01.fbx",
+   "tags": [
+    "container",
+    "cover_half"
+   ]
+  }
+ },
+ "wild": {
+  "wld_tree_pine_a": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_pine_01.fbx",
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "shared": true
+  },
+  "wld_tree_pine_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_pine_03.fbx",
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "shared": true
+  },
+  "wld_tree_pine_dead": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_pine_05.fbx",
+   "tags": [
+    "tree"
+   ],
+   "shared": true
+  },
+  "wld_tree_birch_a": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_birch_01.fbx",
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "shared": true
+  },
+  "wld_tree_birch_dead": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_birch_04.fbx",
+   "tags": [
+    "tree"
+   ],
+   "shared": true
+  },
+  "wld_boulder_a": {"look": "rock", 
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_01.fbx",
+   "tags": [
+    "boulder",
+    "cover_full"
+   ],
+   "size": 1024
+  },
+  "wld_boulder_b": {"look": "rock", 
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_03.fbx",
+   "tags": [
+    "boulder",
+    "cover_full"
+   ],
+   "size": 1024
+  },
+  "wld_boulder_c": {"look": "rock", 
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_05.fbx",
+   "tags": [
+    "boulder",
+    "cover_full"
+   ],
+   "size": 1024
+  },
+  "wld_boulder_d": {"look": "rock", 
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_07.fbx",
+   "tags": [
+    "boulder",
+    "cover_full"
+   ],
+   "size": 1024
+  },
+  "wld_bush_a": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_bush_01.fbx",
+   "tags": [
+    "bush",
+    "cover_half"
+   ],
+   "shared": true
+  },
+  "wld_bush_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_bush_04.fbx",
+   "tags": [
+    "bush",
+    "cover_half"
+   ],
+   "shared": true
+  },
+  "wld_shrooms": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_shroom_01.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "wld_campfire": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_campfire.fbx",
+   "tags": [
+    "light",
+    "fire_source"
+   ]
+  },
+  "wld_tent": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_tent.fbx",
+   "tags": [
+    "camp",
+    "cover_full"
+   ]
+  },
+  "wld_bedroll": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_sleepingbag_rolled.fbx",
+   "tags": [
+    "camp"
+   ]
+  },
+  "wld_woodpile": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_woodpile.fbx",
+   "tags": [
+    "camp",
+    "flammable"
+   ]
+  },
+  "wld_fence": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_fence_01.fbx",
+   "tags": [
+    "camp",
+    "cover_half"
+   ]
+  },
+  "wld_deerskull": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_skeleton_deerskull.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "wld_ribs": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_skeleton_ribs_01.fbx",
+   "tags": [
+    "deco"
+   ]
+  },
+  "wld_hatchet": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_hatchet_big.fbx",
+   "tags": [
+    "camp"
+   ]
+  },
+  "wld_torch": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_torch.fbx",
+   "tags": [
+    "light"
+   ]
+  },
+  "wld_pot": {"look": "rock", 
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_pot_01.fbx",
+   "tags": [
+    "camp"
+   ]
+  }
+ },
+ "wildMaterials": {
+  "M_ENV_tree_pine_leaves": "T_ENV_tree_leaves_01",
+  "M_ENV_tree_birch_leaves": "T_ENV_tree_leaves_02",
+  "M_wood_detail": "T_wood_detail",
+  "M_wood_pine": "T_wood_pine",
+  "M_wood_birch": "T_wood_birch",
+  "M_stone": "T_ENV_stone_03",
+  "M_ENV_PLANT_shrooms": "T_ENV_PLANT_shroom",
+  "M_PROP_campingfire": "T_PROP_campingfire",
+  "M_PROP_sleepingbag": "T_PROP_sleepingbag",
+  "M_PROP_bones": "T_PROP_skeleton_deer",
+  "M_PROP_tools": "T_PROP_tools_01",
+  "M_woodplanks": "T_woodplanks",
+  "M_PROP_metal": "T_PROP_oil"
+ },
+ "shared": {
+  "env_wall_01_v1": {
+   "pack": "dungeon",
+   "material": "M_ENV_MOD_Wall"
+  },
+  "env_floor_01_v1": {
+   "pack": "dungeon",
+   "material": "M_ENV_MOD_Floor_v1"
+  },
+  "env_stonestack_01_v1": {
+   "pack": "dungeon",
+   "material": "M_ENV_MOD_StoneStack"
+  },
+  "env_interior_wallpainted_v1": {
+   "pack": "interior",
+   "material": "M_ENV_MOD_Wall"
+  },
+  "env_interior_plankslong_01_v1": {
+   "pack": "interior",
+   "material": "M_ENV_MOD_Floor"
+  },
+  "env_interior_woodgeneric_v1": {
+   "pack": "interior",
+   "material": "M_ENV_MOD_Deco"
+  },
+  "env_interior_bricks_01_v1": {
+   "pack": "interior",
+   "material": "M_ENV_MOD_Interior_Bricks_01_v1"
+  },
+  "env_tree_leaves_01": {
+   "pack": "wild",
+   "material": "M_ENV_tree_pine_leaves",
+   "size": 1024
+  },
+  "env_tree_leaves_02": {
+   "pack": "wild",
+   "material": "M_ENV_tree_birch_leaves",
+   "size": 1024
+  },
+  "env_wood_detail": {
+   "pack": "wild",
+   "material": "M_wood_detail",
+   "size": 1024
+  },
+  "env_wood_pine": {
+   "pack": "wild",
+   "material": "M_wood_pine",
+   "size": 1024
+  },
+  "env_wood_birch": {
+   "pack": "wild",
+   "material": "M_wood_birch",
+   "size": 1024
+  },
+  "env_plant_bush_01": {
+   "pack": "wild",
+   "material": "M_ENV_PLANT_bush_01",
+   "size": 1024
+  }
+ },
+ "alphaSets": [
+  "env_tree_leaves_01",
+  "env_tree_leaves_02",
+  "env_plant_bush_01"
+ ],
+ "chars": {
+  "chr_pc_fighter": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Knight.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor9",
+   "drop": [
+    "M_Knight_Greatsword",
+    "M_Knight_GreatswordScabbard",
+    "M_Knight_SwordSheathed",
+    "*hair*",
+    "facialHair*",
+    "*eyes*",
+    "*eyebrows*",
+    "*mouth*"
+   ],
+   "hair": [],
+   "size": 2048,
+   "right": "w_longsword",
+   "left": "w_kiteshield"
+  },
+  "chr_pc_rogue": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Rogue.fbx",
+   "kind": "hero",
+   "body": "bodyColor3",
+   "objects": "objectColor5",
+   "drop": [
+    "F_Rogue_Dagger"
+   ],
+   "hair": [
+    "F_hair_1"
+   ],
+   "size": 2048,
+   "right": "w_dagger"
+  },
+  "chr_pc_wizard": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Mage.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor1",
+   "drop": [
+    "M_Mage_Staff"
+   ],
+   "hair": [
+    "M_hair_1",
+    "facialHair_1"
+   ],
+   "size": 2048,
+   "right": "w_staff_ornate"
+  },
+  "chr_pc_cleric": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Healer.fbx",
+   "kind": "hero",
+   "body": "bodyColor3",
+   "objects": "objectColor1",
+   "drop": [],
+   "hair": [
+    "F_hair_1b"
+   ],
+   "size": 2048,
+   "right": "w_mace"
+  },
+  "chr_hero_f_archer": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Archer.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor4",
+   "right": "w_bow"
+  },
+  "chr_hero_f_fighter": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Fighter.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor6",
+   "right": "w_longsword"
+  },
+  "chr_hero_f_hunter": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Hunter.fbx",
+   "kind": "hero",
+   "body": "bodyColor4",
+   "objects": "objectColor11",
+   "right": "w_bow"
+  },
+  "chr_hero_f_knight": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Knight.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor14",
+   "right": "w_longsword"
+  },
+  "chr_hero_f_mage": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Mage.fbx",
+   "kind": "hero",
+   "body": "bodyColor3",
+   "objects": "objectColor12",
+   "right": "w_staff"
+  },
+  "chr_hero_f_sorcerer": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Sorcerer.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor5",
+   "right": "w_staff_ornate"
+  },
+  "chr_hero_f_swordsman": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Swordsman.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor8",
+   "right": "w_shortsword"
+  },
+  "chr_hero_f_witch": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Witch.fbx",
+   "kind": "hero",
+   "body": "bodyColor4",
+   "objects": "objectColor13",
+   "right": "w_staff_bone"
+  },
+  "chr_hero_m_archer": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Archer.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor11",
+   "right": "w_longbow"
+  },
+  "chr_hero_m_fighter": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Fighter.fbx",
+   "kind": "hero",
+   "body": "bodyColor4",
+   "objects": "objectColor6",
+   "right": "w_greatsword"
+  },
+  "chr_hero_m_hunter": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Hunter.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor4",
+   "right": "w_bow"
+  },
+  "chr_hero_m_rogue": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Rogue.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor9",
+   "right": "w_dagger"
+  },
+  "chr_hero_m_sorcerer": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Sorcerer.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor16",
+   "right": "w_staff_ornate"
+  },
+  "chr_hero_m_swordsman": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Swordsman.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor2",
+   "right": "w_longsword"
+  },
+  "chr_hero_m_warlock": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Warlock.fbx",
+   "kind": "hero",
+   "body": "bodyColor4",
+   "objects": "objectColor13",
+   "right": "w_staff_obsidian"
+  },
+  "chr_npc_f_blacksmith": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Blacksmith.fbx",
+   "kind": "npc",
+   "body": "bodyColor2",
+   "objects": "objectColor6"
+  },
+  "chr_npc_f_commoner": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Commoner.fbx",
+   "kind": "npc",
+   "body": "bodyColor1",
+   "objects": "objectColor4"
+  },
+  "chr_npc_f_cook": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Cook.fbx",
+   "kind": "npc",
+   "body": "bodyColor3",
+   "objects": "objectColor7"
+  },
+  "chr_npc_f_merchant": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Merchant.fbx",
+   "kind": "npc",
+   "body": "bodyColor2",
+   "objects": "objectColor5"
+  },
+  "chr_npc_f_noble": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Noble.fbx",
+   "kind": "npc",
+   "body": "bodyColor3",
+   "objects": "objectColor2"
+  },
+  "chr_npc_f_nun": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Nun.fbx",
+   "kind": "npc",
+   "body": "bodyColor1",
+   "objects": "objectColor14"
+  },
+  "chr_npc_f_queen": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\F_Queen.fbx",
+   "kind": "npc",
+   "body": "bodyColor4",
+   "objects": "objectColor16"
+  },
+  "chr_npc_m_blacksmith": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Blacksmith.fbx",
+   "kind": "npc",
+   "body": "bodyColor4",
+   "objects": "objectColor6"
+  },
+  "chr_npc_m_commoner": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Commoner.fbx",
+   "kind": "npc",
+   "body": "bodyColor2",
+   "objects": "objectColor4"
+  },
+  "chr_npc_m_cook": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Cook.fbx",
+   "kind": "npc",
+   "body": "bodyColor1",
+   "objects": "objectColor7"
+  },
+  "chr_npc_m_healer": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Healer.fbx",
+   "kind": "npc",
+   "body": "bodyColor2",
+   "objects": "objectColor1"
+  },
+  "chr_npc_m_king": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_King.fbx",
+   "kind": "npc",
+   "body": "bodyColor1",
+   "objects": "objectColor16"
+  },
+  "chr_npc_m_merchant": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Merchant.fbx",
+   "kind": "npc",
+   "body": "bodyColor4",
+   "objects": "objectColor11"
+  },
+  "chr_npc_m_noble": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Noble.fbx",
+   "kind": "npc",
+   "body": "bodyColor3",
+   "objects": "objectColor12"
+  },
+  "chr_npc_m_priest": {
+   "src": "LowPolyMedievalFantasyHeroes\\NPCs\\NPC\\M_Priest.fbx",
+   "kind": "npc",
+   "body": "bodyColor1",
+   "objects": "objectColor13"
+  },
+  "chr_en_skeleton_warrior": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Skeleton_Warrior.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Skeleton",
+    "objects": "RGBRecolor_Objects_SkelWarrior"
+   },
+   "weaponParts": [
+    "Skeleton_Warrior_Shield",
+    "Skeleton_Warrior_Sword"
+   ],
+   "bodyClass": "bone"
+  },
+  "chr_en_skeleton_archer": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Skeleton_Archer.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Skeleton",
+    "objects": "RGBRecolor_Objects_SkelWarrior"
+   },
+   "weaponParts": [
+    "Skeleton_Archer_Bow",
+    "Skeleton_Archer_Arrow"
+   ],
+   "bodyClass": "bone"
+  },
+  "chr_en_skeleton_mage": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Skeleton_Mage.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Skeleton",
+    "objects": "RGBRecolor_Objects_SkelMage"
+   },
+   "weaponParts": [
+    "Skeleton_Mage_Staff"
+   ],
+   "bodyClass": "bone"
+  },
+  "chr_en_skeleton_base": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Skeleton_Base.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Skeleton",
+    "objects": null
+   },
+   "weaponParts": [],
+   "bodyClass": "bone"
+  },
+  "chr_en_ghoul": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Ghoul.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Ghoul",
+    "objects": null
+   },
+   "weaponParts": [],
+   "bodyClass": "body"
+  },
+  "chr_en_zombie_f": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Zombie_F.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Zombie",
+    "objects": "RGBRecolor_Objects_Zombie"
+   },
+   "weaponParts": [],
+   "bodyClass": "body"
+  },
+  "chr_en_zombie_m": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Zombie_M.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Zombie",
+    "objects": "RGBRecolor_Objects_Zombie"
+   },
+   "weaponParts": [],
+   "bodyClass": "body"
+  },
+  "chr_en_goblin": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Goblin.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Goblin",
+    "objects": "RGBRecolor_Objects_Goblin"
+   },
+   "weaponParts": [
+    "Goblin_Club"
+   ],
+   "bodyClass": "body"
+  },
+  "chr_en_orc": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Orc.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Orc",
+    "objects": "RGBRecolor_Objects_Orc"
+   },
+   "weaponParts": [
+    "Orc_Sword"
+   ],
+   "bodyClass": "body"
+  },
+  "chr_en_troll": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Troll.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Troll",
+    "objects": null
+   },
+   "weaponParts": [],
+   "bodyClass": "body"
+  },
+  "chr_en_ogre": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Ogre.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Ogre",
+    "objects": "RGBRecolor_Objects_Ogre"
+   },
+   "weaponParts": [
+    "Ogre_Club"
+   ],
+   "bodyClass": "body"
+  },
+  "chr_en_golem": {
+   "src": "LowPolyMedievalFantasyBipedCreatures\\BipedCreatures\\Golem.fbx",
+   "kind": "creature",
+   "recolor": {
+    "body": "RGBRecolor_Body_Golem",
+    "objects": null
+   },
+   "weaponParts": [],
+   "bodyClass": "stone"
+  }
+ },
+ "headwearColors": {
+  "Copper": "objectColor15",
+  "Gold": "objectColor16",
+  "Crown": "objectColor16",
+  "VeiledTiara": "objectColor12",
+  "Demon": "objectColor9",
+  "Plague": "objectColor13",
+  "Skull": "objectColor14",
+  "GreatHelm": "objectColor9",
+  "ArmetHelmet": "objectColor6",
+  "Hood": "objectColor13",
+  "MageHat": "objectColor1",
+  "WitchHat": "objectColor12",
+  "Tyrolean": "objectColor4",
+  "Bycocket": "objectColor4",
+  "BishopHat": "objectColor16",
+  "Beret": "objectColor2",
+  "Horned": "objectColor6",
+  "Winged": "objectColor16",
+  "MetalHelms": "objectColor9",
+  "LeatherHeadwear": "objectColor6",
+  "Headdress": "objectColor1",
+  "Masks": "objectColor6",
+  "Circlets": "objectColor6",
+  "BasicHeadwear": "objectColor6"
+ },
+ "anims": {
+  "idle": "OutOfCombatIdle.fbx",
+  "idle_combat": "InCombatIdle.fbx",
+  "walk": "Walking.fbx",
+  "run": "Fast Run.fbx",
+  "sneak": "sneak.fbx",
+  "slash": "ShieldandSwordSlash.fbx",
+  "slash_heavy": "HeavySlash.fbx",
+  "slash_2h": "GreatSwordSlash.fbx",
+  "cast_1h": "1HCast.fbx",
+  "cast_2h": "2HCast.fbx",
+  "cast_buff": "BuffAuraCast.fbx",
+  "bow_shot": "BowShot.fbx",
+  "hit": "Hit.fbx",
+  "dodge": "Dodge.fbx",
+  "death": "Death.fbx",
+  "downed": "DownedPlayer.fbx"
+ },
+ "archetypes": {
+  "bone_thrall": {
+   "asset": "chr_en_skeleton_warrior"
+  },
+  "crypt_longbowman": {
+   "asset": "chr_en_skeleton_archer"
+  },
+  "ossuary_shield_guard": {
+   "asset": "chr_en_skeleton_warrior",
+   "hideMeshes": [
+    "Mesh_Weapon"
+   ],
+   "gear": {
+    "left": "w_kiteshield",
+    "right": "w_mace"
+   }
+  },
+  "cult_initiate": {
+   "asset": "chr_pc_rogue",
+   "tint": "#7a1414"
+  },
+  "cult_cinder_priest": {
+   "asset": "chr_pc_wizard",
+   "tint": "#2b2416"
+  },
+  "cistern_ooze": {
+   "asset": "chr_en_cistern_ooze"
+  },
+  "treasure_mimic": {
+   "asset": "chr_en_treasure_mimic"
+  },
+  "poltergeist_blade_swarm": {
+   "asset": "chr_en_blade_swarm"
+  },
+  "gloom_wisp_lantern": {
+   "asset": "chr_en_gloom_wisp"
+  },
+  "vaelen_ashcrown": {
+   "asset": "chr_en_skeleton_warrior",
+   "hideMeshes": [
+    "Mesh_Weapon"
+   ],
+   "gear": {
+    "right": "w_greatsword_bone"
+   },
+   "tint": "#3a3f4a",
+   "scale": 1.35
+  },
+  "spiritual_weapon": {
+   "asset": "chr_sum_spectral_mace"
+  }
+ }
+}

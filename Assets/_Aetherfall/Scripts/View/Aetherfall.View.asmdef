@@ -1,0 +1,20 @@
+{
+    "name": "Aetherfall.View",
+    "rootNamespace": "Aetherfall.View",
+    "references": [
+        "Aetherfall.Engine",
+        "Aetherfall.Data",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,46 @@
+# This repository is PUBLIC. Art from purchased Asset Store packs and Mixamo may ship inside the built game,
+# but the files themselves may not be shared, so nothing below may be committed.
+
+# Assets/ is an allow list: a newly imported pack stays off GitHub until it is added here on purpose.
+/Assets/*
+!/Assets/_Aetherfall/
+!/Assets/_Aetherfall.meta
+!/Assets/Scenes/
+!/Assets/Scenes.meta
+!/Assets/Settings/
+!/Assets/Settings.meta
+!/Assets/TutorialInfo/
+!/Assets/TutorialInfo.meta
+!/Assets/*.asset
+!/Assets/*.asset.meta
+!/Assets/*.inputactions
+!/Assets/*.inputactions.meta
+
+# Remastered pack art and the UI art (partly cut from a purchased pack). The .meta files are kept so that
+# rebuilding the art from the vault gives every file its old GUID back.
+/Assets/_Aetherfall/Art/Remastered/**
+!/Assets/_Aetherfall/Art/Remastered/**/
+!/Assets/_Aetherfall/Art/Remastered/**/*.meta
+/Assets/_Aetherfall/UI/Art/**
+!/Assets/_Aetherfall/UI/Art/**/
+!/Assets/_Aetherfall/UI/Art/**/*.meta
+!/Assets/_Aetherfall/UI/Art/Frames/nine.txt
+/Tools/UiForge/sheets/
+/Tools/BlenderForge/renders/
+# Cut out of a purchased floor mesh.
+/Assets/_Aetherfall/Meshes/*_floor_hole.asset
+
+# Unity, IDE and build output
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uilds/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.idea/
+__pycache__/
+*.pyc

@@ -1,0 +1,25 @@
+{
+    "name": "Aetherfall.Editor",
+    "rootNamespace": "Aetherfall.EditorTools",
+    "references": [
+        "Aetherfall.Engine",
+        "Aetherfall.Data",
+        "Aetherfall.View",
+        "Aetherfall.UI",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Editor",
+        "Unity.RenderPipelines.Universal.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

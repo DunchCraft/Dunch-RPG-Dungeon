@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &5201885479661198330
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8969008283009197680, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5ec4b5a7a94d3f7438f59789fa398f8d, type: 2}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6679211711461831848, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 61a52411054e1a842b64cf088adf8f0d, type: 2}
+    - target: {fileID: 919132149155446097, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_Name
+      value: prop_soul_brazier
+      objectReference: {fileID: 0}
+    - target: {fileID: 4430430200066518279, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2300396312962655088}
+  m_SourcePrefab: {fileID: 100100000, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+--- !u!1 &3871404887814569283 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 9045815699470165689, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+  m_PrefabInstance: {fileID: 5201885479661198330}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4967935042534434475 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+  m_PrefabInstance: {fileID: 5201885479661198330}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2300396312962655088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4967935042534434475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5b36fa09294def4facc1e5956551159, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Aetherfall.View::Aetherfall.View.PropStates
+  states:
+  - name: default
+    objects:
+    - {fileID: 3871404887814569283}
+  - name: shattered
+    objects:
+    - {fileID: 8452345569490728701}
+  current: default
+--- !u!1 &8452345569490728701 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4430430200066518279, guid: 0d3bdb32fe400574abaca6880e3ccdb5, type: 3}
+  m_PrefabInstance: {fileID: 5201885479661198330}
+  m_PrefabAsset: {fileID: 0}

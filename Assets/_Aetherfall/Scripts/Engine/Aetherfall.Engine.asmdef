@@ -1,0 +1,14 @@
+{
+    "name": "Aetherfall.Engine",
+    "rootNamespace": "Aetherfall.Engine",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

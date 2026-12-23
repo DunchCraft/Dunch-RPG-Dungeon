@@ -1,0 +1,24 @@
+{
+    "name": "Aetherfall.Net",
+    "rootNamespace": "Aetherfall.Net",
+    "references": [
+        "Aetherfall.Engine",
+        "Aetherfall.Data",
+        "Aetherfall.AI",
+        "Unity.Networking.Transport",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
+        "Unity.Services.Core",
+        "Unity.Services.Authentication",
+        "Unity.Services.Multiplayer"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

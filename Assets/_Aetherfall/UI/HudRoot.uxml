@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The HUD's fixed regions. Everything inside them is built by the views in Scripts/UI. Later siblings draw on top. -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="hud" picking-mode="Ignore">
+        <ui:VisualElement name="floaters" picking-mode="Ignore" />
+        <ui:VisualElement name="crown" picking-mode="Ignore" />
+        <ui:VisualElement name="ribbon" picking-mode="Ignore" />
+        <ui:VisualElement name="rail" picking-mode="Ignore" />
+        <ui:VisualElement name="south" picking-mode="Ignore">
+            <ui:VisualElement name="codex" picking-mode="Ignore" />
+            <ui:VisualElement name="forecast" picking-mode="Ignore" />
+            <ui:VisualElement name="bar" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="parley" picking-mode="Ignore" />
+        <ui:VisualElement name="tome-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="modal-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="tip-layer" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

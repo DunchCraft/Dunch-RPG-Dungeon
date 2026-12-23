@@ -1,0 +1,31 @@
+{
+    "name": "Aetherfall.Tests.PlayMode",
+    "rootNamespace": "Aetherfall.Tests.PlayMode",
+    "references": [
+        "Aetherfall.Engine",
+        "Aetherfall.Data",
+        "Aetherfall.View",
+        "Aetherfall.UI",
+        "Aetherfall.Net",
+        "Aetherfall.AI",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
