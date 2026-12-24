@@ -154,6 +154,38 @@ namespace Aetherfall.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AnOpenConversationDoesNotPinTheParty([Values(false, true)] bool fighting)
+        {
+            var scenario = Peaceful(Room);
+            var state = scenario.state;
+            var hero = state.entities.Values.First(e => e.classKit?.classId == "fighter").id;
+            var at = state.E(hero).pos;
+            var near = Pathfinding.ReachableTiles(state, hero, 8).Select(kv => Str.ParseKey(kv.Key))
+                .First(t => Grid.Span(t, at) >= 3 && Grid.Span(t, at) <= 5 && Los.HasLineOfSight(state, at, t));
+            var talker = Creatures.Enemy("cult_initiate", "talker", near);
+            state.entities[talker.id] = talker;
+            if (fighting)
+            {
+                state.mode = "tactical";
+                state.round = 1;
+                state.initiative = new List<InitEntry> { new InitEntry { id = hero, total = 20, dex = 10 } };
+                state.turn.res[hero] = Aetherfall.Engine.Resources.Fresh();
+                state.turn.active = hero;
+                state.turn.moveLeft[hero] = 6;
+                state.turn.diagParity[hero] = 0;
+            }
+            var board = Make(scenario);
+            board.Select(hero);
+            board.Dispatch(new In.StartParley { entity = hero, target = talker.id });
+            Assert.That(board.State.parley?.npcId, Is.EqualTo(talker.id), "the talk opened");
+            var before = Moves(board, hero).Count;
+            board.WalkTo(Reachable(board, hero, 4).First(c => c.cost >= 2).at);
+            Run(board, 3);
+            Assert.That(Moves(board, hero).Count, Is.GreaterThan(before), "the hero never set off");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator HoveringAWalkOutOfAFoesReachWarnsOfTheFreeSwing()
         {
             var (board, hero, foe) = Standoff();

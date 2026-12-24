@@ -151,7 +151,7 @@ namespace Aetherfall.Tests.EditMode
             var avatar = AssetDatabase.LoadAssetAtPath<Avatar>(RigBuilder.AvatarPath);
             Assert.That(avatar != null && avatar.isValid && avatar.isHuman, "PolysplitHumanoidAvatar is not a valid humanoid");
             var rigs = art.assets.Values.Where(a => a.IsHumanoid).ToArray();
-            Assert.That(rigs.Count(a => a.kind == "character"), Is.EqualTo(46)); Assert.That(rigs.Count(a => a.kind == "animation"), Is.EqualTo(16));
+            Assert.That(rigs.Count(a => a.kind == "character"), Is.EqualTo(47)); Assert.That(rigs.Count(a => a.kind == "animation"), Is.EqualTo(16));
             foreach (var a in rigs)
             {
                 var mi = (ModelImporter)AssetImporter.GetAtPath(a.fbx);

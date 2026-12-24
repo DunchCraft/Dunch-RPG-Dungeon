@@ -16,12 +16,12 @@
  "counts": {
   "anims": 16,
   "arch": 27,
-  "chars": 46,
+  "chars": 47,
   "generated": 9,
   "headwear": 72,
   "props": 48,
   "shared": 13,
-  "weapons": 124,
+  "weapons": 125,
   "wild": 22
  },
  "grips": {
@@ -3444,6 +3444,51 @@
    "tris": [
     5488
    ]
+  },
+  "chr_npc_death_knight": {
+   "bones": 99,
+   "bounds": {
+    "min": [
+     -1.047,
+     0.0,
+     -0.4166
+    ],
+    "max": [
+     1.0098,
+     2.1761,
+     0.245
+    ]
+   },
+   "clipSet": "humanoid",
+   "doubleSided": true,
+   "family": "npc",
+   "fbx": "Assets/_Aetherfall/Art/Generated/chr_npc_death_knight/chr_npc_death_knight.fbx",
+   "gear": {
+    "right": "w_death_knight_runeblade"
+   },
+   "kind": "character",
+   "meshes": [
+    "Mesh_Body"
+   ],
+   "pack": "meshy",
+   "pivot": "feet_center",
+   "rig": "humanoid",
+   "sockets": {
+    "right": "R_equip_joint",
+    "left": "L_equip_joint",
+    "head": "head_joint"
+   },
+   "source": "Spire/hs_dk",
+   "textures": {
+    "albedo": "chr_npc_death_knight_Albedo.png",
+    "normal": "chr_npc_death_knight_Normal.png",
+    "mask": "chr_npc_death_knight_MaskMap.png",
+    "size": 1024
+   },
+   "tris": [
+    12000
+   ],
+   "category": "chars"
   },
   "chr_npc_f_blacksmith": {
    "bones": 99,
@@ -12788,6 +12833,40 @@
     436
    ],
    "weaponType": "dagger"
+  },
+  "w_death_knight_runeblade": {
+   "bounds": {
+    "min": [
+     -0.1783,
+     -0.0533,
+     -0.2644
+    ],
+    "max": [
+     0.1579,
+     0.0514,
+     1.299
+    ]
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Generated/w_death_knight_runeblade/w_death_knight_runeblade.fbx",
+   "grip": "blade",
+   "kind": "weapon",
+   "pack": "meshy",
+   "pivot": "grip",
+   "rarity": "very_rare",
+   "source": "Spire/hs_dk",
+   "textures": {
+    "albedo": "w_death_knight_runeblade_Albedo.png",
+    "normal": "w_death_knight_runeblade_Normal.png",
+    "mask": "w_death_knight_runeblade_MaskMap.png",
+    "size": 512
+   },
+   "tier": "obsidian",
+   "tris": [
+    2500
+   ],
+   "weaponType": "greatsword",
+   "category": "weapons"
   },
   "w_flail": {
    "bounds": {

@@ -19,6 +19,8 @@ namespace Aetherfall.View
         sealed class Walk
         {
             public string id, mode;
+            /// <summary>The conversation already open when the order was given, if any.</summary>
+            public string talk;
             /// <summary>Waypoints still to pass; the last is the destination.</summary>
             public List<Tile> goals;
             public float delay;
@@ -99,10 +101,12 @@ namespace Aetherfall.View
             var goals = new List<Tile> { to };
             var run = Math.Min(p.total, p.budget) > 3;
             var now = walks.FirstOrDefault(w => w.id == id);
-            if (now != null) { now.goals = goals; now.run |= run; now.then = then; return; }      // already under way: only the destination changes
+            if (now != null) { now.goals = goals; now.run |= run; now.then = then; now.talk = Talk(s); return; }      // already under way: only the destination changes
             if (s.mode == "tactical") walks.Clear();
-            walks.Add(new Walk { id = id, goals = goals, delay = Grace, run = run, mode = s.mode, then = then });
+            walks.Add(new Walk { id = id, goals = goals, delay = Grace, run = run, mode = s.mode, talk = Talk(s), then = then });
         }
+
+        static string Talk(EngineState s) => s.parley == null ? null : s.parley.npcId + ":" + s.parley.startedAt;
 
         /// <summary>The host's events have arrived: was one of them the stride we asked for?</summary>
         public void Answered(IReadOnlyList<EngineEvent> events)
@@ -156,7 +160,8 @@ namespace Aetherfall.View
             var w = walks[0];
             var s = state();
             var e = s.E(w.id);
-            if (e == null || s.parley != null || s.mode != w.mode || !CanWalk(w.id)) { End(w); return; }
+            // a conversation that opens stops the party; one already open must not stop a new order, or a hero out of earshot could never move
+            if (e == null || Talk(s) != null && Talk(s) != w.talk || s.mode != w.mode || !CanWalk(w.id)) { End(w); return; }
             if (w.delay > 0 && (w.delay -= dt) > 0) return;
             if (busy()) return;
             bool Here(Tile t) => Math.Sqrt((t.x - e.pos.x) * (t.x - e.pos.x) + (t.y - e.pos.y) * (t.y - e.pos.y)) < 0.02;

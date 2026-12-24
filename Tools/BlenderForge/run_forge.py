@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 VAULT = os.environ.get('AETHERFALL_VAULT', r'G:\My Drive\Dunch Website\Assets for Claude\Assets for Claude')
 BLENDER = os.environ.get('BLENDER', r'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe')
 CATALOG = os.path.join(ROOT, 'Assets', '_Aetherfall', 'Art', 'asset-catalog.json')
+MESHY = {'chr_npc_death_knight': 'chars', 'w_death_knight_runeblade': 'weapons'}    # written by meshy_char.py, kept when the catalog is remade
 SYNC = [('Animations', 'Animations')] + [(os.path.join('Assets', p), os.path.join('Assets', p)) for p in ('Fantastic Dungeon Pack', 'Fantastic Interior Pack', 'PolysplitGames', 'Story Wildlands Bundle')]
 
 
@@ -61,7 +62,7 @@ def build(o):
 
 def catalog():
     """Merge the per-asset fragments into one sorted file. Only ids the current recipes know are allowed in."""
-    a, g = expected(); known = {i: c for c, i in a}; known.update({i: 'generated' for i in g}); cfg = json.load(open(os.path.join(HERE, 'curated-remaster.json'), encoding='utf-8')); items = {}; missing = []
+    a, g = expected(); known = {i: c for c, i in a}; known.update({i: 'generated' for i in g}); known.update(MESHY); cfg = json.load(open(os.path.join(HERE, 'curated-remaster.json'), encoding='utf-8')); items = {}; missing = []
     for i in sorted(known):
         p = os.path.join(FRAG, i + '.json')
         if os.path.exists(p): f = json.load(open(p, encoding='utf-8')); f.pop('id', None); f['category'] = known[i]; items[i] = f
