@@ -82,6 +82,12 @@ namespace Aetherfall.Net
                 Meta = m;
                 if (m.hostUid != db.Uid) Stop();
             }));
+            subscriptions.Add(db.OnChildAdded("claims", (key, v) =>
+            {
+                var claim = v.As<SeatClaim>();
+                if (claim != null) Run(Seat(claim));
+                _ = db.Remove("claims/" + key);
+            }));
             subscriptions.Add(db.OnChildAdded("intents", (key, v) =>
             {
                 var envelope = v.As<IntentEnvelope>();
@@ -94,7 +100,6 @@ namespace Aetherfall.Net
         public void Stop()
         {
             if (Stopped) return;
-            AiProvider.Clear();
             Stopped = true;
             foreach (var s in subscriptions) s.Dispose();
             subscriptions.Clear();
@@ -222,6 +227,7 @@ namespace Aetherfall.Net
             var before = store.state.seq;
             var events = store.Dispatch(intent);
             milestones?.Collect(store, events);
+            Act1.CollectOverlandMilestones(store, events);
             Processed++;
             if (events.Count == 0) return events;
             var changes = new Dictionary<string, JToken>(StringComparer.Ordinal);
@@ -244,7 +250,7 @@ namespace Aetherfall.Net
             }
             options.onEvents?.Invoke(events, envelope);
             if (journal != null && Current()) await RecordRooms(events);
-            Run(Narrate(events, store, Current));
+            if (Narrator.NeedsCompose(events)) Run(Narrate(events, store, Current));
             return events;
         }
 
@@ -357,6 +363,15 @@ namespace Aetherfall.Net
             meta.hostEpoch = Meta.hostEpoch;
             Meta = meta;
             return db.Set("meta", meta);
+        }
+
+        /// <summary>A guest asks for a hero, or gives one back. Claims are settled one at a time, first come first served.</summary>
+        Task Seat(SeatClaim claim)
+        {
+            if (claim.uid == null || claim.hero == null || Store.state.E(claim.hero)?.faction != "party") return Task.CompletedTask;
+            var now = Meta.seats.Get(claim.hero);
+            if (claim.release ? now != claim.uid : !Protocol.HostHeld(Meta, now)) return Task.CompletedTask;
+            return Change(m => m.seats[claim.hero] = claim.release ? Protocol.Host : claim.uid);
         }
 
         /// <summary>Hand the table to someone else right away.</summary>

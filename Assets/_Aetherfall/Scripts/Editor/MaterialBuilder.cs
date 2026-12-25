@@ -45,7 +45,7 @@ namespace Aetherfall.EditorTools
             var shader = Shader.Find(shaderName) ?? throw new InvalidOperationException($"Shader '{shaderName}' is missing");
             var m = AssetFiles.LoadOrCreate(path, () => new Material(shader));
             if (m.shader != shader) m.shader = shader;
-            m.enableInstancing = false;     // the SRP batcher handles repeats
+            m.enableInstancing = true;      // compatible with SRP Batcher and Unity 6 GPU Resident Drawer
             return m;
         }
 
@@ -56,7 +56,7 @@ namespace Aetherfall.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path) ?? throw new InvalidOperationException($"{path} did not import");
         }
 
-        static void Lit(Dictionary<string, Material> made, ArtCatalog.Asset a, string name, bool doubleSided, ArtCatalog.MeshInfo info)
+        internal static void Lit(Dictionary<string, Material> made, ArtCatalog.Asset a, string name, bool doubleSided, ArtCatalog.MeshInfo info)
         {
             if (made.ContainsKey(name)) return;
             var m = Begin(PathOf(a, name), LitShader);

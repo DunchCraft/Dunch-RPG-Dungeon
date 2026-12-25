@@ -90,8 +90,9 @@ namespace Aetherfall.Engine
                 var t = Str.ParseKey(q.Dequeue());
                 foreach (var d in N8)
                 {
-                    var nk = Str.Key(t.x + d[0], t.y + d[1]);
-                    if (seen.Contains(nk) || !Among(s, nk, kinds)) continue;
+                    var nt = new Tile(t.x + d[0], t.y + d[1]);
+                    var nk = Str.Key(nt);
+                    if (seen.Contains(nk) || !Among(s, nk, kinds) || !Los.CanReach(s, t, nt)) continue;
                     if (found.Count >= max) break;
                     seen.Add(nk);
                     found.Add(nk);

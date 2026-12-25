@@ -16,13 +16,13 @@
  "counts": {
   "anims": 16,
   "arch": 27,
-  "chars": 47,
-  "generated": 9,
+  "chars": 52,
+  "generated": 18,
   "headwear": 72,
-  "props": 48,
-  "shared": 13,
+  "props": 55,
+  "shared": 20,
   "weapons": 125,
-  "wild": 22
+  "wild": 34
  },
  "grips": {
   "right": {
@@ -1177,6 +1177,137 @@
     399
    ]
   },
+  "chr_en_bandit": {
+   "bones": 99,
+   "bounds": {
+    "max": [
+     1.0568,
+     2.1269,
+     0.1867
+    ],
+    "min": [
+     -1.0568,
+     0.0,
+     -0.4153
+    ]
+   },
+   "category": "chars",
+   "cleanup": {
+    "culled": 81,
+    "flipped": 0,
+    "skirtVerts": 0,
+    "tucked": 44,
+    "welded": 1
+   },
+   "clipSet": "humanoid",
+   "doubleSided": true,
+   "family": "hero",
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Characters/chr_en_bandit/chr_en_bandit.fbx",
+   "gear": {
+    "right": "w_axe"
+   },
+   "kind": "character",
+   "meshes": [
+    "Mesh_Body"
+   ],
+   "pack": "polysplit",
+   "pivot": "feet_center",
+   "rig": "humanoid",
+   "sockets": {
+    "head": "head_joint",
+    "left": "L_equip_joint",
+    "right": "R_equip_joint"
+   },
+   "source": "PolysplitGames/LowPolyMedievalFantasyHeroes/BasicHeroes/M_Hunter.fbx",
+   "sourceParts": [
+    "M_Head",
+    "M_Hunter_ArrowQuiver",
+    "M_Hunter_Bottom",
+    "M_Hunter_Dagger_sheathed_R",
+    "M_Hunter_FeltedHat",
+    "M_Hunter_Top",
+    "M_eyebrows0",
+    "M_eyes0",
+    "M_hair_2b",
+    "M_mouth0",
+    "facialHair_1"
+   ],
+   "textures": {
+    "albedo": "chr_en_bandit_Albedo.png",
+    "alphaClip": true,
+    "mask": "chr_en_bandit_MaskMap.png",
+    "normal": "chr_en_bandit_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    4140
+   ]
+  },
+  "chr_en_bandit_archer": {
+   "bones": 99,
+   "bounds": {
+    "max": [
+     1.0548,
+     2.0792,
+     0.1929
+    ],
+    "min": [
+     -1.0548,
+     0.0,
+     -0.2248
+    ]
+   },
+   "category": "chars",
+   "cleanup": {
+    "culled": 313,
+    "flipped": 0,
+    "skirtVerts": 0,
+    "tucked": 112,
+    "welded": 2
+   },
+   "clipSet": "humanoid",
+   "doubleSided": true,
+   "family": "hero",
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Characters/chr_en_bandit_archer/chr_en_bandit_archer.fbx",
+   "gear": {
+    "left": "w_bow"
+   },
+   "kind": "character",
+   "meshes": [
+    "Mesh_Body"
+   ],
+   "pack": "polysplit",
+   "pivot": "feet_center",
+   "rig": "humanoid",
+   "sockets": {
+    "head": "head_joint",
+    "left": "L_equip_joint",
+    "right": "R_equip_joint"
+   },
+   "source": "PolysplitGames/LowPolyMedievalFantasyHeroes/BasicHeroes/F_Hunter.fbx",
+   "sourceParts": [
+    "F_BottomBody",
+    "F_Head",
+    "F_Hunter_ArrowQuiver",
+    "F_Hunter_Beret",
+    "F_Hunter_Bottom",
+    "F_Hunter_Top",
+    "F_eyebrows0",
+    "F_eyes0",
+    "F_hair_1b",
+    "F_mouth0"
+   ],
+   "textures": {
+    "albedo": "chr_en_bandit_archer_Albedo.png",
+    "alphaClip": true,
+    "mask": "chr_en_bandit_archer_MaskMap.png",
+    "normal": "chr_en_bandit_archer_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    6308
+   ]
+  },
   "chr_en_blade_swarm": {
    "archetype": "poltergeist_blade_swarm",
    "bones": [
@@ -1494,6 +1625,71 @@
    },
    "tris": [
     12126
+   ]
+  },
+  "chr_en_deserter": {
+   "bones": 99,
+   "bounds": {
+    "max": [
+     1.0568,
+     2.0546,
+     0.2494
+    ],
+    "min": [
+     -1.0568,
+     0.0,
+     -0.2717
+    ]
+   },
+   "category": "chars",
+   "cleanup": {
+    "culled": 111,
+    "flipped": 14,
+    "skirtVerts": 12,
+    "tucked": 36,
+    "welded": 17
+   },
+   "clipSet": "humanoid",
+   "doubleSided": true,
+   "family": "hero",
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Characters/chr_en_deserter/chr_en_deserter.fbx",
+   "gear": {
+    "right": "w_shortsword"
+   },
+   "kind": "character",
+   "meshes": [
+    "Mesh_Body"
+   ],
+   "pack": "polysplit",
+   "pivot": "feet_center",
+   "rig": "humanoid",
+   "sockets": {
+    "head": "head_joint",
+    "left": "L_equip_joint",
+    "right": "R_equip_joint"
+   },
+   "source": "PolysplitGames/LowPolyMedievalFantasyHeroes/BasicHeroes/M_Swordsman.fbx",
+   "sourceParts": [
+    "M_Head",
+    "M_Swordsman_Bottom",
+    "M_Swordsman_SkullCap",
+    "M_Swordsman_SkullCap_ChainCoif",
+    "M_Swordsman_SwordScabbard",
+    "M_Swordsman_Top",
+    "M_eyebrows0",
+    "M_eyes0",
+    "M_mouth0",
+    "facialHair_1"
+   ],
+   "textures": {
+    "albedo": "chr_en_deserter_Albedo.png",
+    "alphaClip": true,
+    "mask": "chr_en_deserter_MaskMap.png",
+    "normal": "chr_en_deserter_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    3724
    ]
   },
   "chr_en_ghoul": {
@@ -3448,15 +3644,15 @@
   "chr_npc_death_knight": {
    "bones": 99,
    "bounds": {
-    "min": [
-     -1.047,
-     0.0,
-     -0.4166
-    ],
     "max": [
      1.0098,
      2.1761,
      0.245
+    ],
+    "min": [
+     -1.047,
+     0.0,
+     -0.4166
     ]
    },
    "clipSet": "humanoid",
@@ -3474,15 +3670,15 @@
    "pivot": "feet_center",
    "rig": "humanoid",
    "sockets": {
-    "right": "R_equip_joint",
+    "head": "head_joint",
     "left": "L_equip_joint",
-    "head": "head_joint"
+    "right": "R_equip_joint"
    },
    "source": "Spire/hs_dk",
    "textures": {
     "albedo": "chr_npc_death_knight_Albedo.png",
-    "normal": "chr_npc_death_knight_Normal.png",
     "mask": "chr_npc_death_knight_MaskMap.png",
+    "normal": "chr_npc_death_knight_Normal.png",
     "size": 1024
    },
    "tris": [
@@ -3920,6 +4116,138 @@
    },
    "tris": [
     3643
+   ]
+  },
+  "chr_npc_guard_f": {
+   "bones": 99,
+   "bounds": {
+    "max": [
+     1.0548,
+     2.0217,
+     0.1816
+    ],
+    "min": [
+     -1.0548,
+     0.0,
+     -0.4415
+    ]
+   },
+   "category": "chars",
+   "cleanup": {
+    "culled": 804,
+    "flipped": 14,
+    "skirtVerts": 0,
+    "tucked": 88,
+    "welded": 23
+   },
+   "clipSet": "humanoid",
+   "doubleSided": true,
+   "family": "hero",
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Characters/chr_npc_guard_f/chr_npc_guard_f.fbx",
+   "gear": {
+    "left": "w_roundshield",
+    "right": "w_spear"
+   },
+   "kind": "character",
+   "meshes": [
+    "Mesh_Body"
+   ],
+   "pack": "polysplit",
+   "pivot": "feet_center",
+   "rig": "humanoid",
+   "sockets": {
+    "head": "head_joint",
+    "left": "L_equip_joint",
+    "right": "R_equip_joint"
+   },
+   "source": "PolysplitGames/LowPolyMedievalFantasyHeroes/BasicHeroes/F_Fighter.fbx",
+   "sourceParts": [
+    "F_BottomBody",
+    "F_Fighter_Bottom",
+    "F_Fighter_LeatherCoif",
+    "F_Fighter_SwordScabbard",
+    "F_Fighter_Top",
+    "F_Head",
+    "F_TopBody",
+    "F_eyebrows0",
+    "F_eyes0",
+    "F_mouth0"
+   ],
+   "textures": {
+    "albedo": "chr_npc_guard_f_Albedo.png",
+    "alphaClip": true,
+    "mask": "chr_npc_guard_f_MaskMap.png",
+    "normal": "chr_npc_guard_f_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    3312
+   ]
+  },
+  "chr_npc_guard_m": {
+   "bones": 99,
+   "bounds": {
+    "max": [
+     1.0568,
+     2.0191,
+     0.2468
+    ],
+    "min": [
+     -1.0568,
+     0.0,
+     -0.4861
+    ]
+   },
+   "category": "chars",
+   "cleanup": {
+    "culled": 25,
+    "flipped": 0,
+    "skirtVerts": 8,
+    "tucked": 48,
+    "welded": 9
+   },
+   "clipSet": "humanoid",
+   "doubleSided": true,
+   "family": "hero",
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Characters/chr_npc_guard_m/chr_npc_guard_m.fbx",
+   "gear": {
+    "left": "w_roundshield",
+    "right": "w_spear"
+   },
+   "kind": "character",
+   "meshes": [
+    "Mesh_Body"
+   ],
+   "pack": "polysplit",
+   "pivot": "feet_center",
+   "rig": "humanoid",
+   "sockets": {
+    "head": "head_joint",
+    "left": "L_equip_joint",
+    "right": "R_equip_joint"
+   },
+   "source": "PolysplitGames/LowPolyMedievalFantasyHeroes/BasicHeroes/M_Fighter.fbx",
+   "sourceParts": [
+    "M_Fighter_Bottom",
+    "M_Fighter_Headband",
+    "M_Fighter_SwordScabbard",
+    "M_Fighter_Top",
+    "M_Head",
+    "M_eyebrows0",
+    "M_eyes0",
+    "M_hair_2b",
+    "M_mouth0",
+    "facialHair_1"
+   ],
+   "textures": {
+    "albedo": "chr_npc_guard_m_Albedo.png",
+    "alphaClip": true,
+    "mask": "chr_npc_guard_m_MaskMap.png",
+    "normal": "chr_npc_guard_m_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    4905
    ]
   },
   "chr_npc_m_blacksmith": {
@@ -5681,6 +6009,34 @@
    },
    "tileable": true
   },
+  "env_ground_dirt": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_ground_dirt",
+   "textures": {
+    "albedo": "env_ground_dirt_Albedo.png",
+    "alphaClip": false,
+    "mask": "env_ground_dirt_MaskMap.png",
+    "normal": "env_ground_dirt_Normal.png",
+    "size": 1024
+   },
+   "tileable": true
+  },
+  "env_ground_grass": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_ground_grass",
+   "textures": {
+    "albedo": "env_ground_grass_Albedo.png",
+    "alphaClip": false,
+    "mask": "env_ground_grass_MaskMap.png",
+    "normal": "env_ground_grass_Normal.png",
+    "size": 1024
+   },
+   "tileable": true
+  },
   "env_interior_bricks_01_v1": {
    "category": "shared",
    "kind": "material",
@@ -5747,6 +6103,76 @@
     "alphaClip": true,
     "mask": "env_plant_bush_01_MaskMap.png",
     "normal": "env_plant_bush_01_Normal.png",
+    "size": 1024
+   },
+   "tileable": true
+  },
+  "env_plant_flowers": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_plant_flowers",
+   "textures": {
+    "albedo": "env_plant_flowers_Albedo.png",
+    "alphaClip": true,
+    "mask": "env_plant_flowers_MaskMap.png",
+    "normal": "env_plant_flowers_Normal.png",
+    "size": 512
+   },
+   "tileable": true
+  },
+  "env_plant_grass_01": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_plant_grass_01",
+   "textures": {
+    "albedo": "env_plant_grass_01_Albedo.png",
+    "alphaClip": true,
+    "mask": "env_plant_grass_01_MaskMap.png",
+    "normal": "env_plant_grass_01_Normal.png",
+    "size": 512
+   },
+   "tileable": true
+  },
+  "env_plant_grass_02": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_plant_grass_02",
+   "textures": {
+    "albedo": "env_plant_grass_02_Albedo.png",
+    "alphaClip": true,
+    "mask": "env_plant_grass_02_MaskMap.png",
+    "normal": "env_plant_grass_02_Normal.png",
+    "size": 512
+   },
+   "tileable": true
+  },
+  "env_stone_cliff_01": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_stone_cliff_01",
+   "textures": {
+    "albedo": "env_stone_cliff_01_Albedo.png",
+    "alphaClip": false,
+    "mask": "env_stone_cliff_01_MaskMap.png",
+    "normal": "env_stone_cliff_01_Normal.png",
+    "size": 1024
+   },
+   "tileable": true
+  },
+  "env_stone_cliff_02": {
+   "category": "shared",
+   "kind": "material",
+   "pack": "wild",
+   "path": "Assets/_Aetherfall/Art/Remastered/SharedMaterials/env_stone_cliff_02",
+   "textures": {
+    "albedo": "env_stone_cliff_02_Albedo.png",
+    "alphaClip": false,
+    "mask": "env_stone_cliff_02_MaskMap.png",
+    "normal": "env_stone_cliff_02_Normal.png",
     "size": 1024
    },
    "tileable": true
@@ -12836,15 +13262,15 @@
   },
   "w_death_knight_runeblade": {
    "bounds": {
-    "min": [
-     -0.1783,
-     -0.0533,
-     -0.2644
-    ],
     "max": [
      0.1579,
      0.0514,
      1.299
+    ],
+    "min": [
+     -0.1783,
+     -0.0533,
+     -0.2644
     ]
    },
    "doubleSided": true,
@@ -12857,8 +13283,8 @@
    "source": "Spire/hs_dk",
    "textures": {
     "albedo": "w_death_knight_runeblade_Albedo.png",
-    "normal": "w_death_knight_runeblade_Normal.png",
     "mask": "w_death_knight_runeblade_MaskMap.png",
+    "normal": "w_death_knight_runeblade_Normal.png",
     "size": 512
    },
    "tier": "obsidian",
@@ -15984,6 +16410,49 @@
    ],
    "weaponType": "wand"
   },
+  "wld_banner": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     0.51,
+     3.58,
+     0.3593
+    ],
+    "min": [
+     -0.51,
+     -0.0943,
+     -0.3263
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_banner/wld_banner.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_banner",
+     "name": "wld_banner_LOD0",
+     "tris": 668
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "banner",
+    "camp",
+    "deco"
+   ],
+   "textures": {
+    "albedo": "wld_banner_Albedo.png",
+    "mask": "wld_banner_MaskMap.png",
+    "normal": "wld_banner_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    668
+   ]
+  },
   "wld_bedroll": {
    "bounds": {
     "max": [
@@ -16218,6 +16687,98 @@
     106
    ]
   },
+  "wld_bridge_a": {
+   "bounds": {
+    "max": [
+     2.0297,
+     3.5295,
+     1.836
+    ],
+    "min": [
+     -2.0297,
+     0.0,
+     -1.836
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_bridge_a/wld_bridge_a.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_woodbridge_dungeon_01.fbx",
+   "sourceParts": [
+    "SM_PROP_woodbridge_dungeon_01"
+   ],
+   "sourcePivot": [
+    -0.014,
+    0.0447,
+    -0.0078
+   ],
+   "tags": [
+    "bridge"
+   ],
+   "textures": {
+    "albedo": "wld_bridge_a_Albedo.png",
+    "mask": "wld_bridge_a_MaskMap.png",
+    "normal": "wld_bridge_a_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    448,
+    224
+   ]
+  },
+  "wld_bridge_b": {
+   "bounds": {
+    "max": [
+     2.0297,
+     3.5295,
+     1.8082
+    ],
+    "min": [
+     -2.0297,
+     0.0,
+     -1.8082
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_bridge_b/wld_bridge_b.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_woodbridge_dungeon_02.fbx",
+   "sourceParts": [
+    "SM_PROP_woodbridge_dungeon_02"
+   ],
+   "sourcePivot": [
+    -0.014,
+    0.0447,
+    0.0201
+   ],
+   "tags": [
+    "bridge"
+   ],
+   "textures": {
+    "albedo": "wld_bridge_b_Albedo.png",
+    "mask": "wld_bridge_b_MaskMap.png",
+    "normal": "wld_bridge_b_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    416,
+    208
+   ]
+  },
   "wld_bush_a": {
    "bounds": {
     "max": [
@@ -16306,6 +16867,50 @@
     56
    ]
   },
+  "wld_bush_c": {
+   "bounds": {
+    "max": [
+     1.0965,
+     1.354,
+     1.1112
+    ],
+    "min": [
+     -1.0965,
+     0.0,
+     -1.1112
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_bush_c/wld_bush_c.fbx",
+   "kind": "static",
+   "materials": [
+    "env_plant_bush_01"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_bush_07.fbx",
+   "sourceParts": [
+    "SM_ENV_PLANT_bush_07"
+   ],
+   "sourcePivot": [
+    -0.0214,
+    0.1862,
+    0.0013
+   ],
+   "tags": [
+    "bush",
+    "cover_half"
+   ],
+   "tris": [
+    120,
+    60
+   ]
+  },
   "wld_campfire": {
    "bounds": {
     "max": [
@@ -16352,6 +16957,237 @@
    "tris": [
     646,
     322
+   ]
+  },
+  "wld_cart": {
+   "bounds": {
+    "max": [
+     1.6751,
+     2.2275,
+     2.5884
+    ],
+    "min": [
+     -1.6751,
+     0.0,
+     -2.5884
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_cart/wld_cart.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_cart_dungeon_01.fbx",
+   "sourceParts": [
+    "SM_PROP_cart_01_wheel_L",
+    "SM_PROP_cart_01_wheel_R",
+    "SM_PROP_cart_dungeon_01"
+   ],
+   "sourcePivot": [
+    0.012,
+    0.0124,
+    -1.0349
+   ],
+   "tags": [
+    "cart",
+    "cover_half"
+   ],
+   "textures": {
+    "albedo": "wld_cart_Albedo.png",
+    "mask": "wld_cart_MaskMap.png",
+    "normal": "wld_cart_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    1388,
+    694
+   ]
+  },
+  "wld_cart_barrels": {
+   "bounds": {
+    "max": [
+     0.7063,
+     1.4214,
+     1.204
+    ],
+    "min": [
+     -0.7063,
+     0.0,
+     -1.204
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_cart_barrels/wld_cart_barrels.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_cart_barrel_dungeon.fbx",
+   "sourceParts": [
+    "SM_PROP_cart_barrel_dungeon",
+    "SM_PROP_cart_barrel_wheel_L",
+    "SM_PROP_cart_barrel_wheel_R"
+   ],
+   "sourcePivot": [
+    -0.009,
+    0.0001,
+    -0.5452
+   ],
+   "tags": [
+    "cart",
+    "cover_full"
+   ],
+   "textures": {
+    "albedo": "wld_cart_barrels_Albedo.png",
+    "mask": "wld_cart_barrels_MaskMap.png",
+    "normal": "wld_cart_barrels_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    1542,
+    770
+   ]
+  },
+  "wld_cliff_a": {
+   "bounds": {
+    "max": [
+     19.5187,
+     22.6331,
+     28.5416
+    ],
+    "min": [
+     -19.5187,
+     0.0,
+     -28.5416
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_cliff_a/wld_cliff_a.fbx",
+   "kind": "static",
+   "materials": [
+    "env_stone_cliff_01"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_cliff_01.fbx",
+   "sourceParts": [
+    "SM_ENV_stone_cliff_01_LOD0"
+   ],
+   "sourcePivot": [
+    -2.4265,
+    0.6264,
+    0.02
+   ],
+   "tags": [
+    "cliff",
+    "blocks_los",
+    "cover_full"
+   ],
+   "tris": [
+    1065,
+    531
+   ]
+  },
+  "wld_cliff_b": {
+   "bounds": {
+    "max": [
+     16.8458,
+     26.1549,
+     40.4257
+    ],
+    "min": [
+     -16.8458,
+     0.0,
+     -40.4257
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_cliff_b/wld_cliff_b.fbx",
+   "kind": "static",
+   "materials": [
+    "env_stone_cliff_02"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_cliff_02.fbx",
+   "sourceParts": [
+    "SM_ENV_stone_cliff_02_LOD0"
+   ],
+   "sourcePivot": [
+    -3.8679,
+    0.9246,
+    10.7847
+   ],
+   "tags": [
+    "cliff",
+    "blocks_los",
+    "cover_full"
+   ],
+   "tris": [
+    1375,
+    687
+   ]
+  },
+  "wld_cottage": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     2.975,
+     4.47,
+     2.32
+    ],
+    "min": [
+     -3.25,
+     -0.015,
+     -2.0956
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_cottage/wld_cottage.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_cottage",
+     "name": "wld_cottage_LOD0",
+     "tris": 15660
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "building",
+    "blocks_los",
+    "cover_full"
+   ],
+   "textures": {
+    "albedo": "wld_cottage_Albedo.png",
+    "mask": "wld_cottage_MaskMap.png",
+    "normal": "wld_cottage_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    15660
    ]
   },
   "wld_deerskull": {
@@ -16447,6 +17283,270 @@
     104
    ]
   },
+  "wld_fence_b": {
+   "bounds": {
+    "max": [
+     0.1239,
+     1.1088,
+     0.9778
+    ],
+    "min": [
+     -0.1239,
+     0.0,
+     -0.9778
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_fence_b/wld_fence_b.fbx",
+   "kind": "static",
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/props/SM_PROP_fence_02.fbx",
+   "sourceParts": [
+    "SM_PROP_fence_02"
+   ],
+   "sourcePivot": [
+    -0.0049,
+    0.099,
+    0.0158
+   ],
+   "tags": [
+    "camp",
+    "cover_half"
+   ],
+   "textures": {
+    "albedo": "wld_fence_b_Albedo.png",
+    "mask": "wld_fence_b_MaskMap.png",
+    "normal": "wld_fence_b_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    208,
+    104
+   ]
+  },
+  "wld_flag_a": {
+   "bounds": {
+    "max": [
+     0.6263,
+     4.6266,
+     0.2014
+    ],
+    "min": [
+     -0.6263,
+     0.0,
+     -0.2014
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_flag_a/wld_flag_a.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_flag_dungeon_01.fbx",
+   "sourceParts": [
+    "SM_PROP_flag_dungeon_01"
+   ],
+   "sourcePivot": [
+    -0.0116,
+    0.0138,
+    -0.0639
+   ],
+   "tags": [
+    "banner",
+    "deco"
+   ],
+   "textures": {
+    "albedo": "wld_flag_a_Albedo.png",
+    "mask": "wld_flag_a_MaskMap.png",
+    "normal": "wld_flag_a_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    194,
+    96
+   ]
+  },
+  "wld_flower_a": {
+   "bounds": {
+    "max": [
+     0.354,
+     0.6986,
+     0.3968
+    ],
+    "min": [
+     -0.354,
+     0.0,
+     -0.3968
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_flower_a/wld_flower_a.fbx",
+   "kind": "static",
+   "materials": [
+    "env_plant_flowers"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_flower_01.fbx",
+   "sourceParts": [
+    "SM_ENV_PLANT_flower_01"
+   ],
+   "sourcePivot": [
+    -0.0055,
+    0.0,
+    0.128
+   ],
+   "tags": [
+    "deco"
+   ],
+   "tris": [
+    50
+   ]
+  },
+  "wld_flower_b": {
+   "bounds": {
+    "max": [
+     0.354,
+     0.6986,
+     0.3968
+    ],
+    "min": [
+     -0.354,
+     0.0,
+     -0.3968
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_flower_b/wld_flower_b.fbx",
+   "kind": "static",
+   "materials": [
+    "env_plant_flowers"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_flower_03.fbx",
+   "sourceParts": [
+    "SM_ENV_PLANT_flower_03"
+   ],
+   "sourcePivot": [
+    -0.0055,
+    0.0,
+    0.128
+   ],
+   "tags": [
+    "deco"
+   ],
+   "tris": [
+    50
+   ]
+  },
+  "wld_grass_a": {
+   "bounds": {
+    "max": [
+     0.2036,
+     0.7247,
+     0.349
+    ],
+    "min": [
+     -0.2036,
+     0.0,
+     -0.349
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_grass_a/wld_grass_a.fbx",
+   "kind": "static",
+   "materials": [
+    "env_plant_grass_01"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_grass_01.fbx",
+   "sourceParts": [
+    "SM_ENV_PLANT_grass_01"
+   ],
+   "sourcePivot": [
+    -0.0171,
+    0.0154,
+    -0.0185
+   ],
+   "tags": [
+    "deco",
+    "grass"
+   ],
+   "tris": [
+    4
+   ]
+  },
+  "wld_grass_b": {
+   "bounds": {
+    "max": [
+     0.2036,
+     0.7247,
+     0.349
+    ],
+    "min": [
+     -0.2036,
+     0.0,
+     -0.349
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_grass_b/wld_grass_b.fbx",
+   "kind": "static",
+   "materials": [
+    "env_plant_grass_02"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_grass_02.fbx",
+   "sourceParts": [
+    "SM_ENV_PLANT_grass_02"
+   ],
+   "sourcePivot": [
+    -0.0171,
+    0.0154,
+    -0.0185
+   ],
+   "tags": [
+    "deco",
+    "grass"
+   ],
+   "tris": [
+    4
+   ]
+  },
   "wld_hatchet": {
    "bounds": {
     "max": [
@@ -16491,6 +17591,178 @@
    "tris": [
     272,
     136
+   ]
+  },
+  "wld_market_stall": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     1.8425,
+     2.5401,
+     0.84
+    ],
+    "min": [
+     -1.8425,
+     0.0,
+     -0.8293
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_market_stall/wld_market_stall.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_market_stall",
+     "name": "wld_market_stall_LOD0",
+     "tris": 2576
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "market",
+    "cover_half"
+   ],
+   "textures": {
+    "albedo": "wld_market_stall_Albedo.png",
+    "mask": "wld_market_stall_MaskMap.png",
+    "normal": "wld_market_stall_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    2576
+   ]
+  },
+  "wld_palisade_gate": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     2.085,
+     3.7905,
+     0.3433
+    ],
+    "min": [
+     -2.085,
+     -0.0053,
+     -1.35
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_palisade_gate/wld_palisade_gate.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_palisade_gate",
+     "name": "wld_palisade_gate_LOD0",
+     "tris": 1736
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "palisade",
+    "gate"
+   ],
+   "textures": {
+    "albedo": "wld_palisade_gate_Albedo.png",
+    "mask": "wld_palisade_gate_MaskMap.png",
+    "normal": "wld_palisade_gate_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    1736
+   ]
+  },
+  "wld_palisade_wall": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     1.0008,
+     2.9142,
+     0.1877
+    ],
+    "min": [
+     -1.0008,
+     -0.0031,
+     -0.255
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_palisade_wall/wld_palisade_wall.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_palisade_wall",
+     "name": "wld_palisade_wall_LOD0",
+     "tris": 1136
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "palisade",
+    "blocks_los",
+    "cover_full"
+   ],
+   "textures": {
+    "albedo": "wld_palisade_wall_Albedo.png",
+    "mask": "wld_palisade_wall_MaskMap.png",
+    "normal": "wld_palisade_wall_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    1136
+   ]
+  },
+  "wld_planks": {
+   "bounds": {
+    "max": [
+     0.5049,
+     0.0648,
+     0.8748
+    ],
+    "min": [
+     -0.5049,
+     0.0,
+     -0.8748
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_planks/wld_planks.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_planks_dungeon_01.fbx",
+   "sourceParts": [
+    "SM_PROP_planks_dungeon_01"
+   ],
+   "sourcePivot": [
+    -0.0173,
+    0.0058,
+    0.0236
+   ],
+   "tags": [
+    "deco"
+   ],
+   "textures": {
+    "albedo": "wld_planks_Albedo.png",
+    "mask": "wld_planks_MaskMap.png",
+    "normal": "wld_planks_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    12
    ]
   },
   "wld_pot": {
@@ -16631,6 +17903,139 @@
     82
    ]
   },
+  "wld_signpost": {
+   "bounds": {
+    "max": [
+     0.3293,
+     2.5683,
+     0.0575
+    ],
+    "min": [
+     -0.3293,
+     0.0,
+     -0.0575
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_signpost/wld_signpost.fbx",
+   "kind": "static",
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/props/SM_PROP_sign_01.fbx",
+   "sourceParts": [
+    "SM_PROP_sign_01"
+   ],
+   "sourcePivot": [
+    0.0037,
+    0.1,
+    -0.0031
+   ],
+   "tags": [
+    "camp",
+    "deco"
+   ],
+   "textures": {
+    "albedo": "wld_signpost_Albedo.png",
+    "mask": "wld_signpost_MaskMap.png",
+    "normal": "wld_signpost_Normal.png",
+    "size": 1024
+   },
+   "tris": [
+    136,
+    68
+   ]
+  },
+  "wld_stone_hall": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     3.825,
+     5.74,
+     3.175
+    ],
+    "min": [
+     -3.825,
+     0.0,
+     -2.87
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_stone_hall/wld_stone_hall.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_stone_hall",
+     "name": "wld_stone_hall_LOD0",
+     "tris": 34352
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "building",
+    "blocks_los",
+    "cover_full"
+   ],
+   "textures": {
+    "albedo": "wld_stone_hall_Albedo.png",
+    "mask": "wld_stone_hall_MaskMap.png",
+    "normal": "wld_stone_hall_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    34352
+   ]
+  },
+  "wld_supply_wagon": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     1.545,
+     2.295,
+     0.99
+    ],
+    "min": [
+     -2.0258,
+     -0.035,
+     -0.99
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_supply_wagon/wld_supply_wagon.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_supply_wagon",
+     "name": "wld_supply_wagon_LOD0",
+     "tris": 5324
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "wagon",
+    "blocks_los",
+    "cover_full"
+   ],
+   "textures": {
+    "albedo": "wld_supply_wagon_Albedo.png",
+    "mask": "wld_supply_wagon_MaskMap.png",
+    "normal": "wld_supply_wagon_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    5324
+   ]
+  },
   "wld_tent": {
    "bounds": {
     "max": [
@@ -16724,6 +18129,49 @@
     118
    ]
   },
+  "wld_townhouse": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     4.0625,
+     6.92,
+     3.46
+    ],
+    "min": [
+     -4.0625,
+     -0.01,
+     -3.1274
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_townhouse/wld_townhouse.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_townhouse",
+     "name": "wld_townhouse_LOD0",
+     "tris": 35612
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "building",
+    "blocks_los",
+    "cover_full"
+   ],
+   "textures": {
+    "albedo": "wld_townhouse_Albedo.png",
+    "mask": "wld_townhouse_MaskMap.png",
+    "normal": "wld_townhouse_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    35612
+   ]
+  },
   "wld_tree_birch_a": {
    "bounds": {
     "max": [
@@ -16768,6 +18216,96 @@
    "tris": [
     731,
     364
+   ]
+  },
+  "wld_tree_birch_b": {
+   "bounds": {
+    "max": [
+     2.2248,
+     13.651,
+     2.4694
+    ],
+    "min": [
+     -2.2248,
+     0.0,
+     -2.4694
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_tree_birch_b/wld_tree_birch_b.fbx",
+   "kind": "static",
+   "materials": [
+    "env_wood_birch",
+    "env_wood_detail",
+    "env_tree_leaves_02"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_birch_03.fbx",
+   "sourceParts": [
+    "SM_ENV_tree_birch_03_LOD0"
+   ],
+   "sourcePivot": [
+    -0.0988,
+    0.5839,
+    -0.0267
+   ],
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "tris": [
+    636,
+    317
+   ]
+  },
+  "wld_tree_birch_c": {
+   "bounds": {
+    "max": [
+     0.2823,
+     1.6223,
+     0.2816
+    ],
+    "min": [
+     -0.2823,
+     0.0,
+     -0.2816
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_tree_birch_c/wld_tree_birch_c.fbx",
+   "kind": "static",
+   "materials": [
+    "env_wood_birch",
+    "env_wood_detail"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_birch_06.fbx",
+   "sourceParts": [
+    "SM_ENV_tree_birch_06_LOD0"
+   ],
+   "sourcePivot": [
+    0.0027,
+    0.5425,
+    -0.0054
+   ],
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "tris": [
+    44
    ]
   },
   "wld_tree_birch_dead": {
@@ -16906,6 +18444,52 @@
     225
    ]
   },
+  "wld_tree_pine_c": {
+   "bounds": {
+    "max": [
+     2.2187,
+     16.1756,
+     2.4763
+    ],
+    "min": [
+     -2.2187,
+     0.0,
+     -2.4763
+    ]
+   },
+   "category": "wild",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 2
+   },
+   "doubleSided": true,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Wildlands/wld_tree_pine_c/wld_tree_pine_c.fbx",
+   "kind": "static",
+   "materials": [
+    "env_wood_pine",
+    "env_wood_detail",
+    "env_tree_leaves_01"
+   ],
+   "pack": "wild",
+   "pivot": "bottom_center",
+   "source": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_pine_02.fbx",
+   "sourceParts": [
+    "SM_ENV_tree_pine_02_LOD0"
+   ],
+   "sourcePivot": [
+    0.3127,
+    0.5726,
+    -0.055
+   ],
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "tris": [
+    519,
+    259
+   ]
+  },
   "wld_tree_pine_dead": {
    "bounds": {
     "max": [
@@ -16948,6 +18532,95 @@
    "tris": [
     176,
     87
+   ]
+  },
+  "wld_watchtower": {
+   "bones": [],
+   "bounds": {
+    "max": [
+     1.85,
+     7.51,
+     2.0614
+    ],
+    "min": [
+     -1.85,
+     -0.0208,
+     -1.85
+    ]
+   },
+   "category": "generated",
+   "clips": [],
+   "fbx": "Assets/_Aetherfall/Art/Generated/wld_watchtower/wld_watchtower.fbx",
+   "kind": "prop",
+   "meshes": [
+    {
+     "material": "M_wld_watchtower",
+     "name": "wld_watchtower_LOD0",
+     "tris": 3396
+    }
+   ],
+   "pack": "aetherfall",
+   "pivot": "bottom_center",
+   "rig": null,
+   "tags": [
+    "tower",
+    "camp"
+   ],
+   "textures": {
+    "albedo": "wld_watchtower_Albedo.png",
+    "mask": "wld_watchtower_MaskMap.png",
+    "normal": "wld_watchtower_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    3396
+   ]
+  },
+  "wld_well": {
+   "bounds": {
+    "max": [
+     1.0342,
+     1.1612,
+     1.0404
+    ],
+    "min": [
+     -1.0342,
+     0.0,
+     -1.0404
+    ]
+   },
+   "category": "props",
+   "cleanup": {
+    "flipped": 0,
+    "welded": 0
+   },
+   "doubleSided": false,
+   "fbx": "Assets/_Aetherfall/Art/Remastered/Props/wld_well/wld_well.fbx",
+   "kind": "static",
+   "pack": "dungeon",
+   "pivot": "bottom_center",
+   "source": "Fantastic Dungeon Pack/3d/props/SM_PROP_well_dungeon_01.fbx",
+   "sourceParts": [
+    "SM_PROP_well_dungeon_01"
+   ],
+   "sourcePivot": [
+    -0.0011,
+    0.0019,
+    0.0015
+   ],
+   "tags": [
+    "well",
+    "cover_half"
+   ],
+   "textures": {
+    "albedo": "wld_well_Albedo.png",
+    "mask": "wld_well_MaskMap.png",
+    "normal": "wld_well_Normal.png",
+    "size": 2048
+   },
+   "tris": [
+    210,
+    104
    ]
   },
   "wld_woodpile": {

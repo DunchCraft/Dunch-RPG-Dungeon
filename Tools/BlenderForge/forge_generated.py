@@ -8,7 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import forge_kit as k
 import importlib.util, traceback, time
 
-IDS = ['chr_en_treasure_mimic', 'chr_en_cistern_ooze', 'chr_en_blade_swarm', 'chr_en_gloom_wisp', 'chr_sum_spectral_mace', 'prop_waygate_act2', 'prop_soul_brazier', 'prop_cellar_stairwell', 'ui_tabletop_d20']
+IDS = ['chr_en_treasure_mimic', 'chr_en_cistern_ooze', 'chr_en_blade_swarm', 'chr_en_gloom_wisp', 'chr_sum_spectral_mace', 'prop_waygate_act2', 'prop_soul_brazier', 'prop_cellar_stairwell', 'ui_tabletop_d20',
+       'wld_palisade_wall', 'wld_palisade_gate', 'wld_watchtower', 'wld_cottage', 'wld_townhouse', 'wld_stone_hall', 'wld_market_stall', 'wld_supply_wagon', 'wld_banner']
 
 
 def main():

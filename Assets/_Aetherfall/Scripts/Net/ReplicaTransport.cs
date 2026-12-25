@@ -1,6 +1,7 @@
 // A table with no server: every seat keeps a full replica of the room and broadcasts its writes over a peer link.
 // A newcomer asks for a copy ("hello" -> "dump"). Seats send a heartbeat; when one goes quiet the others apply its
 // disconnect removals themselves. Because every replica is complete, any seat can carry the table on as its host.
+// The host's copy is the one handed to a newcomer; writes heard before it arrives are laid on top of it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,9 +17,22 @@ namespace Aetherfall.Net
         bool Open { get; }
         /// <summary>why the link is no longer usable, or null</summary>
         string Fault { get; }
+        /// <summary>counts the times the connection had to be made again: whatever was sent in between is lost</summary>
+        int Epoch { get; }
+        /// <summary>Break the connection as a network fault would, so that recovery can be tried out.</summary>
+        void Sever();
         void Send(string message);
         /// <summary>Hand over every message that has arrived, on the caller's thread.</summary>
         void Poll(Action<string> receive);
+    }
+
+    /// <summary>A connection that can be made again to the same table, as the same player.</summary>
+    public interface IRejoinable
+    {
+        /// <summary>null when nobody answers yet</summary>
+        Task<ITableTransport> Rejoin();
+        /// <summary>seconds to leave a faulted link alone before rejoining</summary>
+        float Patience { get; }
     }
 
     public class ReplicaTransport : ITableTransport
@@ -26,6 +40,10 @@ namespace Aetherfall.Net
         public const long HeartbeatMs = 2000, DeadAfterMs = 6000;
         /// <summary>how long a newcomer waits for a copy of the room</summary>
         public const long HelloWaitMs = 4000;
+        /// <summary>a peer asking again is not sent another whole copy sooner than this</summary>
+        public const long CopyAgainMs = 6000;
+        /// <summary>how long a copy that was announced is waited for: a long room crawls down a slow line</summary>
+        public const long CopyDueMs = 60000;
         const int MaxChanges = 2048;
 
         sealed class Sub
@@ -48,8 +66,12 @@ namespace Aetherfall.Net
         readonly List<string> myDisconnect = new List<string>();
         readonly SortedDictionary<string, List<string>> peerDisconnect = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
         readonly SortedDictionary<string, long> lastHeard = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        readonly SortedDictionary<string, long> copied = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        readonly SortedSet<string> gone = new SortedSet<string>(StringComparer.Ordinal);
+        readonly List<List<KeyValuePair<string, JToken>>> early = new List<List<KeyValuePair<string, JToken>>>();
         readonly long started;
-        long nextBeat, pushes;
+        long nextBeat, pushes, refreshUntil, copyDue;
+        int linkEpoch;
         bool ticking;
 
         public string Uid { get; }
@@ -60,6 +82,11 @@ namespace Aetherfall.Net
         public bool Alone { get; private set; }
         public string Fault => link.Fault;
         public long Now => clock();
+        /// <summary>true once any other seat has been heard from</summary>
+        public bool Heard => lastHeard.Count > 0 || Now < copyDue;
+        /// <summary>Break the connection as a network fault would (for trying out recovery).</summary>
+        public void Sever() => link.Sever();
+        string HostUid => (string)tree.Get("meta/hostUid");
 
         public ReplicaTransport(IPeerLink link, string uid, bool creator, Func<long> clock = null)
         {
@@ -69,6 +96,7 @@ namespace Aetherfall.Net
             started = Now;
             Ready = creator;
             nextBeat = started;
+            linkEpoch = link.Epoch;
             if (!creator) Post(new JObject { ["t"] = "hello" });
         }
 
@@ -87,14 +115,21 @@ namespace Aetherfall.Net
             {
                 link.Poll(Receive);
                 var now = Now;
+                if (link.Epoch != linkEpoch)
+                {
+                    // whatever was sent while the link was down is lost: ask for the room again (the host's own copy is the true one)
+                    linkEpoch = link.Epoch;
+                    if (Ready && HostUid != Uid) { refreshUntil = now + 2 * CopyAgainMs; Post(new JObject { ["t"] = "hello" }); }
+                }
                 if (now >= nextBeat)
                 {
                     nextBeat = now + HeartbeatMs;
                     Post(new JObject { ["t"] = "hb" });
-                    if (!Ready) Post(new JObject { ["t"] = "hello" });
+                    if (!Ready || now < refreshUntil) Post(new JObject { ["t"] = "hello" });
                 }
                 foreach (var peer in lastHeard.Where(p => now - p.Value > DeadAfterMs).Select(p => p.Key).ToList()) PeerGone(peer);
-                if (!Ready && now - started >= HelloWaitMs) { Alone = true; MakeReady(); }
+                // a slow copy is not an empty table: only silence is
+                if (!Ready && now - started >= HelloWaitMs && !Heard) { Alone = true; MakeReady(); }
                 foreach (var t in timers.Where(t => t.at <= now).OrderBy(t => t.at).ToList())
                     if (timers.Remove(t)) t.run();
                 for (var guard = 0; deliveries.Count > 0 && guard < 10000; guard++) deliveries.Dequeue()();
@@ -110,18 +145,37 @@ namespace Aetherfall.Net
                 var from = (string)m["from"];
                 if (string.IsNullOrEmpty(from) || from == Uid) return;
                 lastHeard[from] = Now;
+                // someone we had given up on is back: they are told, so they can put their own records back
+                if (gone.Remove(from)) Post(new JObject { ["t"] = "lost", ["to"] = from });
                 switch ((string)m["t"])
                 {
-                    case "w": Apply(Changes((JArray)m["changes"])); break;
+                    case "w":
+                        var changes = Changes((JArray)m["changes"]);
+                        if (Ready) Apply(changes);
+                        else early.Add(changes);
+                        break;
                     case "hello":
                         if (!Ready) break;
-                        Post(new JObject { ["t"] = "dump", ["to"] = from, ["tree"] = tree.Root.DeepClone() });
                         if (myDisconnect.Count > 0) Post(new JObject { ["t"] = "ondisc", ["paths"] = new JArray(myDisconnect) });
+                        var host = HostUid;
+                        if (host != null && host != Uid && host != from && lastHeard.ContainsKey(host)) break;
+                        if (copied.TryGetValue(from, out var at) && Now - at < CopyAgainMs) break;
+                        copied[from] = Now;
+                        // sent ahead on its own: everything after the copy waits behind it, so this is all that is heard until then
+                        Post(new JObject { ["t"] = "coming", ["to"] = from });
+                        Post(new JObject { ["t"] = "dump", ["to"] = from, ["tree"] = tree.Root.DeepClone() });
                         break;
                     case "dump":
-                        if ((string)m["to"] != Uid || Ready) break;
-                        tree.Root = (JObject)m["tree"].DeepClone();
-                        MakeReady();
+                        if ((string)m["to"] != Uid) break;
+                        if (!Ready) Settle((JObject)m["tree"]);
+                        else if (Now < refreshUntil) { refreshUntil = 0; Adopt((JObject)m["tree"]); }
+                        break;
+                    case "coming":
+                        if ((string)m["to"] == Uid && !Ready) copyDue = Now + CopyDueMs;
+                        break;
+                    case "lost":
+                        if ((string)m["to"] != Uid || !Ready) break;
+                        Restate(Mine());
                         break;
                     case "ondisc": peerDisconnect[from] = ((JArray)m["paths"]).Select(p => (string)p).Take(16).ToList(); break;
                     case "bye": PeerGone(from); break;
@@ -139,6 +193,42 @@ namespace Aetherfall.Net
             return changes.Select(c => new KeyValuePair<string, JToken>((string)c[0], c[1])).ToList();
         }
 
+        /// <summary>The first copy of the room.</summary>
+        void Settle(JObject copy)
+        {
+            tree.Root = (JObject)copy.DeepClone();
+            foreach (var write in early)
+                foreach (var c in write) tree.Set(c.Key, c.Value);
+            early.Clear();
+            // whoever the copy lists is watched from now, so one who left unheard does not stay listed for ever
+            foreach (var peer in tree.ChildKeys("presence"))
+            {
+                if (peer == Uid || lastHeard.ContainsKey(peer)) continue;
+                lastHeard[peer] = Now;
+                if (!peerDisconnect.ContainsKey(peer)) peerDisconnect[peer] = new List<string> { "presence/" + peer, "ephemeral/" + peer };
+            }
+            MakeReady();
+        }
+
+        /// <summary>A fresh copy after a broken link: apply it as ordinary changes so every listener hears of them.</summary>
+        void Adopt(JObject copy)
+        {
+            var mine = Mine();
+            var keys = tree.ChildKeys("").Union(copy.Properties().Select(p => p.Name), StringComparer.Ordinal).ToList();
+            if (keys.Count > 0) Apply(keys.Select(k => new KeyValuePair<string, JToken>(k, copy[k]?.DeepClone())).ToList());
+            Restate(mine);
+        }
+
+        /// <summary>The records that belong to this seat alone.</summary>
+        List<KeyValuePair<string, JToken>> Mine() =>
+            myDisconnect.Select(p => new KeyValuePair<string, JToken>(p, tree.Get(p))).Where(c => c.Value != null).ToList();
+
+        void Restate(List<KeyValuePair<string, JToken>> mine)
+        {
+            if (mine.Count > 0) Write(mine);
+            if (myDisconnect.Count > 0) Post(new JObject { ["t"] = "ondisc", ["paths"] = new JArray(myDisconnect) });
+        }
+
         void MakeReady()
         {
             Ready = true;
@@ -148,6 +238,8 @@ namespace Aetherfall.Net
         void PeerGone(string peer)
         {
             lastHeard.Remove(peer);
+            copied.Remove(peer);
+            gone.Add(peer);
             if (!peerDisconnect.TryGetValue(peer, out var paths)) return;
             peerDisconnect.Remove(peer);
             if (paths.Count > 0) Apply(paths.Select(p => new KeyValuePair<string, JToken>(p, null)).ToList());

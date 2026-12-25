@@ -13,6 +13,9 @@ namespace Aetherfall.UI
 
         public Kit(UiAssets assets) { Assets = assets; }
 
+        /// <summary>Draws the portrait of a hero's own look; null leaves the painted stand-ins.</summary>
+        public Func<string, Sprite> Looks;
+
         public static VisualElement El(string classes = null, params VisualElement[] children)
         {
             var e = new VisualElement();
@@ -99,7 +102,10 @@ namespace Aetherfall.UI
             back.style.left = back.style.top = size * 0.09f;
             back.style.width = back.style.height = size * 0.82f;
             back.style.borderTopLeftRadius = back.style.borderTopRightRadius = back.style.borderBottomLeftRadius = back.style.borderBottomRightRadius = size;
-            var face = unknown ? null : Assets.Portrait(portrait);
+            var face = unknown ? null
+                : portrait != null && portrait.StartsWith(HeroPortraits.Prefix, StringComparison.Ordinal)
+                    ? Looks?.Invoke(portrait) ?? Assets.Portrait(HeroPortraits.ClassOf(portrait))
+                    : Assets.Portrait(portrait);
             if (face != null) back.Add(Picture(face, size * 0.82f, size * 0.82f));
             else back.Add(Icon(unknown ? "info" : "why", size * 0.45f, "medallion-mark"));
             root.Add(back);
@@ -108,6 +114,16 @@ namespace Aetherfall.UI
         }
 
         /// <summary>A clickable element. A disabled one keeps its tooltip, so it can say why.</summary>
+        /// <summary>The roster trim on a portrait: a coloured gem at its shoulder. Nothing for a hero in class colours.</summary>
+        public static VisualElement Trimmed(VisualElement medallion, int colour)
+        {
+            if (colour == 0) return medallion;
+            var gem = Layer("trim-gem");
+            gem.style.backgroundColor = (Color)Aetherfall.View.Coords.Hex(colour);
+            medallion.Add(gem);
+            return medallion;
+        }
+
         public static VisualElement Press(VisualElement e, Action action, bool disabled = false)
         {
             e.AddToClassList("press");

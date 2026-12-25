@@ -29,12 +29,12 @@ namespace Aetherfall.EditorTools
             ti.mipmapEnabled = true;
             ti.streamingMipmaps = true;
             ti.anisoLevel = 4;
-            ti.maxTextureSize = 2048;
+            ti.maxTextureSize = assetPath.Contains("/Heroes/") ? 4096 : 2048;     // one atlas holds a whole wardrobe
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             ti.wrapMode = assetPath.Contains("/SharedMaterials/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
 
             // thin cut-outs (webs, leaves, lashes) keep their coverage in the small mips instead of dissolving
-            var cutout = suffix == "Albedo" && ArtCatalog.Load().assets.TryGetValue(name.Substring(0, cut), out var a) && a.textures != null && a.textures.alphaClip;
+            var cutout = suffix == "Albedo" && (assetPath.Contains("/Heroes/") || ArtCatalog.Load().assets.TryGetValue(name.Substring(0, cut), out var a) && a.textures != null && a.textures.alphaClip);
             ti.mipMapsPreserveCoverage = cutout;
             ti.alphaTestReferenceValue = 0.5f;
         }
@@ -46,6 +46,7 @@ namespace Aetherfall.EditorTools
             mi.globalScale = 1;
             mi.useFileScale = true;
             mi.importBlendShapes = false;
+            mi.isReadable = assetPath.Contains("/Heroes/");      // the assembler merges their meshes at run time
             mi.importCameras = false;
             mi.importLights = false;
             mi.importVisibility = false;

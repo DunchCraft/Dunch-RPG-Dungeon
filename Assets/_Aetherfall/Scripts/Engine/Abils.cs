@@ -11,7 +11,7 @@ namespace Aetherfall.Engine
         public const int FireballDice = 5;
 
         /// <summary>weapon abilities that an Extra Attack strike can pay for</summary>
-        private static readonly string[] WeaponAbilities = { "maneuver_trip", "maneuver_push", "ruthless_gouge" };
+        private static readonly string[] WeaponAbilities = { "maneuver_trip", "maneuver_push", "ruthless_gouge", "feinting_strike" };
 
         /// <summary>spellcasting: Cleric WIS, Wizard INT, monsters their best mental score</summary>
         public static int CastMod(Entity e)
@@ -27,6 +27,11 @@ namespace Aetherfall.Engine
 
         public static int Range(Entity e, string id)
         {
+            if (id == "feinting_strike" && e != null)
+            {
+                var w = Combat.WeaponOf(e);
+                return Combat.IsRanged(w) ? (int)Math.Floor(w.range.Value) : (int)Math.Ceiling(w.reach ?? 1);
+            }
             bool extended = (TalentRules.Has(e, "rog_am_1") && (id == "caltrops" || id == "smoke_bomb_rogue")) || (TalentRules.Has(e, "wiz_am_3") && id == "misty_step");
             return AbilityDefs.Get(id).range + (extended ? 2 : 0);
         }
@@ -69,20 +74,33 @@ namespace Aetherfall.Engine
                 if (def.bonus && (r?.bonus ?? 0) < 1) return "no bonus action left";
             }
             if (def.id == "action_surge" && s.mode != "tactical") return "only during your combat turn";
+            if ((def.id == "maneuver_trip" || def.id == "maneuver_push" || def.id == "ruthless_gouge") && Combat.IsRanged(Combat.WeaponOf(e)))
+                return "requires a melee weapon";
             if (def.pools != null)
                 foreach (var kv in def.pools)
-                    if ((e.classKit.pools.Get(kv.Key)?.cur ?? 0) < kv.Value) return $"not enough {kv.Key.Replace("_", " ").Replace("slots 1", "1st-level slots")}";
-            if (def.id == "arcane_recovery")
-            {
-                bool spent = false;
-                for (int lvl = 1; lvl <= 3; lvl++)
-                {
-                    var p = e.classKit.pools.Get("slots_" + Str.Num(lvl));
-                    if ((p?.cur ?? 0) < (p?.max ?? 0)) spent = true;
-                }
-                if (!spent) return "no spent slot to recover";
-            }
+                    if ((e.classKit.pools.Get(kv.Key)?.cur ?? 0) < kv.Value) return $"not enough {kv.Key.Replace("_", " ")}";
+            if (s.mode == "tactical" && CooldownLeft(e, def.id) > 0) return $"{def.name} is cooling down ({Str.Num(CooldownLeft(e, def.id))}T)";
+            if (def.id == "arcane_recovery" && (e.classKit.cooldowns?.Count ?? 0) == 0) return "nothing is cooling down";
             return null;
+        }
+
+        /// <summary>How long this creature waits after using an ability, its talents counted.</summary>
+        public static int CooldownFor(Entity e, string id)
+        {
+            int turns = AbilityDefs.Get(id)?.cooldown ?? 0;
+            if (turns > 0 && TalentRules.Has(e, "ftr_ay_3") && (id == "maneuver_trip" || id == "maneuver_push" || id == "riposte" || id == "intercept")) turns--;
+            if (turns > 0 && TalentRules.Has(e, "clr_ay_3") && (id == "cd_radiance" || id == "cd_rebuke")) turns--;
+            return turns;
+        }
+
+        public static int CooldownLeft(Entity e, string id) => e?.classKit?.cooldowns?.Get(id) ?? 0;
+
+        /// <summary>Only a fight counts turns, so call this after the effect: what starts a fight cools, what was cast while exploring does not.</summary>
+        public static void StartCooldown(Sim sim, string id, string ability)
+        {
+            if (sim.s.mode != "tactical") return;
+            int turns = CooldownFor(sim.s.E(id), ability);
+            if (turns > 0) sim.Emit(new Ev.CooldownSet { entity = id, ability = ability, turns = turns });
         }
 
         private static void Pay(Sim sim, string id, AbilityDef def)
@@ -93,7 +111,7 @@ namespace Aetherfall.Engine
                 if (def.bonus) sim.Emit(new Ev.ResourceSpent { entity = id, kind = "bonus", amount = 1 });
             }
             PayPools(sim, id, def);
-            if (def.slotted) Combat.WardRecharge(sim, id);
+            if (def.leveled && sim.s.mode == "tactical") Combat.WardRecharge(sim, id);
         }
 
         private static void PayPools(Sim sim, string id, AbilityDef def)
@@ -116,9 +134,37 @@ namespace Aetherfall.Engine
             int grace = TalentRules.Has(e, "clr_em_1") ? 2 : 0;
             var why = Blocked(s, id, def);
             if (why != null) { Reject(why); return; }
+            int k = Cantrip(e);
+            Weapon SpellWeapon(string label, int sides, int count, string type, int range)
+            {
+                var caster = s.entities[id];
+                bool boosted = (abilityId == "guiding_bolt" && TalentRules.Has(caster, "clr_am_1"))
+                               || ((abilityId == "fire_bolt" || abilityId == "ray_of_frost" || abilityId == "shocking_grasp") && TalentRules.Has(caster, "wiz_em_1"));
+                var w = new Weapon { label = label, bonus = SpellAttackBonus(caster), damage = new Dice(count, sides, boosted ? 2 : 0), type = type };
+                if (range > 1) { w.range = range; w.longRange = range; }
+                else w.reach = 1;
+                return w;
+            }
             var t = target != null ? s.E(target) : null;
+            List<string> multiPicks = null;
             // ---- targeting ----
-            if (def.target == "enemy" || def.target == "multi_enemy" || (def.target == "enemy_or_tile" && target != null))
+            if (def.target == "multi_enemy")
+            {
+                multiPicks = targets != null && targets.Count > 0 ? new List<string>(targets) : target != null ? new List<string> { target } : new List<string>();
+                if (multiPicks.Count == 0) { Reject("pick a target"); return; }
+                foreach (var tid in multiPicks)
+                {
+                    var mt = tid != null ? s.E(tid) : null;
+                    if (mt == null || mt.dead || Conditions.Has(mt, "shade")) { Reject("pick a target"); return; }
+                    if (!Combat.IsProp(mt) && mt.faction == e.faction) { Reject("that is an ally"); return; }
+                    if (Combat.IsProp(mt) && mt.hp == null && !mt.tags.Contains("breakable") && !mt.tags.Contains("flammable")) { Reject($"{mt.name} can't be damaged"); return; }
+                    int md = Combat.DistTo(e, mt);
+                    if (md > def.range) { Reject($"out of range ({Str.Num(md)} > {Str.Num(def.range)} tiles)"); return; }
+                    if (def.range > 1 && !Entities.Footprint(mt).Exists(p => Los.HasLineOfSight(s, e.pos, p))) { Reject("no line of sight"); return; }
+                }
+                t = s.E(multiPicks[0]);
+            }
+            else if (def.target == "enemy" || (def.target == "enemy_or_tile" && target != null))
             {
                 if (t == null || t.dead || Conditions.Has(t, "shade")) { Reject("pick a target"); return; }
                 if (!Combat.IsProp(t) && t.faction == e.faction) { Reject("that is an ally"); return; }
@@ -126,6 +172,21 @@ namespace Aetherfall.Engine
                 if (d > def.range) { Reject($"out of range ({Str.Num(d)} > {Str.Num(def.range)} tiles)"); return; }
                 if (def.range > 1 && !Entities.Footprint(t).Exists(p => Los.HasLineOfSight(s, e.pos, p))) { Reject("no line of sight"); return; }
                 if (def.range <= 1 && !Combat.InReach(s, e, t)) { Reject("a wall is in the way"); return; } // checked before anything is paid
+                if (abilityId == "maneuver_trip" || abilityId == "maneuver_push" || abilityId == "ruthless_gouge" || abilityId == "feinting_strike" || abilityId == "pinning_arrow" || abilityId == "sweeping_club")
+                {
+                    var pa = Combat.PreviewAttack(s, id, target);
+                    if (!pa.ok) { Reject(pa.reason); return; }
+                }
+                else if (abilityId == "guiding_bolt" || abilityId == "fire_bolt" || abilityId == "ray_of_frost" || abilityId == "shocking_grasp" || abilityId == "cinder_bolt")
+                {
+                    var sw = abilityId == "guiding_bolt" ? SpellWeapon("Guiding Bolt", 6, 4, "radiant", 10)
+                        : abilityId == "shocking_grasp" ? SpellWeapon("Shocking Grasp", 8, k, "lightning", 1)
+                        : abilityId == "cinder_bolt" ? SpellWeapon("Cinder Bolt", 6, 2, "fire", def.range)
+                        : SpellWeapon(abilityId == "ray_of_frost" ? "Ray of Frost" : "Fire Bolt", abilityId == "ray_of_frost" ? 8 : 10, k, abilityId == "ray_of_frost" ? "cold" : "fire", def.range);
+                    var pa = Combat.PreviewAttack(s, id, target, sw);
+                    if (!pa.ok) { Reject(pa.reason); return; }
+                }
+                else if (Combat.IsProp(t)) { Reject("pick a creature"); return; }
             }
             if (def.target == "ally")
             {
@@ -150,12 +211,13 @@ namespace Aetherfall.Engine
                 {
                     var lvl = Lighting.Map(s).At(at.CellX, at.CellY);
                     bool smoky = s.clouds.Get(Str.Key(at)) != 0;
-                    if (lvl == "bright" && !smoky) { Reject("Shadowstep needs dim light, darkness or smoke at the destination"); return; }
+                    bool thicket = Awareness.Context(s).Foliage(at);
+                    if (lvl == "bright" && !smoky && !thicket) { Reject("Shadowstep needs dim light, darkness, smoke or thicket cover at the destination"); return; }
                 }
             }
             // ---- pay, announce, resolve ----
-            if (abilityId.StartsWith("cunning_", StringComparison.Ordinal)) sim.Emit(new Ev.AbilityUsed { entity = id, ability = abilityId }); // BasicAction pays the bonus action
-            else if (def.target == "enemy" && !def.spell && (abilityId == "maneuver_trip" || abilityId == "maneuver_push" || abilityId == "ruthless_gouge" || abilityId == "pinning_arrow"))
+            if (abilityId.StartsWith("cunning_", StringComparison.Ordinal) || abilityId == "nimble_escape") sim.Emit(new Ev.AbilityUsed { entity = id, ability = abilityId }); // BasicAction pays the bonus action
+            else if (def.target == "enemy" && !def.spell && (abilityId == "maneuver_trip" || abilityId == "maneuver_push" || abilityId == "ruthless_gouge" || abilityId == "feinting_strike" || abilityId == "pinning_arrow" || abilityId == "sweeping_club"))
             {
                 // weapon-attack abilities: the attack pays the action itself
                 PayPools(sim, id, def);
@@ -169,19 +231,8 @@ namespace Aetherfall.Engine
             bool hostileAct = (Array.IndexOf(Aimed, def.target) >= 0 && abilityId != "shadowstep" && abilityId != "misty_step" && abilityId != "spiritual_weapon")
                               || abilityId == "cd_rebuke" || abilityId == "spirit_guardians";
             // Counterspell (Wizard L5): a foe who sees the casting may cancel it; the caster's costs are already spent
-            if (def.spell && Counterspell(sim, id, abilityId)) { Combat.CheckCombatOver(sim); return; }
-            Weapon SpellWeapon(string label, int sides, int count, string type, int range)
-            {
-                var caster = s.entities[id];
-                bool boosted = (abilityId == "guiding_bolt" && TalentRules.Has(caster, "clr_am_1"))
-                               || ((abilityId == "fire_bolt" || abilityId == "ray_of_frost" || abilityId == "shocking_grasp") && TalentRules.Has(caster, "wiz_em_1"));
-                var w = new Weapon { label = label, bonus = SpellAttackBonus(caster), damage = new Dice(count, sides, boosted ? 2 : 0), type = type };
-                if (range > 1) { w.range = range; w.longRange = range; }
-                else w.reach = 1;
-                return w;
-            }
+            if (def.spell && Counterspell(sim, id, abilityId)) { StartCooldown(sim, id, abilityId); Combat.CheckCombatOver(sim); return; }
             bool Living(string x) => x != null && s.E(x) != null && !s.entities[x].dead;
-            int k = Cantrip(e);
             switch (abilityId)
             {
                 case "maneuver_trip":
@@ -192,7 +243,7 @@ namespace Aetherfall.Engine
                     {
                         bonusDice = new Dice(1, 8), extraDice = TalentRules.Has(e, "ftr_am_2") ? new Dice(1, 4) : null,
                         label = trip ? "Precision Trip" : "Driving Push",
-                        ruleTag = trip ? "Precision Trip: weapon attack + 1d8 (maneuver die); hit = STR save or prone" : "Driving Push: weapon attack + 1d8 (maneuver die); hit = shove up to 2 tiles",
+                        ruleTag = trip ? "Precision Trip: weapon attack + 1d8; hit = STR save or prone" : "Driving Push: weapon attack + 1d8; hit = shove up to 2 tiles",
                     });
                     if (r.hit && TalentRules.Has(e, "ftr_am_3") && s.entities[target].faction == "hostile" && !s.entities[target].dead) Conditions.Add(sim, target, "guiding_light", 2, id);
                     if (r.hit && !s.entities[target].dead)
@@ -211,6 +262,9 @@ namespace Aetherfall.Engine
                     foreach (var c in new[] { "bleeding", "burning", "poisoned" }) Conditions.Remove(sim, id, c);
                     break;
                 }
+                case "feinting_strike":
+                    Combat.WeaponAttack(sim, id, target, new AttackOpts { adv = "Feinting Strike", label = "Feinting Strike", ruleTag = "Feinting Strike: weapon attack made with advantage" });
+                    break;
                 case "ruthless_gouge":
                 {
                     var r = Combat.WeaponAttack(sim, id, target, new AttackOpts { forceSneak = true, label = "Ruthless Gouge", ruleTag = "Ruthless Gouge: always counts for Sneak Attack; the wound bleeds" });
@@ -223,12 +277,14 @@ namespace Aetherfall.Engine
                     Turns.BasicAction(sim, id, "hide", true);
                     if (TalentRules.Has(e, "rog_ay_2") && !sim.events.Exists(ev => ev is Ev.Rejected)) Temp(id, 4);
                     break;
-                case "smoke_bomb_rogue": Surfaces.ApplyElement(sim, AbilityDefs.AreaTiles(def, at), "smoke", new ElementOpts { source = id, turns = 2 }); break;
+                case "smoke_bomb_rogue":
+                    Surfaces.ApplyElement(sim, AbilityDefs.AreaTiles(def, at).FindAll(p => Grid.InBounds(s.grid, p.x, p.y) && Grid.CellAt(s.grid, p) != CellKind.Void && Los.CanReach(s, at, p)), "smoke", new ElementOpts { source = id, turns = 2 });
+                    break;
                 case "caltrops":
                 {
                     var changes = new List<SurfaceChange>();
                     foreach (var p in AbilityDefs.AreaTiles(def, at))
-                        if (Grid.InBounds(s.grid, p.x, p.y) && Grid.CellAt(s.grid, p) != CellKind.Void && s.surfaces.Get(Str.Key(p)) == null)
+                        if (Grid.InBounds(s.grid, p.x, p.y) && Grid.CellAt(s.grid, p) != CellKind.Void && Los.CanReach(s, at, p) && s.surfaces.Get(Str.Key(p)) == null)
                             changes.Add(new SurfaceChange { key = Str.Key(p), surface = new Surface("caltrops", 3, id) });
                     if (changes.Count > 0) sim.Emit(new Ev.SurfaceChanged { changes = changes, cause = $"caltrops ({id})" });
                     break;
@@ -308,12 +364,21 @@ namespace Aetherfall.Engine
                 }
                 case "magic_missile":
                 {
-                    var list = targets != null && targets.Count > 0 ? new List<string>(targets) : new List<string> { target, target, target };
+                    var list = multiPicks != null && multiPicks.Count > 0 ? new List<string>(multiPicks) : new List<string> { target, target, target };
                     if (list.Count > 3) list.RemoveRange(3, list.Count - 3);
                     while (list.Count < 3) list.Add(list[list.Count - 1]);
                     foreach (var tid in list)
                     {
                         if (!Living(tid)) continue;
+                        var mt = s.entities[tid];
+                        if (!Combat.IsProp(mt) && !Conditions.Has(mt, "shielded") && Combat.ReactionReady(s, mt, "shield_spell"))
+                        {
+                            sim.Emit(new Ev.ReactionUsed { entity = tid, reaction = "shield_spell", trigger = id });
+                            sim.Emit(new Ev.ResourceSpent { entity = tid, kind = "reaction", amount = 1 });
+                            StartCooldown(sim, tid, "shield_spell");
+                            Combat.WardRecharge(sim, tid, true);
+                            Conditions.Add(sim, tid, "shielded", null, tid);
+                        }
                         if (Conditions.Has(s.entities[tid], "shielded")) { sim.Emit(new Ev.Damaged { entity = tid, amount = 0, temp = 0, source = id, damageType = "force", note = "Shield blocks the dart" }); continue; }
                         Combat.DealDamage(sim, tid, 0, "force", id, new DamageOpts { dice = new Dice(1, 4, TalentRules.Has(e, "wiz_am_2") ? 2 : 1), note = "Magic Missile dart" });
                     }
@@ -321,24 +386,16 @@ namespace Aetherfall.Engine
                 }
                 case "grease":
                 {
-                    var tiles = AbilityDefs.AreaTiles(def, at);
+                    var tiles = AbilityDefs.AreaTiles(def, at).FindAll(p => Grid.InBounds(s.grid, p.x, p.y) && Grid.CellAt(s.grid, p) != CellKind.Void && Los.CanReach(s, at, p));
                     Surfaces.ApplyElement(sim, tiles, "oil", new ElementOpts { source = id });
                     bool slick = TalentRules.Has(e, "wiz_am_1");
                     Combat.ResolveAreaSaveEffect(sim, new AreaSaveEffect { tiles = tiles, origin = at, saveStat = "DEX", dc = SpellDC(e) + (slick ? 2 : 0), slowOnFail = slick, halfOnSave = false, onFailCondition = "prone", sourceId = id, label = "Grease" });
                     break;
                 }
-                case "arcane_recovery": // recover spent slots worth up to ceil(level / 2) slot levels, biggest first
+                case "arcane_recovery":
                 {
-                    int budget = (e.classKit.level + 1) / 2;
-                    for (int lvl = 3; lvl >= 1; lvl--)
-                    {
-                        var key = "slots_" + Str.Num(lvl);
-                        var p = s.entities[id].classKit.pools.Get(key);
-                        if (p == null) continue;
-                        int before = p.cur, cur = p.cur;
-                        while (lvl <= budget && cur < p.max) { cur++; budget -= lvl; }
-                        if (cur != before) Combat.PoolAdd(sim, id, key, cur - before);
-                    }
+                    var cooling = s.entities[id].classKit.cooldowns;
+                    foreach (var key in cooling.KeyList()) sim.Emit(new Ev.CooldownSet { entity = id, ability = key, turns = Math.Max(0, cooling[key] - 1) });
                     break;
                 }
                 case "action_surge":
@@ -404,8 +461,11 @@ namespace Aetherfall.Engine
                     {
                         if (s.grid.edges.Get(ek)?.breakable == null) continue;
                         var parts = ek.Split(',');
-                        if (!keys.Contains(parts[0] + "," + parts[1])) continue;
-                        sim.Emit(new Ev.EdgeBroken { x = int.Parse(parts[0]), y = int.Parse(parts[1]), dir = parts[2] });
+                        int ex = int.Parse(parts[0]), ey = int.Parse(parts[1]);
+                        string sideA = parts[0] + "," + parts[1];
+                        string sideB = Str.Key(ex + (parts[2] == "E" ? 1 : 0), ey + (parts[2] == "S" ? 1 : 0));
+                        if (!keys.Contains(sideA) && !keys.Contains(sideB)) continue;
+                        sim.Emit(new Ev.EdgeBroken { x = ex, y = ey, dir = parts[2] });
                     }
                     Awareness.ProcessNoise(sim, at, 10, "a thunderous Shatter", false, e.faction);
                     break;
@@ -418,7 +478,7 @@ namespace Aetherfall.Engine
                     string zero = null;
                     int best = int.MaxValue;
                     foreach (var a in s.entities.Values)
-                        if (a.faction == e.faction && Entities.IsCreature(a) && !a.dead && Entities.Footprint(a).Exists(f => keys.Contains(Str.Key(f))) && Grid.Span(a.pos, at) < best)
+                        if (a.faction == e.faction && Entities.IsCreature(a) && !a.dead && Entities.Footprint(a).Exists(f => keys.Contains(Str.Key(f)) && Los.CanReach(s, at, f)) && Grid.Span(a.pos, at) < best)
                         {
                             best = Grid.Span(a.pos, at);
                             zero = a.id;
@@ -484,8 +544,38 @@ namespace Aetherfall.Engine
                     Combat.ResolveAreaSaveEffect(sim, new AreaSaveEffect { tiles = AbilityDefs.AreaTiles(def, at), origin = at, saveStat = "DEX", dc = 12, damage = new Dice(1, 6), damageType = "fire", halfOnSave = true, element = "fire", ignite = false, sourceId = id, label = "Fire Flask", noise = 4 });
                     Surfaces.ApplyElement(sim, new List<Tile> { at }, "fire", new ElementOpts { source = id, ignitePlain = true, turns = 2 });
                     break;
+                case "nimble_escape":
+                    Turns.BasicAction(sim, id, "disengage", true);
+                    break;
+                case "pocket_grit":
+                {
+                    var tt = s.entities[target];
+                    var adv = Conditions.SelfAdv(tt, "save", "CON");
+                    var mods = Stats.SaveMods(tt, "CON", s, true);
+                    mods.AddRange(adv.Lines());
+                    var c = Stats.D20Check(sim.rng, new CheckSpec { actor = target, kind = "save", what = "CON save", mods = mods, dc = 11, adv = adv.Resolve(), targetId = id, ruleTag = "Pocket Grit: CON save DC 11 or blinded for 1 turn" });
+                    sim.Emit(new Ev.CheckRolled { check = c });
+                    if (!c.Passed && !s.entities[target].dead && !Conditions.IsOut(s.entities[target]))
+                        Conditions.Add(sim, target, "blinded", 1, id);
+                    break;
+                }
+                case "blood_rush":
+                    sim.Emit(new Ev.ResourceSpent { entity = id, kind = "move", amount = -3 });
+                    break;
+                case "sweeping_club":
+                {
+                    var r = Combat.WeaponAttack(sim, id, target, new AttackOpts { label = "Sweeping Club", ruleTag = "Sweeping Club: heavy club blow + 2-tile knockback and STR save DC 14 or prone" });
+                    if (r.hit && !s.entities[target].dead && !Conditions.IsOut(s.entities[target]))
+                    {
+                        DrivingPush(sim, id, target);
+                        if (!s.entities[target].dead && !Conditions.IsOut(s.entities[target]) && !Conditions.Has(s.entities[target], "prone") && !StrSave(sim, id, target, "Sweeping Club (DC 14)", 14))
+                            Conditions.Add(sim, target, "prone", null, id);
+                    }
+                    break;
+                }
             }
             if (hostileAct && s.mode == "free_roam" && s.entities[id].faction == "party" && AnyRoused(s)) Turns.StartCombat(sim, $"{s.entities[id].name}: {def.name}", true);
+            StartCooldown(sim, id, abilityId);
             Combat.CheckCombatOver(sim);
         }
 
@@ -505,10 +595,10 @@ namespace Aetherfall.Engine
             {
                 var w = s.entities[id];
                 if (w.faction == c.faction || w.faction == "neutral" || !Entities.IsCreature(w)) continue;
-                if (!Combat.ReactionReady(s, w, "counterspell", "slots_3") || Grid.Span(w.pos, c.pos) > 10 || !Los.HasLineOfSight(s, w.pos, c.pos)) continue;
+                if (!Combat.ReactionReady(s, w, "counterspell") || Grid.Span(w.pos, c.pos) > 10 || !Los.HasLineOfSight(s, w.pos, c.pos)) continue;
                 sim.Emit(new Ev.ReactionUsed { entity = id, reaction = "counterspell", trigger = casterId, target = casterId });
                 sim.Emit(new Ev.ResourceSpent { entity = id, kind = "reaction", amount = 1 });
-                Combat.PoolAdd(sim, id, "slots_3", -1);
+                StartCooldown(sim, id, "counterspell");
                 Combat.WardRecharge(sim, id, true);
                 sim.Emit(new Ev.SpellCountered { caster = casterId, by = id, ability = abilityId });
                 return true;
@@ -548,10 +638,16 @@ namespace Aetherfall.Engine
                     if (!cur.flying) Props.ChasmFallPush(sim, by, id, to); // fliers just hover at the edge
                     return;
                 }
-                bool blocked = cell == CellKind.Void || !Grid.CanStep(s.grid, cur.pos, to);
-                if (!blocked)
+                bool propBlocked = cell == CellKind.Void;
+                if (!propBlocked)
                     foreach (var o in s.entities.Values)
-                        if (o.id != id && o.blocks && !o.dead && Entities.Footprint(o).Exists(f => f == to)) { blocked = true; break; }
+                        if (o.id != id && o.blocks && !o.dead && Entities.Footprint(o).Exists(f => f == to)) { propBlocked = true; break; }
+                if (!propBlocked && !Props.CreatureAtCell(s, to, id) && Grid.IsLedgeDrop(s.grid, cur.pos, to, out int dropCm))
+                {
+                    Props.LedgeFallPush(sim, by, id, to, dropCm);
+                    return;
+                }
+                bool blocked = propBlocked || !Grid.CanStep(s.grid, cur.pos, to);
                 if (blocked) { Combat.DealDamage(sim, id, 0, "bludgeoning", by, new DamageOpts { dice = new Dice(1, 4), note = "slammed into an obstacle" }); return; }
                 sim.Emit(new Ev.Shoved { entity = by, target = id, to = to });
                 if (Surfaces.EnterTile(sim, id, to) != null) return;
@@ -565,24 +661,43 @@ namespace Aetherfall.Engine
             sim.Emit(new Ev.ReactionArmed { entity = id, reaction = reaction, armed = armed });
         }
 
-        /// <summary>Exploration only, nobody hunting you: short-rest pools refill and each hero spends one hit die.</summary>
+        public const int MaxShortRests = 2;
+
+        public static int ShortRestsLeft(EngineState s) => Math.Max(0, MaxShortRests - (s?.shortRestsUsed ?? 0));
+
+        public static string ShortRestBlocked(EngineState s)
+        {
+            if (s == null) return "unavailable";
+            if (s.mode != "free_roam") return "not during combat";
+            foreach (var x in s.entities.Values)
+                if (x.faction == "hostile" && !x.dead && x.awareness == "ALERT") return "enemies are still hunting you";
+            if (s.shortRestsUsed >= MaxShortRests) return "no short rests left — leave to take a long rest";
+            foreach (var e in s.entities.Values)
+                if (e.classKit != null && e.faction == "party" && !e.dead && !Conditions.Has(e, "shade") && !e.classKit.hdSpent)
+                    return null;
+            return "no short rests left until a long rest";
+        }
+
+        /// <summary>Exploration only, nobody hunting you, at most twice between long rests: Trauma clears and each hero heals a hit die.</summary>
         public static void ShortRest(Sim sim)
         {
             var s = sim.s;
-            if (s.mode != "free_roam") { sim.Reject("SHORT_REST", "not during combat"); return; }
-            foreach (var x in s.entities.Values)
-                if (x.faction == "hostile" && !x.dead && x.awareness == "ALERT") { sim.Reject("SHORT_REST", "enemies are still hunting you"); return; }
+            var why = ShortRestBlocked(s);
+            if (why != null) { sim.Reject("SHORT_REST", why); return; }
             var spent = new List<string>();
+            var heals = new List<(string id, int amount)>();
             foreach (var id in s.entities.KeyList())
             {
                 var e = s.entities[id];
                 var k = e.classKit;
                 if (k == null || e.faction != "party" || e.dead || Conditions.Has(e, "shade") || k.hdSpent) continue;
                 int amt = Math.Max(1, Stats.RollDice(sim.rng, new Dice(1, k.hitDie)) + Stats.Mod(e, "CON"));
-                if ((e.hp ?? 0) < (e.maxHp ?? 0)) Combat.Heal(sim, id, amt, "short rest (hit die)");
+                if ((e.hp ?? 0) < (e.maxHp ?? 0)) heals.Add((id, amt));
                 spent.Add(id);
             }
-            sim.Emit(new Ev.Rested { kind = "short_rest", hdSpent = spent });
+            if (spent.Count == 0) { sim.Reject("SHORT_REST", "no short rests left until a long rest"); return; }
+            sim.Emit(new Ev.Rested { kind = "short_rest", hdSpent = spent }); // first: it clears the Trauma that would cap the healing
+            foreach (var (id, amount) in heals) Combat.Heal(sim, id, amount, "short rest (hit die)");
         }
 
         public static void Face(Sim sim, string id, int facing)

@@ -1,13 +1,21 @@
 // Plays the board's sounds and keeps one ambience bed going, crossfading when the scene changes. A recording listed in the
 // AudioOverrideCatalog wins over the synthesized recipe.
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Aetherfall.View
 {
+    [NoAutoStaticsCleanup]     // read-only synthesized ambience sample cache
     public sealed class SoundscapeController : MonoBehaviour
     {
         public const float Master = 0.75f, BedLevel = 0.07f, Crossfade = 0.8f, StepGap = 1f / 7;
+        static readonly ConcurrentDictionary<AmbienceZone, float[]> BedSamplesCache = new ConcurrentDictionary<AmbienceZone, float[]>();
+        static bool prewarmStarted;
 
         readonly Dictionary<SoundId, AudioClip> clips = new Dictionary<SoundId, AudioClip>();
         readonly Dictionary<AmbienceZone, AudioClip> beds = new Dictionary<AmbienceZone, AudioClip>();
@@ -29,6 +37,15 @@ namespace Aetherfall.View
             if (effects != null) return;
             effects = Source(); steps = Source();
             for (var i = 0; i < 2; i++) { ambience[i] = Source(); ambience[i].loop = true; ambience[i].volume = 0; }
+            if (!prewarmStarted)
+            {
+                prewarmStarted = true;
+                Task.Run(() =>
+                {
+                    foreach (AmbienceZone z in Enum.GetValues(typeof(AmbienceZone)))
+                        if (z != AmbienceZone.None) BedSamplesCache.GetOrAdd(z, SoundSynth.Bed);
+                });
+            }
         }
 
         AudioSource Source()
@@ -77,7 +94,8 @@ namespace Aetherfall.View
             if (zone == AmbienceZone.None) return;
             var key = "amb_" + zone.ToString().ToLowerInvariant();
             var clip = overrides != null ? overrides.Find(key) : null;
-            if (clip == null && !beds.TryGetValue(zone, out clip)) beds[zone] = clip = Make(key, SoundSynth.Bed(zone), SoundSynth.BedRate);
+            if (clip == null && !beds.TryGetValue(zone, out clip))
+                beds[zone] = clip = Make(key, BedSamplesCache.GetOrAdd(zone, SoundSynth.Bed), SoundSynth.BedRate);
             ambience[front].clip = clip;
             ambience[front].volume = 0;
             ambience[front].Play();

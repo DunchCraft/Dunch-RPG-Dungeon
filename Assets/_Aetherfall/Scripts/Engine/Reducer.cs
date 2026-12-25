@@ -43,9 +43,10 @@ namespace Aetherfall.Engine
                     s.stash = x.stash.Copy();
                     if (x.maxHpDelta != 0 && e.maxHp != null)
                     {
-                        bool full = e.hp == e.maxHp;
+                        bool full = e.hp >= Trauma.Ceiling(e);
                         e.maxHp += x.maxHpDelta;
-                        e.hp = full ? e.maxHp : Math.Min(e.maxHp.Value, e.hp ?? 0);
+                        Trauma.Set(e, Trauma.Of(e));
+                        e.hp = full ? Trauma.Ceiling(e) : Math.Min(Trauma.Ceiling(e), e.hp ?? 0);
                     }
                     break;
                 }
@@ -92,7 +93,7 @@ namespace Aetherfall.Engine
                     break;
                 }
                 case Ev.Door x: s.grid.edges[Str.EdgeKey(x.x, x.y, x.dir)].door.state = x.state; break;
-                case Ev.EdgeBroken x: s.grid.edges[Str.EdgeKey(x.x, x.y, x.dir)] = new Edge { kind = "pillar_gap" }; break;
+                case Ev.EdgeBroken x: s.grid.edges[Str.EdgeKey(x.x, x.y, x.dir)] = new Edge { kind = "pillar_gap" }; s.grid.InvalidateEdges(); break;
                 case Ev.EdgeRevealed x: s.grid.edges[Str.EdgeKey(x.x, x.y, x.dir)].secret.found = true; break;
                 case Ev.Spawned x: s.entities[x.entity.id] = x.entity.Copy(); break;
                 case Ev.Despawned x:
@@ -137,7 +138,12 @@ namespace Aetherfall.Engine
                         s.initiative = new List<InitEntry>();
                         s.round = 0;
                         s.turn = new TurnState();
-                        foreach (var e in s.entities.Values) e.surprised = false;
+                        foreach (var e in s.entities.Values)
+                        {
+                            e.surprised = false;
+                            e.classKit?.cooldowns?.Clear();
+                            if (e.classKit != null) e.classKit.tickedRound = null;
+                        }
                     }
                     break;
                 case Ev.InitiativeRolled x:
@@ -228,7 +234,12 @@ namespace Aetherfall.Engine
                     if (e == null) break;
                     if (x.temp != 0) e.tempHp = Math.Max(0, (e.tempHp ?? 0) - x.temp);
                     if (e.kind == "prop") { e.hp = Math.Max(0, (e.hp ?? 0) - x.amount); break; }
-                    if (e.hp != null) e.hp = Math.Max(0, e.hp.Value - x.amount);
+                    if (e.hp != null)
+                    {
+                        int lost = Math.Min(e.hp.Value, x.amount);
+                        e.hp = Math.Max(0, e.hp.Value - x.amount);
+                        if (lost > 0 && Trauma.Applies(e)) Trauma.Set(e, Trauma.Of(e) + Trauma.From(lost));
+                    }
                     break;
                 }
                 case Ev.ConditionAdded x:
@@ -262,7 +273,7 @@ namespace Aetherfall.Engine
                     {
                         var n = c.Copy();
                         if (n.turnsLeft != null) n.turnsLeft--;
-                        if ((n.turnsLeft == null || n.turnsLeft > 0) && n.id != "stunned") kept.Add(n);
+                        if (n.turnsLeft != null ? n.turnsLeft > 0 : n.id != "stunned") kept.Add(n);
                     }
                     e.conditions = kept;
                     // concentration spells tracked as a timed condition on the caster run their course here
@@ -289,7 +300,7 @@ namespace Aetherfall.Engine
                 {
                     var e = s.E(x.entity);
                     if (e == null) break;
-                    e.hp = Math.Min(e.maxHp ?? int.MaxValue, (e.hp ?? 0) + x.amount);
+                    e.hp = Math.Max(e.hp ?? 0, Math.Min(Trauma.Ceiling(e), (e.hp ?? 0) + x.amount));
                     if (e.hp > 0 && e.conditions != null)
                     {
                         e.conditions.RemoveAll(c => c.id == "downed" || c.id == "stabilized");
@@ -392,6 +403,36 @@ namespace Aetherfall.Engine
                     break;
                 }
                 case Ev.Teleported x: s.entities[x.entity].pos = x.to; break;
+                case Ev.Jumped x:
+                {
+                    var e = s.entities[x.entity];
+                    if (x.to != e.pos) Entities.TurnTo(e, Entities.HeadingOf(x.to.x - e.pos.x, x.to.y - e.pos.y));
+                    e.pos = x.to;
+                    break;
+                }
+                case Ev.CooldownSet x:
+                {
+                    var k = s.E(x.entity)?.classKit;
+                    if (k == null) break;
+                    k.cooldowns = k.cooldowns ?? new SMap<int>();
+                    if (x.turns > 0) k.cooldowns[x.ability] = x.turns; else k.cooldowns.Remove(x.ability);
+                    break;
+                }
+                case Ev.CooldownsTicked x:
+                {
+                    var k = s.E(x.entity)?.classKit;
+                    if (k?.cooldowns == null) break;
+                    k.tickedRound = s.round;
+                    foreach (var key in k.cooldowns.KeyList())
+                        if (--k.cooldowns[key] <= 0) k.cooldowns.Remove(key);
+                    break;
+                }
+                case Ev.TraumaSet x:
+                {
+                    var e = s.E(x.entity);
+                    if (e != null) Trauma.Set(e, x.trauma);
+                    break;
+                }
                 case Ev.TempHp x:
                 {
                     var e = s.entities[x.entity];
@@ -418,14 +459,18 @@ namespace Aetherfall.Engine
                     break;
                 }
                 case Ev.Rested x:
+                    if (x.kind == "long_rest") s.shortRestsUsed = 0;
+                    else s.shortRestsUsed++;
                     foreach (var e in s.entities.Values)
                     {
                         var k = e.classKit;
                         if (k == null) continue;
+                        k.cooldowns?.Clear();
+                        if (Trauma.Applies(e)) e.trauma = null;
                         foreach (var p in k.pools.Values)
                             if (p.refresh == "short_rest" || (x.kind == "long_rest" && p.refresh == "long_rest")) p.cur = p.max;
                         if (x.kind == "long_rest") k.hdSpent = false;
-                        if (x.hdSpent != null && x.hdSpent.Contains(e.id)) k.hdSpent = true;
+                        else if (s.shortRestsUsed >= Abils.MaxShortRests && x.hdSpent != null && x.hdSpent.Contains(e.id)) k.hdSpent = true;
                     }
                     break;
                 case Ev.PatrolAdvanced x:

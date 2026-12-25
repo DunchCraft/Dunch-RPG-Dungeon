@@ -12,8 +12,51 @@ namespace Aetherfall.Engine
     {
         private readonly HashSet<string> tiles = new HashSet<string>(StringComparer.Ordinal);
         public readonly List<Tile> posts = new List<Tile>();
-        public void Add(string key) => tiles.Add(key);
+        private bool[] tileGrid;
+        private bool[] postGrid;
+        private int gridW, gridH;
+
+        public void InitPosts(int w, int h)
+        {
+            gridW = w; gridH = h;
+            int n = Math.Max(0, w * h);
+            tileGrid = new bool[n];
+            postGrid = new bool[n];
+            foreach (var k in tiles)
+            {
+                var t = Str.ParseKey(k);
+                int x = t.CellX, y = t.CellY;
+                if (x >= 0 && x < gridW && y >= 0 && y < gridH) tileGrid[y * gridW + x] = true;
+            }
+        }
+
+        public void AddCell(int x, int y)
+        {
+            if (tileGrid != null && x >= 0 && x < gridW && y >= 0 && y < gridH) tileGrid[y * gridW + x] = true;
+            tiles.Add(Str.Key(x, y));
+        }
+
+        public void Add(string key)
+        {
+            if (tiles.Add(key) && tileGrid != null)
+            {
+                var t = Str.ParseKey(key);
+                int x = t.CellX, y = t.CellY;
+                if (x >= 0 && x < gridW && y >= 0 && y < gridH) tileGrid[y * gridW + x] = true;
+            }
+        }
+
         public bool Has(string key) => tiles.Contains(key);
+        public bool HasCell(int x, int y) =>
+            tileGrid != null ? (x >= 0 && x < gridW && y >= 0 && y < gridH && tileGrid[y * gridW + x]) : tiles.Contains(Str.Key(x, y));
+        public bool HasFastPosts => postGrid != null;
+        public void AddPost(Tile p)
+        {
+            posts.Add(p);
+            int x = (int)p.x, y = (int)p.y;
+            if (postGrid != null && x >= 0 && x < gridW && y >= 0 && y < gridH) postGrid[y * gridW + x] = true;
+        }
+        public bool HasPost(int x, int y) => postGrid != null && x >= 0 && x < gridW && y >= 0 && y < gridH && postGrid[y * gridW + x];
         /// <summary>The blocked cells in ordinal order.</summary>
         public List<string> Sorted()
         {
@@ -31,27 +74,35 @@ namespace Aetherfall.Engine
 
         public const double PostRadius = 0.28;
         /// <summary>round posts block sight as a cylinder, not as a whole tile</summary>
-        public static bool IsPost(Entity e) => e.asset != null && (e.asset.StartsWith("int_column", StringComparison.Ordinal) || e.asset.StartsWith("dng_column", StringComparison.Ordinal));
+        public static bool IsPost(Entity e) => e.tags.Contains("post")
+            || e.asset != null && (e.asset.StartsWith("int_column", StringComparison.Ordinal) || e.asset.StartsWith("dng_column", StringComparison.Ordinal));
 
         public static Blockers OpaqueTiles(EngineState s)
         {
             var list = new Blockers();
+            list.InitPosts(s.grid.w, s.grid.h);
             foreach (var e in s.entities.Values)
             {
                 if (!e.opaque) continue;
-                if (IsPost(e)) list.posts.Add(e.pos.Cell);
+                if (IsPost(e)) list.AddPost(e.pos.Cell);
                 else
-                    foreach (var t in Entities.Footprint(e)) list.Add(Str.Key(t));
+                {
+                    int x0 = e.pos.CellX, y0 = e.pos.CellY, w = e.size?.w ?? 1, h = e.size?.h ?? 1;
+                    for (int dy = 0; dy < h; dy++)
+                        for (int dx = 0; dx < w; dx++)
+                            list.AddCell(x0 + dx, y0 + dy);
+                }
             }
-            foreach (var kv in s.clouds)
-                if (kv.Value > 0) list.Add(kv.Key); // smoke blocks sight through it
+            if (s.clouds.Count > 0)
+                foreach (var kv in s.clouds)
+                    if (kv.Value > 0) list.Add(kv.Key); // smoke blocks sight through it
             return list;
         }
 
         private static bool OrthoClear(EngineState s, Tile a, Tile b) => !Grid.EdgeOpaque(Grid.EdgeBetween(s.grid, a, b));
 
         private static bool BlockedCell(EngineState s, Tile target, Blockers opaque, double cx, double cy) =>
-            (cx != target.x || cy != target.y) && (Grid.CellAt(s.grid, cx, cy) == CellKind.Void || opaque.Has(Str.Key(cx, cy)));
+            (cx != target.x || cy != target.y) && (Grid.CellAt(s.grid, cx, cy) == CellKind.Void || opaque.HasCell((int)cx, (int)cy));
 
         /// <summary>
         /// One sight line (in tile units) from the centre of `from` to point (tx, ty). Grid traversal after Amanatides and
@@ -59,13 +110,18 @@ namespace Aetherfall.Engine
         /// </summary>
         private static bool TraceLine(EngineState s, Tile from, double ox, double oy, double tx, double ty, Tile target, Blockers opaque)
         {
-            if (opaque.posts.Count > 0)
+            Tile segA = new Tile(ox - 0.5, oy - 0.5), segB = new Tile(tx - 0.5, ty - 0.5);
+            int fx = (int)from.x, fy = (int)from.y, gx = (int)target.x, gy = (int)target.y;
+            double postR2 = PostRadius * PostRadius;
+            if (!opaque.HasFastPosts && opaque.posts.Count > 0)
             {
-                var a = new Tile(ox - 0.5, oy - 0.5);
-                var b = new Tile(tx - 0.5, ty - 0.5);
                 foreach (var p in opaque.posts)
-                    if (p != target && p != from && Navigation.SegPointDist2(p, a, b) < PostRadius * PostRadius) return false;
+                    if (p != target && p != from && Navigation.SegPointDist2(p, segA, segB) < postR2) return false;
             }
+            bool PostAt(int cx, int cy) =>
+                opaque.HasFastPosts && (cx != fx || cy != fy) && (cx != gx || cy != gy)
+                && opaque.HasPost(cx, cy) && Navigation.SegPointDist2(new Tile(cx, cy), segA, segB) < postR2;
+
             double dx = tx - ox, dy = ty - oy;
             double x = from.x, y = from.y;
             int stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0, stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
@@ -74,7 +130,8 @@ namespace Aetherfall.Engine
             double tMaxY = stepY != 0 ? ((stepY > 0 ? y + 1 : y) - oy) / dy : double.PositiveInfinity;
             for (int guard = 0; guard < 256; guard++)
             {
-                if (x == target.x && y == target.y) return true;
+                if (x == target.x && y == target.y)
+                    return s.grid.heights == null || Grid.HasHeightSight(s.grid, segA.x, segA.y, segB.x, segB.y);
                 var cur = new Tile(x, y);
                 if (Math.Abs(tMaxX - tMaxY) < Eps)
                 {
@@ -82,8 +139,8 @@ namespace Aetherfall.Engine
                     // passing exactly through a corner: one orthogonal route must be clear
                     double nx = x + stepX, ny = y + stepY;
                     Tile c1 = new Tile(nx, y), c2 = new Tile(x, ny), nxt = new Tile(nx, ny);
-                    bool r1 = !BlockedCell(s, target, opaque, c1.x, c1.y) && OrthoClear(s, cur, c1) && OrthoClear(s, c1, nxt);
-                    bool r2 = !BlockedCell(s, target, opaque, c2.x, c2.y) && OrthoClear(s, cur, c2) && OrthoClear(s, c2, nxt);
+                    bool r1 = !BlockedCell(s, target, opaque, c1.x, c1.y) && !PostAt((int)c1.x, (int)c1.y) && OrthoClear(s, cur, c1) && OrthoClear(s, c1, nxt);
+                    bool r2 = !BlockedCell(s, target, opaque, c2.x, c2.y) && !PostAt((int)c2.x, (int)c2.y) && OrthoClear(s, cur, c2) && OrthoClear(s, c2, nxt);
                     if (!r1 && !r2) return false;
                     x = nx; y = ny; tMaxX += tDX; tMaxY += tDY;
                 }
@@ -102,16 +159,11 @@ namespace Aetherfall.Engine
                     y = nxt.y; tMaxY += tDY;
                 }
                 if (!Grid.InBounds(s.grid, x, y)) return false;
-                if (BlockedCell(s, target, opaque, x, y)) return false;
+                if (BlockedCell(s, target, opaque, x, y) || PostAt((int)x, (int)y)) return false;
             }
             return false;
         }
 
-        /// <summary>
-        /// On in the game. The web reference lets blows and blasts pass through walls; only the parity replay turns this
-        /// off, to go on comparing everything else with it command for command.
-        /// </summary>
-        public static bool WallsStopBlows = true;
 
         /// <summary>
         /// Can a blow or a blast get from one spot to the other? The straight line must not pass a wall, window, closed
@@ -119,7 +171,6 @@ namespace Aetherfall.Engine
         /// </summary>
         public static bool CanReach(EngineState s, Tile from, Tile to)
         {
-            if (!WallsStopBlows) return true;
             int steps = Math.Max(1, (int)Math.Ceiling(from.Dist(to) * 16));
             var cur = from.Cell;
             bool Open(Tile a, Tile b) => Grid.CellAt(s.grid, b) != CellKind.Void && Grid.EdgePassable(Grid.EdgeBetween(s.grid, a, b));
@@ -170,14 +221,17 @@ namespace Aetherfall.Engine
         public static double CastRay(EngineState s, Tile from, double dx, double dy, double max, Blockers opaque = null)
         {
             opaque = opaque ?? OpaqueTiles(s);
-            double best = max;
+            double best = max, r2 = PostRadius * PostRadius;
             var home = from.Cell;
-            foreach (var p in opaque.posts)
+            if (!opaque.HasFastPosts)
             {
-                double px = p.x - from.x, py = p.y - from.y, along = px * dx + py * dy, off2 = px * px + py * py - along * along, r2 = PostRadius * PostRadius;
-                if (along <= 0 || off2 >= r2 || p == home) continue;
-                double t = along - Math.Sqrt(r2 - off2);
-                if (t > 0 && t < best) best = t;
+                foreach (var p in opaque.posts)
+                {
+                    double px = p.x - from.x, py = p.y - from.y, along = px * dx + py * dy, off2 = px * px + py * py - along * along;
+                    if (along <= 0 || off2 >= r2 || p == home) continue;
+                    double tp = along - Math.Sqrt(r2 - off2);
+                    if (tp > 0 && tp < best) best = tp;
+                }
             }
             double x = home.x, y = home.y, ox = from.x + 0.5, oy = from.y + 0.5;
             int sx = Math.Sign(dx), sy = Math.Sign(dy);
@@ -185,11 +239,20 @@ namespace Aetherfall.Engine
             double mx = sx != 0 ? ((sx > 0 ? x + 1 : x) - ox) / dx : double.PositiveInfinity, my = sy != 0 ? ((sy > 0 ? y + 1 : y) - oy) / dy : double.PositiveInfinity;
             for (int i = 0; i < 256; i++)
             {
+                if (opaque.HasFastPosts && (x != home.x || y != home.y) && opaque.HasPost((int)x, (int)y))
+                {
+                    double px = x - from.x, py = y - from.y, along = px * dx + py * dy, off2 = px * px + py * py - along * along;
+                    if (along > 0 && off2 < r2)
+                    {
+                        double tp = along - Math.Sqrt(r2 - off2);
+                        if (tp > 0 && tp < best) best = tp;
+                    }
+                }
                 bool horiz = mx < my;
                 double t = horiz ? mx : my;
                 if (t >= best) return best;
                 var n = horiz ? new Tile(x + sx, y) : new Tile(x, y + sy);
-                if (Grid.EdgeOpaque(Grid.EdgeBetween(s.grid, new Tile(x, y), n)) || Grid.CellAt(s.grid, n) == CellKind.Void || opaque.Has(Str.Key(n))) return t;
+                if (Grid.EdgeOpaque(Grid.EdgeBetween(s.grid, new Tile(x, y), n)) || Grid.CellAt(s.grid, n) == CellKind.Void || opaque.HasCell((int)n.x, (int)n.y)) return t;
                 x = n.x; y = n.y;
                 if (horiz) mx += ddx; else my += ddy;
             }

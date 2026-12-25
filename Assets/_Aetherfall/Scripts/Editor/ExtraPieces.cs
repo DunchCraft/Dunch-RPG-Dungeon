@@ -18,6 +18,33 @@ namespace Aetherfall.EditorTools
             yield return Flame(materials["M_fx_flame"]);
             yield return FloorHole(catalog["int_floor_4x4"], "int_floor_hole", cut);
             yield return FloorHole(catalog["dng_floor_4x4"], "dng_floor_hole", cut);
+            // flat ground for the outdoor boards: a whole texture to a four metre slab, a quarter of one to a single tile
+            yield return Ground("ground_grass_4x4", 4, 1, Shared(catalog, "env_ground_grass"));
+            yield return Ground("ground_dirt_2x2", 2, 0.5f, Shared(catalog, "env_ground_dirt"));
+            yield return Ground("water_2x2", 2, 1, Water(Shared(catalog, "env_stone_cliff_01")));
+        }
+
+        /// <summary>Creek water: grey rock's maps, which ripple the light, under a deep blue.</summary>
+        static Material Water(Material rock)
+        {
+            var path = $"{MaterialBuilder.Folder}/Shared/M_water.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) AssetDatabase.CreateAsset(m = new Material(rock) { name = "M_water" }, path);
+            m.CopyPropertiesFromMaterial(rock);
+            m.SetColor("_BaseColor", new Color(0.35f, 0.85f, 1.15f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material Shared(ArtCatalog catalog, string id) => AssetDatabase.LoadAssetAtPath<Material>($"{MaterialBuilder.Folder}/Shared/M_{catalog[id].id}.mat")
+            ?? throw new System.InvalidOperationException(id + " has no material");
+
+        static PrefabEntry Ground(string id, float size, float span, Material material)
+        {
+            var h = size / 2;
+            var m = Mesh(id, new[] { new Vector3(-h, 0, -h), new Vector3(h, 0, -h), new Vector3(h, 0, h), new Vector3(-h, 0, h) },
+                new[] { Vector2.zero, new Vector2(span, 0), new Vector2(span, span), new Vector2(0, span) }, new[] { 0, 2, 1, 0, 3, 2 });
+            return Prefab(id, "Architecture", m, material, AssetKind.Static, ShadowCastingMode.Off);
         }
 
         /// <summary>One metre tall, rooted at its base; scale it for torches, candles and hearths.</summary>

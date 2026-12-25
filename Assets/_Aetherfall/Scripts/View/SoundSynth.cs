@@ -13,7 +13,7 @@ namespace Aetherfall.View
         heal_chime, downed_bell, victory_fanfare, defeat_toll,
     }
 
-    public enum AmbienceZone { None, Tavern, Dungeon, Combat }
+    public enum AmbienceZone { None, Tavern, Dungeon, Combat, Forest, Town }
 
     public static class SoundSynth
     {
@@ -234,6 +234,19 @@ namespace Aetherfall.View
                     low += f * band; band += f * (white - low - 0.33 * band);
                     if (random.NextDouble() < 0.42 / BedRate) drop = 0.24;
                     data[i] = (float)(seam * (band * 1.35 + drop * Math.Sin(tau * 794 * t - 35 * drop))); drop *= 0.99948;
+                }
+                else if (zone == AmbienceZone.Forest || zone == AmbienceZone.Town)
+                {
+                    // wind in two layers swelling over the loop; birds out in the woods, a smith at work in the village
+                    low = 0.99 * low + 0.01 * white; mid = 0.9 * mid + 0.1 * white;
+                    var swell = 0.55 + 0.45 * Math.Sin(t * tau / 8) * Math.Sin(t * tau * 3 / 16 + 1);
+                    var wind = low * 2.2 * swell + (mid - low) * 0.12 * swell * swell;
+                    if (random.NextDouble() < (zone == AmbienceZone.Forest ? 0.9 : 0.35) / BedRate) { drop = 0.16; pop = 2200 + random.NextDouble() * 1400; high = t; }
+                    var age = t - high;
+                    var call = drop * (zone == AmbienceZone.Forest
+                        ? Math.Sin(tau * (pop * age + 1800 * age * age)) * (0.6 + 0.4 * Math.Sin(tau * 11 * age))
+                        : Math.Sin(tau * 620 * age) * Math.Exp(-9 * age));
+                    data[i] = (float)(seam * (wind + call)); drop *= 0.9994;
                 }
                 else
                 {

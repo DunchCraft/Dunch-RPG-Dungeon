@@ -32,15 +32,15 @@ namespace Aetherfall.EditorTools
             Edit(ssao, so =>
             {
                 var s = so.FindProperty("m_Settings");
-                s.FindPropertyRelative("Downsample").boolValue = false;
+                s.FindPropertyRelative("Downsample").boolValue = true;
                 s.FindPropertyRelative("AfterOpaque").boolValue = false;
-                s.FindPropertyRelative("Source").intValue = 1;               // depth and normals
+                s.FindPropertyRelative("Source").intValue = 0;               // depth only (eliminates full-scene DepthNormals prepass)
                 s.FindPropertyRelative("NormalSamples").intValue = 1;
                 s.FindPropertyRelative("Intensity").floatValue = 1.6f;
                 s.FindPropertyRelative("DirectLightingStrength").floatValue = 0.35f;
                 s.FindPropertyRelative("Radius").floatValue = 0.28f;
-                s.FindPropertyRelative("Samples").intValue = 0;              // high
-                s.FindPropertyRelative("BlurQuality").intValue = 0;          // high
+                s.FindPropertyRelative("Samples").intValue = 1;              // medium
+                s.FindPropertyRelative("BlurQuality").intValue = 1;          // medium
             });
 
             AddFog(renderer);
@@ -55,7 +55,8 @@ namespace Aetherfall.EditorTools
                 so.FindProperty("m_SupportsHDR").boolValue = true;
                 so.FindProperty("m_RequireDepthTexture").boolValue = true;
                 so.FindProperty("m_RequireOpaqueTexture").boolValue = true;  // the ooze bends it
-                so.FindProperty("m_OpaqueDownsampling").intValue = (int)Downsampling.None;
+                so.FindProperty("m_OpaqueDownsampling").intValue = (int)Downsampling._2xBilinear;
+                so.FindProperty("m_GPUResidentDrawerMode").intValue = 1;     // InstancedDrawing
                 so.FindProperty("m_MainLightShadowmapResolution").intValue = 2048;
                 so.FindProperty("m_AdditionalLightsRenderingMode").intValue = (int)LightRenderingMode.PerPixel;
                 so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;

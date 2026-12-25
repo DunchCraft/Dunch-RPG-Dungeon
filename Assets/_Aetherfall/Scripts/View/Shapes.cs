@@ -11,7 +11,9 @@ namespace Aetherfall.View
         readonly List<Vector3> points = new List<Vector3>();
         readonly List<Color> colours = new List<Color>();
         readonly List<int> triangles = new List<int>();
-        public readonly Mesh Mesh = new Mesh { name = "shapes", indexFormat = IndexFormat.UInt32 };
+        public readonly Mesh Mesh = new Mesh { name = "shapes", indexFormat = IndexFormat.UInt16 };
+        public Func<float, float, float> Ground;
+        public bool Drape = true;
 
         public int Vertices => points.Count;
 
@@ -20,11 +22,19 @@ namespace Aetherfall.View
         public void Apply()
         {
             Mesh.Clear();
+            var wantedFormat = points.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            if (Mesh.indexFormat != wantedFormat) Mesh.indexFormat = wantedFormat;
             Mesh.SetVertices(points); Mesh.SetColors(colours); Mesh.SetTriangles(triangles, 0);
             if (points.Count > 0) Mesh.RecalculateBounds();
         }
 
-        int Point(Vector3 p, Color c) { points.Add(p); colours.Add(c); return points.Count - 1; }
+        int Point(Vector3 p, Color c)
+        {
+            if (Drape && Ground != null) p.y += Ground(p.x, p.z) + 0.012f;
+            points.Add(p);
+            colours.Add(c);
+            return points.Count - 1;
+        }
 
         public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color colour) => Triangle(a, b, c, colour, colour, colour);
 
@@ -46,26 +56,40 @@ namespace Aetherfall.View
 
         public void Ring(Vector3 centre, float inner, float outer, Color colour, int segments = 48, float from = 0, float sweep = Mathf.PI * 2)
         {
-            for (var i = 0; i < segments; i++)
+            int rings = Drape && Ground != null ? Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(outer - inner) / 1.0f)) : 1;
+            for (var r = 0; r < rings; r++)
             {
-                Vector3 a = Heading(from + sweep * i / segments), b = Heading(from + sweep * (i + 1) / segments);
-                Quad(centre + a * inner, centre + a * outer, centre + b * outer, centre + b * inner, colour);
+                float r0 = Mathf.Lerp(inner, outer, (float)r / rings), r1 = Mathf.Lerp(inner, outer, (float)(r + 1) / rings);
+                for (var i = 0; i < segments; i++)
+                {
+                    Vector3 a = Heading(from + sweep * i / segments), b = Heading(from + sweep * (i + 1) / segments);
+                    Quad(centre + a * r0, centre + a * r1, centre + b * r1, centre + b * r0, colour);
+                }
             }
         }
 
         public void Disc(Vector3 centre, float radius, Color colour, int segments = 48)
         {
+            int rings = Drape && Ground != null ? Mathf.Max(1, Mathf.CeilToInt(radius / 1.0f)) : 1;
+            float first = radius / rings;
             for (var i = 0; i < segments; i++)
-                Triangle(centre, centre + Heading(Mathf.PI * 2 * i / segments) * radius, centre + Heading(Mathf.PI * 2 * (i + 1) / segments) * radius, colour);
+                Triangle(centre, centre + Heading(Mathf.PI * 2 * i / segments) * first, centre + Heading(Mathf.PI * 2 * (i + 1) / segments) * first, colour);
+            if (rings > 1) Ring(centre, first, radius, colour, segments);
         }
 
         /// <summary>A flat band along a line.</summary>
         public void Line(Vector3 a, Vector3 b, float width, Color colour)
         {
             var along = b - a; along.y = 0;
-            if (along.sqrMagnitude < 1e-8f) return;
-            var side = new Vector3(along.z, 0, -along.x).normalized * (width / 2);
-            Quad(a - side, a + side, b + side, b - side, colour);
+            float flatLen = along.magnitude;
+            if (flatLen < 1e-4f) return;
+            var side = new Vector3(along.z, 0, -along.x) * (width / (2f * flatLen));
+            int steps = Drape && Ground != null ? Mathf.Max(1, Mathf.CeilToInt(flatLen / 0.75f)) : 1;
+            for (var k = 0; k < steps; k++)
+            {
+                Vector3 p0 = Vector3.Lerp(a, b, (float)k / steps), p1 = Vector3.Lerp(a, b, (float)(k + 1) / steps);
+                Quad(p0 - side, p0 + side, p1 + side, p1 - side, colour);
+            }
         }
 
         public void Path(IReadOnlyList<Vector3> path, float width, Color colour)
@@ -80,7 +104,17 @@ namespace Aetherfall.View
         public void Square(Vector3 centre, float size, Color colour)
         {
             var h = size / 2;
-            Quad(centre + new Vector3(-h, 0, -h), centre + new Vector3(-h, 0, h), centre + new Vector3(h, 0, h), centre + new Vector3(h, 0, -h), colour);
+            if (!Drape || Ground == null)
+            {
+                Quad(centre + new Vector3(-h, 0, -h), centre + new Vector3(-h, 0, h), centre + new Vector3(h, 0, h), centre + new Vector3(h, 0, -h), colour);
+                return;
+            }
+            for (int iz = 0; iz < 2; iz++)
+                for (int ix = 0; ix < 2; ix++)
+                {
+                    float x0 = -h + ix * h, x1 = x0 + h, z0 = -h + iz * h, z1 = z0 + h;
+                    Quad(centre + new Vector3(x0, 0, z0), centre + new Vector3(x0, 0, z1), centre + new Vector3(x1, 0, z1), centre + new Vector3(x1, 0, z0), colour);
+                }
         }
 
         /// <summary>A game object that draws this mesh.</summary>

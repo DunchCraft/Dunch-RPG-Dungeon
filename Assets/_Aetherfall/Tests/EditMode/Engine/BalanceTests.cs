@@ -19,9 +19,15 @@ namespace Aetherfall.Tests.EditMode
             yield return Case("L1 four heroes", 1, "standard", Full);
             yield return Case("L3 four heroes", 3, "standard", Full);
             yield return Case("L5 four heroes", 5, "standard", Full);
-            yield return Case("L1 solo fighter and hireling", 1, "standard", "fighter");
-            yield return Case("L3 duo and hireling", 3, "standard", "wizard", "rogue");
-            yield return Case("L5 solo cleric and hireling", 5, "standard", "cleric");
+            yield return Case("L1 lone fighter", 1, "standard", "fighter");
+            yield return Case("L1 lone rogue", 1, "standard", "rogue");
+            yield return Case("L3 lone wizard", 3, "standard", "wizard");
+            yield return Case("L5 lone cleric", 5, "standard", "cleric");
+            yield return Case("L1 pair", 1, "standard", "fighter", "cleric");
+            yield return Case("L3 pair", 3, "standard", "wizard", "rogue");
+            yield return Case("L3 three heroes", 3, "standard", "fighter", "rogue", "cleric");
+            yield return Case("L3 four wizards", 3, "standard", "wizard", "wizard", "wizard", "wizard");
+            yield return Case("L3 two fighters two rogues", 3, "standard", "fighter", "fighter", "rogue", "rogue");
             yield return Case("L5 boss Vaelen", 5, "boss", Full);
         }
 
@@ -43,7 +49,7 @@ namespace Aetherfall.Tests.EditMode
                 if (e == null) return null;
                 if (e.summon != null) return ClassOf(e.summon.owner);
                 if (e.faction != "party") return null;
-                return e.kind == "npc" ? "hireling" : e.classKit?.classId;
+                return e.classKit?.classId;
             }
             void Track(List<EngineEvent> events)
             {
@@ -87,7 +93,36 @@ namespace Aetherfall.Tests.EditMode
             return r;
         }
 
-        /// <summary>43 fights per bracket, 301 in all.</summary>
+        /// <summary>
+        /// The rooms as the game builds them, garrison thinned to the party, foes alerted: every party size has a
+        /// fighting chance. Lone heroes and pairs take each class in turn.
+        /// </summary>
+        [TestCase(1, "fighter", "rogue", "cleric", "wizard"), TestCase(2, "fighter,rogue", "wizard,cleric"), TestCase(3, "fighter,rogue,cleric"),
+         TestCase(4, "fighter,rogue,wizard,cleric", "wizard,wizard,wizard,wizard", "fighter,fighter,rogue,rogue"), Timeout(600000)]
+        public void TheShippedRoomsScaleToThePartySize(int heroes, params string[] parties)
+        {
+            var rooms = new[] { "t04_guardhouse_barracks", "t05_flooded_cistern", "t07_ashen_shrine" };
+            foreach (var classes in parties)
+            {
+                int wins = 0, total = 0, rejected = 0;
+                foreach (var room in rooms)
+                    foreach (var level in new[] { 1, 3 })
+                        for (int i = 0; i < 6; i++)
+                        {
+                            var s = Encounters.BuildEncounter(RoomCatalog.Get(room), 3 + i * 101, new EncounterOpts { party = Party.Of(classes.Split(',')), level = level });
+                            foreach (var e in s.entities.Values) if (e.faction == "hostile") e.awareness = "ALERT";
+                            var r = Fight(s);
+                            total++; rejected += r.rejected;
+                            if (r.win) wins++;
+                        }
+                TestContext.WriteLine($"{classes}: win {100.0 * wins / total:F0}%");
+                Assert.That(Party.Of(classes.Split(',')).Count, Is.EqualTo(heroes));
+                Assert.That(rejected, Is.Zero, classes + " refused intents");
+                Assert.That(wins / (double)total, Is.GreaterThan(0.3), classes + " win rate");
+            }
+        }
+
+        /// <summary>43 fights per bracket.</summary>
         [TestCaseSource(nameof(Brackets)), Timeout(600000)]
         public void NoStallsNoRefusalsAndSaneOdds(int level, string difficulty, string[] party)
         {
@@ -112,10 +147,10 @@ namespace Aetherfall.Tests.EditMode
             TestContext.WriteLine($"win {100.0 * wins / n:F0}%, average rounds {rounds / (double)n:F2}, stalls {stalls}, refused {rejected}");
             Assert.That(stalls, Is.Zero, "stalls");
             Assert.That(rejected, Is.Zero, "refused intents");
-            Assert.That(wins / (double)n, Is.GreaterThan(0.3).And.LessThan(1), "win rate");
+            Assert.That(wins / (double)n, Is.GreaterThan(0.3).And.LessThanOrEqualTo(party.Distinct().Count() == party.Length ? 0.99 : 1), "win rate");
             Assert.That(rounds / (double)n, Is.GreaterThan(2).And.LessThan(10), "rounds");
             // with a full party against ordinary foes nobody carries the fight and nobody is dead weight
-            if (party.Length == 4 && difficulty != "boss")
+            if (party.Distinct().Count() == 4 && difficulty != "boss")
             {
                 double total = Math.Max(1, damage.Values.Sum());
                 TestContext.WriteLine(string.Join(", ", damage.Select(d => $"{d.Key} {100 * d.Value / total:F0}%")));

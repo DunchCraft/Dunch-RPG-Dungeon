@@ -34,7 +34,7 @@ namespace Aetherfall.Engine
             {
                 var cls = e.classKit?.classId;
                 if (cls != null && cls != "monster")
-                    heroes[cls] = new Build { equipped = e.equipped?.Copy() ?? new SMap<string>(), talents = e.talents == null ? new List<string>() : new List<string>(e.talents) };
+                    heroes[e.id] = new Build { classId = cls, equipped = e.equipped?.Copy() ?? new SMap<string>(), talents = e.talents == null ? new List<string>() : new List<string>(e.talents) };
             }
             return new Carryover { heroes = heroes, stash = s.stash.Copy(), inventory = s.inventory.Copy() };
         }
@@ -67,7 +67,40 @@ namespace Aetherfall.Engine
             e.maxHp = e.hp = e.maxHp.Value + Equipment.Bonus(e, i => i.hpBonus);
         }
 
-        /// <summary>Apply only to a fresh encounter. Absent classes stay on the bench when the party size changes.</summary>
+        /// <summary>
+        /// Move builds to a new roster: was = the id a hero had (null for a newcomer), id and cls = the slot they take.
+        /// A hero who left, or changed class, puts what they had found back in the stash.
+        /// </summary>
+        public static Carryover Reassign(Carryover carry, IReadOnlyList<(string was, string id, string cls)> slots)
+        {
+            var left = carry.heroes.Copy(b => b.Copy());
+            var heroes = new SMap<Build>();
+            var stash = carry.stash.Copy();
+            foreach (var (was, id, cls) in slots)
+            {
+                var key = was == null ? null : left.ContainsKey(was) ? was : left.ContainsKey(cls) ? cls : null;
+                if (key == null || (left[key].classId ?? cls) != cls) continue;
+                heroes[id] = left[key];
+                left.Remove(key);
+            }
+            foreach (var kv in left)
+                HandBack(stash, kv.Value, kv.Value.classId ?? (Array.IndexOf(Classes.Ids, kv.Key) >= 0 ? kv.Key : null));
+            return new Carryover { heroes = heroes, stash = stash, inventory = carry.inventory.Copy() };
+        }
+
+        /// <summary>Everything that is not the class's own starting kit goes back to the shared stash.</summary>
+        private static void HandBack(SMap<int> stash, Build build, string cls)
+        {
+            if (cls == null) return;
+            var own = Items.Starter(cls);
+            foreach (var kv in build.equipped)
+            {
+                bool issued = kv.Value == own.Get(kv.Key) || cls == "rogue" && (kv.Value == "rapier" || kv.Value == "studded");
+                if (!issued) stash[kv.Value] = stash.Get(kv.Value) + 1;
+            }
+        }
+
+        /// <summary>Apply only to a fresh encounter. Builds nobody on this board claims stay in reserve.</summary>
         public static EngineState Apply(EngineState s, Carryover carry)
         {
             s.inventory = carry.inventory.Copy();
@@ -79,9 +112,11 @@ namespace Aetherfall.Engine
             foreach (var e in Members(s))
             {
                 var cls = e.classKit?.classId;
-                if (cls == null || cls == "monster" || reserve.Get(cls) == null) continue;
-                ApplyBuild(e, reserve[cls]);
-                reserve.Remove(cls);
+                if (cls == null || cls == "monster") continue;
+                var key = reserve.ContainsKey(e.id) ? e.id : reserve.ContainsKey(cls) ? cls : null;     // older saves keyed by class
+                if (key == null || (reserve[key].classId ?? cls) != cls) continue;
+                ApplyBuild(e, reserve[key]);
+                reserve.Remove(key);
             }
             s.reserveBuilds = reserve;
             return s;
@@ -98,12 +133,15 @@ namespace Aetherfall.Engine
                 var old = e.classKit;
                 if (old == null || e.dead || old.level >= level) continue;
                 bool hire = old.classId == "monster";
+                bool natural = hire && e.equipped == null;
                 var cls = hire ? (e.asset == "pc_cleric" ? "cleric" : "fighter") : old.classId;
                 var next = Creatures.Hero(cls, e.pos, level, e.id);
                 if (hire) next.maxHp = Quantize.RoundHalfUp(next.maxHp.Value * .8);
-                ApplyBuild(next, new Build { equipped = e.equipped ?? new SMap<string>(), talents = e.talents ?? new List<string>() });
+                if (!natural) ApplyBuild(next, new Build { equipped = e.equipped ?? new SMap<string>(), talents = e.talents ?? new List<string>() });
                 var kit = next.classKit;
                 if (hire) kit.classId = "monster";
+                kit.cooldowns = old.cooldowns?.Copy() ?? new SMap<int>();
+                kit.tickedRound = old.tickedRound;
                 foreach (var kv in kit.pools)
                 {
                     var prev = old.pools.Get(kv.Key);
@@ -113,8 +151,11 @@ namespace Aetherfall.Engine
                 foreach (var kv in old.reactionsArmed) kit.reactionsArmed[kv.Key] = kv.Value;
                 if (old.hdSpent) kit.hdSpent = true;
                 var hp = e.hp > 0 ? e.hp + next.maxHp - e.maxHp : e.hp;
-                e.hp = hp; e.maxHp = next.maxHp; e.classKit = kit; e.profBonus = next.profBonus; e.stats = next.stats;
-                e.attack = next.attack; e.ac = next.ac; e.equipped = next.equipped; e.gear = next.gear;
+                e.hp = hp; e.maxHp = next.maxHp; e.classKit = kit; e.profBonus = next.profBonus;
+                if (!natural)
+                {
+                    e.stats = next.stats; e.attack = next.attack; e.ac = next.ac; e.equipped = next.equipped; e.gear = next.gear;
+                }
             }
         }
     }

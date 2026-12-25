@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Aetherfall.Data;
 using Aetherfall.Engine;
 
 namespace Aetherfall.View
@@ -10,7 +11,8 @@ namespace Aetherfall.View
     public enum Side { N, S, E, W }
 
     /// <summary>A boundary wall run: Len tiles (1 or 2) starting at cell (X, Y), on that cell's side.</summary>
-    public struct WallRun { public Side side; public int x, y, len; }
+    /// <summary>A stretch of boundary wall; `low` where a full one would hide floor behind it.</summary>
+    public struct WallRun { public Side side; public int x, y, len; public bool low; }
 
     public struct FloorSlab { public int x, y, size; }
 
@@ -25,12 +27,13 @@ namespace Aetherfall.View
         public string hinge;
     }
 
-    public struct CornerPost { public int x, y; public List<Side> sides; }
+    public struct CornerPost { public int x, y; public List<Side> sides; public bool low; }
 
     public sealed class RoomPlan
     {
         public readonly List<FloorSlab> slabs = new List<FloorSlab>();
         public readonly List<(int x, int y)> rough = new List<(int, int)>();
+        public (int x, int y)? hole;
         public readonly List<WallRun> walls = new List<WallRun>();
         public readonly List<InteriorEdge> interior = new List<InteriorEdge>(), breakables = new List<InteriorEdge>(), doors = new List<InteriorEdge>();
         public readonly List<CornerPost> corners = new List<CornerPost>();
@@ -39,14 +42,15 @@ namespace Aetherfall.View
 
         public static Side Parse(string s) => s == "N" ? Side.N : s == "S" ? Side.S : s == "E" ? Side.E : Side.W;
 
-        public static RoomPlan Of(GridState g)
+        public static RoomPlan Of(GridState g, (int x, int y)? hole = null)
         {
-            var plan = new RoomPlan();
+            var plan = new RoomPlan { hole = hole };
             bool Open(int x, int y) => Grid.CellAt(g, x, y) != CellKind.Void;
             bool HasFloor(int x, int y) => Grid.Standable(Grid.CellAt(g, x, y));
 
             // floor: greedy 2x2 slabs, 1x1 for the rest
             var used = new HashSet<(int, int)>();
+            if (hole != null && HasFloor(hole.Value.x, hole.Value.y)) used.Add(hole.Value);
             bool Free(int x, int y) => HasFloor(x, y) && !used.Contains((x, y));
             for (var y = 0; y < g.h; y++) for (var x = 0; x < g.w; x++)
             {
@@ -65,13 +69,16 @@ namespace Aetherfall.View
                 var cells = new List<(int x, int y)>();
                 for (var y = 0; y < g.h; y++) for (var x = 0; x < g.w; x++) if (Open(x, y) && !Open(x + dx, y + dy)) cells.Add((x, y));
                 var set = new HashSet<(int, int)>(cells);
+                // only a branching floor has rock between its rooms for another room to lie behind
+                bool Low((int x, int y) c) => g.roomId == FloorBuilder.FloorId && FloorBuilder.Hides(Open, c.x, c.y, dx, dy);
                 var done = new HashSet<(int, int)>();
                 foreach (var (x, y) in cells.OrderBy(c => across ? c.y : c.x).ThenBy(c => across ? c.x : c.y))
                 {
                     if (!done.Add((x, y))) continue;
                     var next = across ? (x + 1, y) : (x, y + 1);
-                    var len = set.Contains(next) && done.Add(next) ? 2 : 1;
-                    plan.walls.Add(new WallRun { side = side, x = x, y = y, len = len });
+                    var low = Low((x, y));
+                    var len = set.Contains(next) && Low(next) == low && done.Add(next) ? 2 : 1;
+                    plan.walls.Add(new WallRun { side = side, x = x, y = y, len = len, low = low });
                 }
             }
 
@@ -112,7 +119,12 @@ namespace Aetherfall.View
             }
             foreach (var kv in vertices.OrderBy(v => v.Key.y).ThenBy(v => v.Key.x))
                 if ((kv.Value.Contains(Side.N) || kv.Value.Contains(Side.S)) && (kv.Value.Contains(Side.E) || kv.Value.Contains(Side.W)))
-                    plan.corners.Add(new CornerPost { x = kv.Key.x, y = kv.Key.y, sides = kv.Value.ToList() });
+                {
+                    bool Meets(WallRun w) => w.side == Side.N || w.side == Side.S
+                        ? (w.side == Side.N ? w.y : w.y + 1) == kv.Key.y && (w.x == kv.Key.x || w.x + w.len == kv.Key.x)
+                        : (w.side == Side.W ? w.x : w.x + 1) == kv.Key.x && (w.y == kv.Key.y || w.y + w.len == kv.Key.y);
+                    plan.corners.Add(new CornerPost { x = kv.Key.x, y = kv.Key.y, sides = kv.Value.ToList(), low = !plan.walls.Exists(w => !w.low && Meets(w)) });
+                }
             return plan;
         }
     }

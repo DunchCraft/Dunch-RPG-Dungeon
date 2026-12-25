@@ -6,6 +6,43 @@ namespace Aetherfall.Engine
     public abstract class Intent
     {
         public abstract string type { get; }
+
+        public static string EntityIdOf(Intent intent)
+        {
+            switch (intent)
+            {
+                case In.SpendTalent x: return x.entity;
+                case In.ResetTalents x: return x.entity;
+                case In.EquipItem x: return x.entity;
+                case In.UnequipItem x: return x.entity;
+                case In.UseItem x: return x.entity;
+                case In.LootContainer x: return x.entity;
+                case In.StartParley x: return x.entity;
+                case In.ParleyAction x: return x.entity;
+                case In.RequestParley x: return x.entity;
+                case In.RequestStunt x: return x.entity;
+                case In.Move x: return x.entity;
+                case In.UnlockDoor x: return x.entity;
+                case In.ToggleDoor x: return x.entity;
+                case In.Despawn x: return x.entity;
+                case In.StartTurn x: return x.entity;
+                case In.UseBasicAction x: return x.entity;
+                case In.CommitPlan x: return x.entity;
+                case In.Attack x: return x.entity;
+                case In.StandUp x: return x.entity;
+                case In.Stabilize x: return x.entity;
+                case In.Heal x: return x.entity;
+                case In.SpectralHelp x: return x.entity;
+                case In.InteractProp x: return x.entity;
+                case In.Shove x: return x.entity;
+                case In.ThrowItem x: return x.entity;
+                case In.UseAbility x: return x.entity;
+                case In.ToggleReaction x: return x.entity;
+                case In.Jump x: return x.entity;
+                case In.Face x: return x.entity;
+                default: return null;
+            }
+        }
     }
 
     public static class In
@@ -62,6 +99,8 @@ namespace Aetherfall.Engine
         public sealed class UseAbility : Intent { public override string type => "USE_ABILITY"; public string entity, ability, target; public Tile? tile; public List<string> targets; }
         public sealed class ToggleReaction : Intent { public override string type => "TOGGLE_REACTION"; public string entity, reaction; public bool armed; }
         public sealed class ShortRest : Intent { public override string type => "SHORT_REST"; }
+        /// <summary>A Strength-scaled leap to a spot: see Jump.</summary>
+        public sealed class Jump : Intent { public override string type => "JUMP"; public string entity; public Tile to; }
         public sealed class Face : Intent { public override string type => "FACE"; public string entity; public int facing; }
     }
 }

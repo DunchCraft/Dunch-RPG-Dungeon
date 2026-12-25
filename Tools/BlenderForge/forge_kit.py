@@ -264,7 +264,7 @@ def clip_bounds(arm, meshes, action, step=3):
     ad.action = None; return unity_bounds(lo.tolist(), hi.tolist())
 
 
-def finish(aid, parts, arm=None, clips=(), size=1024, tags=(), materials=None, meta=None, bevel_r=0.004, ao_dist=0.25, cav_dist=0.03, boost=None, collider=None, preview=True):
+def finish(aid, parts, arm=None, clips=(), size=1024, tags=(), materials=None, meta=None, bevel_r=0.004, ao_dist=0.25, cav_dist=0.03, boost=None, collider=None, preview=True, lod=False):
     """parts: objects tagged by part(). Parts sharing a mesh name become one submesh. All submeshes share one atlas.
     materials: {mesh name: {'surface': 'transparent', 'alpha': .5, 'emissionIntensity': 3.0, 'defaultHidden': True, ...}} is
     copied to the catalog for the Unity prefab builder. Submeshes are baked apart so alternates never shade each other."""
@@ -296,7 +296,10 @@ def finish(aid, parts, arm=None, clips=(), size=1024, tags=(), materials=None, m
     else:
         e = bpy.data.objects.new(aid, None); bpy.context.collection.objects.link(e)
         for o in outs: o.vertex_groups.clear(); o.parent = e
-        export_static(p, [e] + outs)
+        lows = []
+        if lod:                                           # one submesh: the far copy takes the place of the whole model
+            assert len(outs) == 1; outs[0].name = outs[0].data.name = aid + '_LOD0'; low = make_lod(outs[0], aid + '_LOD1'); low.parent = e; lows.append(low)
+        export_static(p, [e] + outs + lows)
     write_fragment(aid, {'category': 'generated', 'kind': 'creature' if aid.startswith('chr_') else 'ui' if aid.startswith('ui_') else 'prop', 'rig': 'generic' if arm else None, 'pack': 'aetherfall', 'fbx': rel(p), 'textures': tx, 'bounds': unity_bounds(mn, mx), 'tris': [sum(tris(o) for o in outs)], 'tags': list(tags),
                          'meshes': [{'name': o.name, 'tris': tris(o), 'material': o.data.materials[0].name, **(materials or {}).get(o.name, {})} for o in outs], 'clips': info, 'bones': [b.name for b in arm.data.bones] if arm else [], 'pivot': 'bottom_center', **(meta or {})})
     log('finish', aid, 'tris', sum(tris(o) for o in outs), 'size', tuple(round(x, 2) for x in (mx - mn)))

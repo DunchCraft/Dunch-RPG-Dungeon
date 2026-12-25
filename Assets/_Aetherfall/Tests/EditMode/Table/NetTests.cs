@@ -18,7 +18,7 @@ namespace Aetherfall.Tests.EditMode
     public class NetTests
     {
         const string FakeKey = "AIzaFAKE-not-a-real-key-0000000000";
-        static readonly string[] Heroes = { "fighter", "rogue", "cleric", "wizard" };
+        static readonly string[] Heroes = { "hero_1", "hero_2", "hero_3", "hero_4" };
 
         SynchronizationContext context;
         Func<AiRequest, Task<AiResponse>> transport;
@@ -78,9 +78,9 @@ namespace Aetherfall.Tests.EditMode
             return peers[uid] = p;
         }
 
-        void Table()
+        void Table(List<HeroSlot> party = null)
         {
-            var state = Encounters.BuildTavernState(731);
+            var state = Encounters.BuildTavernState(731, new EncounterOpts { party = party });
             var meta = new RoomMeta { code = "TEST", hostUid = "p1", status = "playing" };
             for (var i = 0; i < Heroes.Length; i++) meta.seats[Heroes[i]] = "p" + (i + 1);
             Run(Seat("p1").session.HostNew(new Store(state), meta));
@@ -128,7 +128,7 @@ namespace Aetherfall.Tests.EditMode
             AiProvider.SetHostKey("gemini", FakeKey);
             Table();
 
-            peers["p2"].session.Submit(new In.Face { entity = "fighter", facing = 90 });
+            peers["p2"].session.Submit(new In.Face { entity = "hero_1", facing = 90 });
             hub.Advance(1000);
             Assert.That(peers["p2"].notices.Any(n => n.Contains("controlled by another player")), Is.True);
 
@@ -136,7 +136,7 @@ namespace Aetherfall.Tests.EditMode
             Assert.That(HostStore.state.seq, Is.GreaterThanOrEqualTo(40));
 
             // the same request sent twice is applied once
-            var envelope = new IntentEnvelope { intentId = "p2-again-1", uid = "p2", intent = new In.Face { entity = "rogue", facing = 180 } };
+            var envelope = new IntentEnvelope { intentId = "p2-again-1", uid = "p2", intent = new In.Face { entity = "hero_2", facing = 180 } };
             hub.Advance(20000);     // let the host work through its queue
             var before = HostStore.state.seq;
             Run(peers["p2"].db.Push("intents", TableTransport.Token(envelope)));
@@ -163,7 +163,8 @@ namespace Aetherfall.Tests.EditMode
             var hash = HostStore.Hash();
             peers["p1"].session.Leave();
             peers.Remove("p1");
-            Assert.That(AiProvider.Connected, Is.False, "the key leaves memory with the host");
+            Assert.That(AiProvider.Connected, Is.True, "leaving the table keeps the host's key, in memory, for solo play");
+            AiProvider.Clear();     // the next host is another machine, with no key of its own
             hub.Advance(Protocol.GraceMs + 8000);
             Assert.That(peers["p2"].session.IsHost, Is.True, "the longest-seated player takes over");
             Assert.That(peers.Values.Count(p => p.session.IsHost), Is.EqualTo(1));
@@ -176,11 +177,26 @@ namespace Aetherfall.Tests.EditMode
         }
 
         [Test]
+        public void FourWizardsEachHoldTheirOwnSeat()
+        {
+            Table(Party.Of("wizard", "wizard", "wizard", "wizard"));
+            for (var i = 0; i < 4; i++) Assert.That(peers["p1"].session.Host.Store.state.E(Heroes[i]).classKit.classId, Is.EqualTo("wizard"));
+            var seq = HostStore.state.seq;
+            Play(3, "p1", "p2", "p3", "p4");
+            Assert.That(HostStore.state.seq, Is.GreaterThan(seq));
+            Converged("p1", "p2", "p3", "p4");
+
+            peers["p3"].session.Submit(new In.Face { entity = "hero_4", facing = 90 });
+            hub.Advance(1000);
+            Assert.That(peers["p3"].notices.Any(n => n.Contains("controlled by another player")), Is.True, "the same class is not the same hero");
+        }
+
+        [Test]
         public void AnAllyIsAskedBeforeAStuntMovesThem()
         {
             Table();
             var host = peers["p1"].session.Host;
-            var ask = new In.ResolveStunt { actor = "fighter", allyId = "rogue", prompt = "throw the rogue" };
+            var ask = new In.ResolveStunt { actor = "hero_1", allyId = "hero_2", prompt = "throw the rogue" };
             ConsentPrompt prompt = null;
             var guest = peers["p2"].db;
             guest.OnValue("consent/p2", v => prompt = v.As<ConsentPrompt>() ?? prompt);
@@ -205,7 +221,7 @@ namespace Aetherfall.Tests.EditMode
             var sync = new EphemeralSync(a);
             for (var i = 0; i < 20; i++)
             {
-                sync.SetPlan("rogue", new[] { new Tile(1, 1), new Tile(2 + i, 1) });
+                sync.SetPlan("hero_2", new[] { new Tile(1, 1), new Tile(2 + i, 1) });
                 hub.Advance(10);
             }
             Assert.That(sync.Writes, Is.LessThanOrEqualTo(2), "at most one write in each 220 ms");

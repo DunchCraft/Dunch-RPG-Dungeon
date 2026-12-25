@@ -94,6 +94,10 @@ namespace Aetherfall.Engine
         public sealed class Faced : EngineEvent { public override string type => "FACED"; public string entity; public double facing; }
         public sealed class Rested : EngineEvent { public override string type => "RESTED"; public string kind; public List<string> hdSpent; }
         public sealed class TurnFlag : EngineEvent { public override string type => "TURN_FLAG"; public string entity, flag; }
+        public sealed class CooldownSet : EngineEvent { public override string type => "COOLDOWN_SET"; public string entity, ability; public int turns; }
+        public sealed class CooldownsTicked : EngineEvent { public override string type => "COOLDOWNS_TICKED"; public string entity; }
+        public sealed class TraumaSet : EngineEvent { public override string type => "TRAUMA_SET"; public string entity; public int trauma; }
+        public sealed class Jumped : EngineEvent { public override string type => "JUMPED"; public string entity; public Tile to; }
         public sealed class Teleported : EngineEvent { public override string type => "TELEPORTED"; public string entity; public Tile to; public string ability; }
         public sealed class TempHp : EngineEvent { public override string type => "TEMP_HP"; public string entity; public int amount; public string source; }
         public sealed class StrikesLeft : EngineEvent { public override string type => "STRIKES_LEFT"; public string entity; public int left; }

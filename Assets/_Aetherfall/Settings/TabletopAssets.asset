@@ -16,6 +16,7 @@ MonoBehaviour:
   overlay: {fileID: 4800000, guid: 655ca1832a17b994f81da5d2a6dd007e, type: 3}
   rim: {fileID: 4800000, guid: 1c648757e6f396243aa892c29a378857, type: 3}
   fog: {fileID: 4800000, guid: ddfaa6a0eda87a34bb43dcaedb84ce4b, type: 3}
+  terrain: {fileID: 4800000, guid: 8f3b2e74a9c64d18b4519e2c70d6a31f, type: 3}
   d20:
   - value: 1
     normal: {x: -0.6071, y: -0.7947, z: 0}

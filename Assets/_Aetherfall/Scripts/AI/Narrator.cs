@@ -58,6 +58,20 @@ namespace Aetherfall.AI
                    + (s.mode == "tactical" ? " The clash of steel still echoes." : " Ahead, the passage falls silent.");
         }
 
+        /// <summary>Quick check before cloning state: only stunts and parley events ever emit a narration entry.</summary>
+        public static bool NeedsCompose(IReadOnlyList<EngineEvent> events)
+        {
+            if (events == null || events.Count == 0) return false;
+            for (int i = 0; i < events.Count; i++)
+            {
+                var ev = events[i];
+                if (ev is Ev.StuntResolved || ev is Ev.ParleyStarted || ev is Ev.ParleyUpdated || ev is Ev.ParleyEnded
+                    || ev is Ev.Rejected r && r.intent == "RESOLVE_STUNT")
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>The entry this batch of events earns, or null. <paramref name="s"/> is the state after them.</summary>
         public static async Task<DmEntry> Compose(IReadOnlyList<EngineEvent> events, EngineState s, long ts, IReadOnlyDictionary<string, string> seats = null)
         {

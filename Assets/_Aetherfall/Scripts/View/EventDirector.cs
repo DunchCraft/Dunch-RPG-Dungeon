@@ -22,6 +22,8 @@ namespace Aetherfall.View
         public CheckResult check;
         public Entity entity;
         public Gear gear;
+        /// <summary>everything worn, for a change of gear</summary>
+        public SMap<string> equipped;
         public List<string> targets;
 
         public BoardCmd() { }
@@ -85,7 +87,7 @@ namespace Aetherfall.View
                     foreach (var p in x.path) { length += Math.Sqrt((p.x - last.x) * (p.x - last.x) + (p.y - last.y) * (p.y - last.y)); last = p; }
                     var ambient = m.mode == "free_roam" && t.faction != "party" && x.stoppedEarly == null;
                     o.Add(new BoardCmd("walk", x.entity) { path = new List<Tile>(x.path), facing = facing, run = length > 3, ambient = ambient });
-                    o.Add(Vision());
+                    if (t.faction == "party" || (t.light != null && !t.lightOff)) o.Add(Vision());
                     if (x.stoppedEarly != null) o.Add(new BoardCmd("interrupt", x.entity) { reason = x.stoppedEarly });
                     break;
                 }
@@ -98,7 +100,7 @@ namespace Aetherfall.View
                 case Ev.EdgeBroken x: o.Add(new BoardCmd("edgeBreak") { key = Str.EdgeKey(x.x, x.y, x.dir) }); o.Add(Vision()); break;
                 case Ev.EdgeRevealed x: o.Add(new BoardCmd("edgeReveal") { key = Str.EdgeKey(x.x, x.y, x.dir) }); break;
                 case Ev.Rolled x: o.Add(new BoardCmd("roll") { sides = x.sides, value = x.value, by = m.turn.active, tag = x.tag }); break;
-                case Ev.EquipmentChanged x: o.Add(new BoardCmd("gear", x.entity) { gear = x.gear?.Copy() }); o.Add(new BoardCmd("budget", x.entity)); break;
+                case Ev.EquipmentChanged x: o.Add(new BoardCmd("gear", x.entity) { gear = x.gear?.Copy(), equipped = x.equipped?.Copy() }); o.Add(new BoardCmd("budget", x.entity)); break;
                 case Ev.Spawned x: o.Add(new BoardCmd("spawn", x.entity.id) { entity = x.entity }); o.Add(Vision()); break;
                 case Ev.Despawned x: o.Add(new BoardCmd("despawn", x.entity)); o.Add(Vision()); break;
                 case Ev.TurnStarted x: o.Add(new BoardCmd("turn", x.entity)); break;
@@ -153,6 +155,13 @@ namespace Aetherfall.View
                 case Ev.PoolSet x: o.Add(new BoardCmd("budget", x.entity)); break;
                 case Ev.ReactionArmed x: o.Add(new BoardCmd("budget", x.entity)); break;
                 case Ev.TurnFlag x: o.Add(new BoardCmd("budget", x.entity)); break;
+                case Ev.Jumped x:
+                {
+                    var t = Token(x.entity);
+                    o.Add(new BoardCmd("leap", x.entity) { at = x.to, facing = t == null ? 0 : Entities.HeadingOf(x.to.x - t.pos.x, x.to.y - t.pos.y, t.facing) });
+                    o.Add(Vision());
+                    break;
+                }
                 case Ev.Teleported x: o.Add(new BoardCmd("blink", x.entity) { at = x.to, ability = x.ability }); o.Add(Vision()); break;
                 case Ev.TempHp x: o.Add(new BoardCmd("budget", x.entity)); break;
                 case Ev.StrikesLeft x: o.Add(new BoardCmd("budget", x.entity)); break;

@@ -63,6 +63,12 @@ namespace Aetherfall.UI
             if (label && s.econ == "bon") face.Add(kit.Sprite("badge_bon_tri", 17, "econ-badge"));
             if (label && s.key != null) face.Add(Kit.Text(s.key, "slot-key"));
             if (s.count != null) face.Add(Kit.Text(s.count, "count"));
+            if (s.cooling > 0)
+            {
+                var veil = Kit.Layer("cooling", Kit.Text(s.cooling + "T", "cooling-turns"));
+                veil.style.width = veil.style.height = size;
+                face.Add(veil);
+            }
             slot.Add(face);
             if (label) slot.Add(Kit.Text(s.name, "slot-name"));
             Kit.Press(slot, () => Use(s));
@@ -162,7 +168,7 @@ namespace Aetherfall.UI
                 toggle.name = "rx-" + r.id;
                 kit.Skin(toggle, r.armed ? "rx_toggle_on" : "rx_toggle_off", 0.45f);
                 toggle.Add(kit.Sprite(r.armed ? "badge_rx_dia" : "pip_slot_off", 15));
-                toggle.Add(Kit.Text($"{r.name}: {(r.armed ? "ON" : "OFF")}", "reaction-label"));
+                toggle.Add(Kit.Text($"{r.name}: {(r.armed ? "ON" : "OFF")}{(r.cooling > 0 ? $" · {r.cooling}T" : "")}", "reaction-label"));
                 var reaction = r;
                 Kit.Press(toggle, () => hud.board.Dispatch(new In.ToggleReaction { entity = b.heroId, reaction = reaction.id, armed = !reaction.armed }), r.reason != null);
                 var tip = r.Tip();

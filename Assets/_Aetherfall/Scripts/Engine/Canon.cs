@@ -13,7 +13,22 @@ namespace Aetherfall.Engine
         private sealed class Member
         {
             public string name;
+            public string quotedPrefix;
             public Func<object, object> get;
+        }
+
+        private static readonly string[] CellKindQuoted = { "\"floor\"", "\"void\"", "\"chasm\"", "\"water\"", "\"difficult\"" };
+
+        private static string QuotedCellKind(CellKind k)
+        {
+            int idx = (int)k;
+            return (uint)idx < (uint)CellKindQuoted.Length ? CellKindQuoted[idx] : "\"" + k.ToString().ToLowerInvariant() + "\"";
+        }
+
+        private static bool IsSortedOrdinalMap(IDictionary map)
+        {
+            var t = map.GetType();
+            return t.IsGenericType && t.GetGenericTypeDefinition() == typeof(SMap<>);
         }
 
         // A cache of each type's members, in name order. Filling it twice gives the same answer, so it is safe to keep.
@@ -29,12 +44,15 @@ namespace Aetherfall.Engine
                 foreach (var f in t.GetFields(BindingFlags.Public | BindingFlags.Instance))
                 {
                     var field = f;
-                    list.Add(new Member { name = field.Name, get = field.GetValue });
+                    var sb = new StringBuilder(field.Name.Length + 3);
+                    Quote(sb, field.Name);
+                    sb.Append(':');
+                    list.Add(new Member { name = field.Name, quotedPrefix = sb.ToString(), get = field.GetValue });
                 }
                 if (typeof(EngineEvent).IsAssignableFrom(t) || typeof(Intent).IsAssignableFrom(t))
                 {
                     var p = t.GetProperty("type");
-                    list.Add(new Member { name = "type", get = o => p.GetValue(o) });
+                    list.Add(new Member { name = "type", quotedPrefix = "\"type\":", get = o => p.GetValue(o) });
                 }
                 list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
                 var members = list.ToArray();
@@ -60,7 +78,15 @@ namespace Aetherfall.Engine
             }
         }
 
-        public static string Hash(object v) => Fnv1a(Stringify(v));
+        public static string Hash(object v)
+        {
+            unchecked
+            {
+                uint h = 0x811c9dc5u;
+                HashValue(ref h, v);
+                return h.ToString("x8", CultureInfo.InvariantCulture);
+            }
+        }
 
         private static void Write(StringBuilder sb, object v)
         {
@@ -75,7 +101,29 @@ namespace Aetherfall.Engine
                 case uint u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
                 case long l: sb.Append(l.ToString(CultureInfo.InvariantCulture)); return;
                 case byte by: sb.Append(Str.Num(by)); return;
-                case CellKind k: Quote(sb, k.ToString().ToLowerInvariant()); return;
+                case CellKind k: sb.Append(QuotedCellKind(k)); return;
+                case CellKind[] cells:
+                {
+                    sb.Append('[');
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        sb.Append(QuotedCellKind(cells[i]));
+                    }
+                    sb.Append(']');
+                    return;
+                }
+                case int[] ints:
+                {
+                    sb.Append('[');
+                    for (int i = 0; i < ints.Length; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        sb.Append(Str.Num(ints[i]));
+                    }
+                    sb.Append(']');
+                    return;
+                }
                 case IDictionary map: WriteMap(sb, map); return;
                 case IEnumerable list:
                 {
@@ -100,8 +148,7 @@ namespace Aetherfall.Engine
                         if (x == null) continue;
                         if (!first) sb.Append(',');
                         first = false;
-                        Quote(sb, m.name);
-                        sb.Append(':');
+                        sb.Append(m.quotedPrefix);
                         Write(sb, x);
                     }
                     sb.Append('}');
@@ -112,21 +159,37 @@ namespace Aetherfall.Engine
 
         private static void WriteMap(StringBuilder sb, IDictionary map)
         {
-            // every map in the state is an SMap; sorting here keeps the promise for any other map too
-            var keys = new List<string>();
-            foreach (var k in map.Keys) keys.Add((string)k);
-            keys.Sort(string.CompareOrdinal);
             sb.Append('{');
             bool first = true;
-            foreach (var k in keys)
+            if (IsSortedOrdinalMap(map))
             {
-                var x = map[k];
-                if (x == null) continue;
-                if (!first) sb.Append(',');
-                first = false;
-                Quote(sb, k);
-                sb.Append(':');
-                Write(sb, x);
+                var en = map.GetEnumerator();
+                while (en.MoveNext())
+                {
+                    var x = en.Value;
+                    if (x == null) continue;
+                    if (!first) sb.Append(',');
+                    first = false;
+                    Quote(sb, (string)en.Key);
+                    sb.Append(':');
+                    Write(sb, x);
+                }
+            }
+            else
+            {
+                var keys = new List<string>(map.Count);
+                foreach (var k in map.Keys) keys.Add((string)k);
+                keys.Sort(string.CompareOrdinal);
+                foreach (var k in keys)
+                {
+                    var x = map[k];
+                    if (x == null) continue;
+                    if (!first) sb.Append(',');
+                    first = false;
+                    Quote(sb, k);
+                    sb.Append(':');
+                    Write(sb, x);
+                }
             }
             sb.Append('}');
         }
@@ -144,6 +207,179 @@ namespace Aetherfall.Engine
                 else sb.Append(c);
             }
             sb.Append('"');
+        }
+
+        private static void HashChar(ref uint h, char c)
+        {
+            unchecked { h ^= c; h *= 0x01000193u; }
+        }
+
+        private static void HashRaw(ref uint h, string s)
+        {
+            unchecked
+            {
+                for (int i = 0; i < s.Length; i++) { h ^= s[i]; h *= 0x01000193u; }
+            }
+        }
+
+        private static void HashLong(ref uint h, long val)
+        {
+            unchecked
+            {
+                if (val == 0) { h ^= '0'; h *= 0x01000193u; return; }
+                ulong u;
+                if (val < 0)
+                {
+                    h ^= '-'; h *= 0x01000193u;
+                    u = (ulong)(-(val + 1)) + 1UL;
+                }
+                else u = (ulong)val;
+                HashUlong(ref h, u);
+            }
+        }
+
+        private static void HashUlong(ref uint h, ulong u)
+        {
+            unchecked
+            {
+                if (u < 10UL) { h ^= (uint)('0' + u); h *= 0x01000193u; return; }
+                ulong div = 1UL;
+                while (u / div >= 10UL) div *= 10UL;
+                while (div > 0UL)
+                {
+                    ulong digit = u / div;
+                    h ^= (uint)('0' + digit);
+                    h *= 0x01000193u;
+                    u -= digit * div;
+                    div /= 10UL;
+                }
+            }
+        }
+
+        private static void HashQuoted(ref uint h, string s)
+        {
+            HashChar(ref h, '"');
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (c == '"' || c == '\\') { HashChar(ref h, '\\'); HashChar(ref h, c); }
+                else if (c == '\n') { HashChar(ref h, '\\'); HashChar(ref h, 'n'); }
+                else if (c == '\r') { HashChar(ref h, '\\'); HashChar(ref h, 'r'); }
+                else if (c == '\t') { HashChar(ref h, '\\'); HashChar(ref h, 't'); }
+                else if (c < 0x20)
+                {
+                    HashChar(ref h, '\\'); HashChar(ref h, 'u');
+                    HashRaw(ref h, ((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                }
+                else HashChar(ref h, c);
+            }
+            HashChar(ref h, '"');
+        }
+
+        private static void HashValue(ref uint h, object v)
+        {
+            switch (v)
+            {
+                case null: HashRaw(ref h, "null"); return;
+                case string s: HashQuoted(ref h, s); return;
+                case bool b: HashRaw(ref h, b ? "true" : "false"); return;
+                case double d: HashRaw(ref h, Str.Num(d)); return;
+                case float f: HashRaw(ref h, Str.Num(f)); return;
+                case int i: HashLong(ref h, i); return;
+                case uint u: HashUlong(ref h, u); return;
+                case long l: HashLong(ref h, l); return;
+                case byte by: HashUlong(ref h, by); return;
+                case CellKind k: HashRaw(ref h, QuotedCellKind(k)); return;
+                case CellKind[] cells:
+                {
+                    HashChar(ref h, '[');
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        if (i > 0) HashChar(ref h, ',');
+                        HashRaw(ref h, QuotedCellKind(cells[i]));
+                    }
+                    HashChar(ref h, ']');
+                    return;
+                }
+                case int[] ints:
+                {
+                    HashChar(ref h, '[');
+                    for (int i = 0; i < ints.Length; i++)
+                    {
+                        if (i > 0) HashChar(ref h, ',');
+                        HashLong(ref h, ints[i]);
+                    }
+                    HashChar(ref h, ']');
+                    return;
+                }
+                case IDictionary map: HashMap(ref h, map); return;
+                case IEnumerable list:
+                {
+                    HashChar(ref h, '[');
+                    bool first = true;
+                    foreach (var item in list)
+                    {
+                        if (!first) HashChar(ref h, ',');
+                        first = false;
+                        HashValue(ref h, item);
+                    }
+                    HashChar(ref h, ']');
+                    return;
+                }
+                default:
+                {
+                    HashChar(ref h, '{');
+                    bool first = true;
+                    foreach (var m in MembersOf(v.GetType()))
+                    {
+                        var x = m.get(v);
+                        if (x == null) continue;
+                        if (!first) HashChar(ref h, ',');
+                        first = false;
+                        HashRaw(ref h, m.quotedPrefix);
+                        HashValue(ref h, x);
+                    }
+                    HashChar(ref h, '}');
+                    return;
+                }
+            }
+        }
+
+        private static void HashMap(ref uint h, IDictionary map)
+        {
+            HashChar(ref h, '{');
+            bool first = true;
+            if (IsSortedOrdinalMap(map))
+            {
+                var en = map.GetEnumerator();
+                while (en.MoveNext())
+                {
+                    var x = en.Value;
+                    if (x == null) continue;
+                    if (!first) HashChar(ref h, ',');
+                    first = false;
+                    HashQuoted(ref h, (string)en.Key);
+                    HashChar(ref h, ':');
+                    HashValue(ref h, x);
+                }
+            }
+            else
+            {
+                var keys = new List<string>(map.Count);
+                foreach (var k in map.Keys) keys.Add((string)k);
+                keys.Sort(string.CompareOrdinal);
+                foreach (var k in keys)
+                {
+                    var x = map[k];
+                    if (x == null) continue;
+                    if (!first) HashChar(ref h, ',');
+                    first = false;
+                    HashQuoted(ref h, k);
+                    HashChar(ref h, ':');
+                    HashValue(ref h, x);
+                }
+            }
+            HashChar(ref h, '}');
         }
     }
 }

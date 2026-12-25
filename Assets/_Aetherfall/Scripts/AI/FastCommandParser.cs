@@ -58,7 +58,8 @@ namespace Aetherfall.AI
             }
 
             Entity Target(string name) => string.IsNullOrEmpty(name) ? null
-                : nearby.Find(e => e.kind != "prop" && ((e.name ?? "").ToLowerInvariant().Contains(name) || e.id.ToLowerInvariant() == name));
+                : nearby.Find(e => e.kind != "prop" && ((e.name ?? "").ToLowerInvariant() == name || e.id.ToLowerInvariant() == name))
+                  ?? nearby.Find(e => e.kind != "prop" && (e.name ?? "").ToLowerInvariant().Contains(name));
             if (cmd.StartsWith("attack "))
             {
                 var t = Target(cmd.Substring(7));

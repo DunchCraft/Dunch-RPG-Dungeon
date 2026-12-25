@@ -12,20 +12,22 @@ namespace Aetherfall.View
         public const float Unseen = 0, Explored = 0.43f, Seen = 1;
 
         static readonly int MapId = Shader.PropertyToID("_AetherFog"), OnId = Shader.PropertyToID("_AetherFogOn"), BoardId = Shader.PropertyToID("_AetherBoard");
+        static readonly int HeightMapId = Shader.PropertyToID("_AetherHeight"), HasHeightId = Shader.PropertyToID("_AetherHasHeight");
 
         GridState grid;
-        Texture2D map;
+        Texture2D map, heightTex;
         byte[] pixels;
         float[] shown, goal;
         bool[] visible, explored;
-        bool dirty;
+        bool dirty, easing;
 
         public Texture2D Map => map;
 
-        public void Setup(GridState value)
+        public void Setup(GridState value, System.Func<double, double, float> sampleGround = null)
         {
             grid = value;
             Kill.Object(map);
+            Kill.Object(heightTex);
             map = new Texture2D(grid.w, grid.h, TextureFormat.R8, false, true) { name = "Fog of war", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var n = grid.w * grid.h;
             pixels = new byte[n]; shown = new float[n]; goal = new float[n]; visible = new bool[n]; explored = new bool[n];
@@ -33,6 +35,22 @@ namespace Aetherfall.View
             Shader.SetGlobalTexture(MapId, map);
             Shader.SetGlobalFloat(OnId, 1);
             Shader.SetGlobalVector(BoardId, new Vector4(1f / (grid.w * Coords.Tile), 1f / (grid.h * Coords.Tile), 0.55f, 0));
+            if (grid.heights != null && grid.heights.Length >= n)
+            {
+                heightTex = new Texture2D(grid.w, grid.h, TextureFormat.RFloat, false, true) { name = "Terrain height", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var hData = new float[n];
+                for (int y = 0; y < grid.h; y++)
+                    for (int x = 0; x < grid.w; x++)
+                        hData[y * grid.w + x] = sampleGround != null ? sampleGround(x, y) : grid.heights[y * grid.w + x] * 0.01f;
+                heightTex.SetPixelData(hData, 0);
+                heightTex.Apply(false, true);
+                Shader.SetGlobalTexture(HeightMapId, heightTex);
+                Shader.SetGlobalFloat(HasHeightId, 1f);
+            }
+            else
+            {
+                Shader.SetGlobalFloat(HasHeightId, 0f);
+            }
         }
 
         bool In(int x, int y) => grid != null && x >= 0 && y >= 0 && x < grid.w && y < grid.h;
@@ -69,20 +87,27 @@ namespace Aetherfall.View
                     }
                 goal[i] = v;
                 if (instant) shown[i] = v;
+                else if (shown[i] != v) easing = true;
             }
             dirty = true;
         }
 
         public void Tick(float dt)
         {
-            if (grid == null) return;
-            var k = Mathf.Min(1, dt * 4);
-            for (var i = 0; i < shown.Length; i++)
+            if (grid == null || (!easing && !dirty)) return;
+            if (easing)
             {
-                if (shown[i] == goal[i]) continue;
-                shown[i] += (goal[i] - shown[i]) * k;
-                if (Mathf.Abs(goal[i] - shown[i]) < 0.005f) shown[i] = goal[i];
-                dirty = true;
+                var k = Mathf.Min(1, dt * 4);
+                bool stillEasing = false;
+                for (var i = 0; i < shown.Length; i++)
+                {
+                    if (shown[i] == goal[i]) continue;
+                    shown[i] += (goal[i] - shown[i]) * k;
+                    if (Mathf.Abs(goal[i] - shown[i]) < 0.005f) shown[i] = goal[i];
+                    else stillEasing = true;
+                    dirty = true;
+                }
+                easing = stillEasing;
             }
             if (dirty) Upload();
         }
@@ -98,7 +123,9 @@ namespace Aetherfall.View
         void OnDestroy()
         {
             Shader.SetGlobalFloat(OnId, 0);
+            Shader.SetGlobalFloat(HasHeightId, 0);
             Kill.Object(map);
+            Kill.Object(heightTex);
         }
     }
 }

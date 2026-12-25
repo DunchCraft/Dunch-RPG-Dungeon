@@ -194,6 +194,10 @@ namespace Aetherfall.Engine
         public string classId;
         public int level;
         public SMap<Pool> pools = new SMap<Pool>();
+        /// <summary>ability id -> the owner's turns left before it can be used again; only a fight counts them</summary>
+        public SMap<int> cooldowns = new SMap<int>();
+        /// <summary>the round cooldowns last counted down, so delaying a turn does not count it twice</summary>
+        public int? tickedRound;
         public List<string> abilities = new List<string>();
         public SMap<bool> reactionsArmed = new SMap<bool>();
         public int hitDie;
@@ -202,6 +206,7 @@ namespace Aetherfall.Engine
         {
             var k = (ClassKit)MemberwiseClone();
             k.pools = pools.Copy(p => p.Copy()); k.abilities = new List<string>(abilities); k.reactionsArmed = reactionsArmed.Copy();
+            k.cooldowns = cooldowns?.Copy() ?? new SMap<int>();
             return k;
         }
     }
@@ -291,6 +296,8 @@ namespace Aetherfall.Engine
     public sealed class Entity
     {
         public List<string> talents;
+        /// <summary>lasting wounds: healing cannot raise hp above maxHp - trauma (heroes only; see Trauma)</summary>
+        public int? trauma;
         /// <summary>slot -> item id</summary>
         public SMap<string> equipped;
         public Persona persona;
@@ -299,6 +306,8 @@ namespace Aetherfall.Engine
         public string kind;
         /// <summary>asset id from the manifest; informational for the engine</summary>
         public string asset;
+        /// <summary>a hero's chosen sex, build and hair, or null for the class's own; the rules never read it</summary>
+        public string look;
         public string name;
         /// <summary>party, hostile or neutral</summary>
         public string faction;
@@ -408,19 +417,23 @@ namespace Aetherfall.Engine
         public int w, h;
         /// <summary>row-major cells; never changed after a room is built, so copies share the array</summary>
         public CellKind[] cells;
+        /// <summary>optional row-major ground heights in centimetres; null on flat boards, shared across copies</summary>
+        public int[] heights;
         public SMap<Edge> edges = new SMap<Edge>();
         public string roomId;
         public string name;
         /// <summary>room boxes on stitched and seeded floors, so rules can tell which chamber a tile is in</summary>
         public List<RoomBox> rooms;
-        public GridState Copy() => new GridState { w = w, h = h, cells = cells, edges = edges.Copy(e => e.Copy()), roomId = roomId, name = name, rooms = rooms, cache = cache };
+        public GridState Copy() => new GridState { w = w, h = h, cells = cells, heights = heights, edges = edges.Copy(e => e.Copy()), roomId = roomId, name = name, rooms = rooms, cache = cache };
     }
 
     public sealed class Build
     {
         public SMap<string> equipped = new SMap<string>();
         public List<string> talents = new List<string>();
-        public Build Copy() => new Build { equipped = equipped.Copy(), talents = new List<string>(talents) };
+        /// <summary>the class that wore it; null in saves from before parties could be rebuilt</summary>
+        public string classId;
+        public Build Copy() => new Build { equipped = equipped.Copy(), talents = new List<string>(talents), classId = classId };
     }
 
     public sealed class TurnState
@@ -441,6 +454,8 @@ namespace Aetherfall.Engine
         public SMap<int> stuntUses;
         /// <summary>chambers (and single objects, 'room:object') already searched</summary>
         public SMap<bool> searchedRooms;
+        /// <summary>short rests taken since the last long rest (capped at Abils.MaxShortRests)</summary>
+        public int shortRestsUsed;
         public int version = 1;
         public long seed;
         public RngState rng;
@@ -483,6 +498,7 @@ namespace Aetherfall.Engine
             parley = parley?.Copy(),
             stuntUses = stuntUses?.Copy(),
             searchedRooms = searchedRooms?.Copy(),
+            shortRestsUsed = shortRestsUsed,
             version = version,
             seed = seed,
             rng = rng.Copy(),

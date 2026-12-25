@@ -129,6 +129,7 @@ namespace Aetherfall.AI
             if (n == null) return null;
             var challenged = update == null && events.OfType<Ev.NpcChallenged>().Any(e => e.entity == npcId);
             var priest = n.archetype == "cult_cinder_priest";
+            var outdoor = !priest && Bands.Of(n) != null;
             var v = n.persona;
             var actor = update?.actor ?? start?.parley.initiator ?? end?.actor;
             var speaker = s.E(actor)?.name ?? "Party";
@@ -136,12 +137,12 @@ namespace Aetherfall.AI
             var said = !string.IsNullOrEmpty(update?.prompt) ? update.prompt : approach != null ? HeroLine(approach) : start != null && !challenged ? "A word, if you will." : "";
             var disposition = p?.disposition ?? v?.disposition ?? "wary";
             string greeting;
-            if (challenged) greeting = priest ? "Halt! State your business or face the flame!" : "Halt! Who goes there? State your business!";
+            if (challenged) greeting = priest ? "Halt! State your business or face the flame!" : outdoor ? "Hold the road! State your business before you come any closer!" : "Halt! Who goes there? State your business!";
             else if (disposition == "hostile") greeting = "One word. Choose it well.";
             else if (disposition == "neutral") greeting = priest ? "The censer still burns. Speak." : "I’m listening. Keep it quiet.";
             else if (disposition == "friendly") greeting = "You may pass.";
             else if (disposition == "yielding") greeting = "I yield.";
-            else greeting = priest ? "Keep your hands where the flame can see them. What tribute do you bring?" : "Halt. No one passes my watch without the lord’s seal.";
+            else greeting = priest ? "Keep your hands where the flame can see them. What tribute do you bring?" : outdoor ? "Easy there. This stretch of country is spoken for." : "Halt. No one passes my watch without the lord’s seal.";
 
             Voice friend = null;
             if (n.faction == "neutral" && !(v?.challenged ?? false) && !Tavern.TryGetValue(n.id, out friend)) friend = n.kind == "npc" ? Plain : null;
@@ -150,9 +151,9 @@ namespace Aetherfall.AI
             {
                 switch (outcome)
                 {
-                    case "combat": return priest ? "To me, guardians! Feed the flame!" : "Intruders! Sound the alarm!";
+                    case "combat": return priest ? "To me, guardians! Feed the flame!" : outdoor ? "Up blades! Take them!" : "Intruders! Sound the alarm!";
                     case "interrupted": return "Treachery!";
-                    case "left": return priest ? "The ashes remember." : "Go, before the watch changes.";
+                    case "left": return priest ? "The ashes remember." : outdoor ? "Keep moving while your luck holds." : "Go, before the watch changes.";
                     case "out_of_range": return "Their voice fades down the passage.";
                     case "stood_down": return priest ? "The dead can keep their own vigil. Pass in peace." : "All right. I never saw you.";
                     default: return priest ? "I lay down the censer. Spare me." : "Take the post! Just leave me my life.";
@@ -160,13 +161,13 @@ namespace Aetherfall.AI
             }
             var reply = end != null ? Ending(end.outcome) : greeting;
             var band = events.OfType<Ev.FactionChanged>().Any(e => e.faction == "neutral" && e.calmedBy == npcId && e.entity != npcId);
-            if (end != null && band && friend == null) reply += priest ? " Guardians, lower your blades." : " You heard me, bones: stand down.";
+            if (end != null && band && friend == null) reply += priest ? " Guardians, lower your blades." : outdoor ? " Stand down, all of you—let them pass." : " You heard me, bones: stand down.";
             if (end == null && approach != null && p != null)
             {
                 if (p.lastOutcome == "rebuffed") reply = priest ? "Empty words. My incense burns low." : "That story won’t hold. Don’t try my patience.";
-                else if (approach == "read_intent") reply = priest ? "Even the dead outrank me here. And I’ve barely a drop of oil left." : "No food for two days. If I abandon my watch, Vaelen will bind my soul.";
+                else if (approach == "read_intent") reply = priest ? "Even the dead outrank me here. And I’ve barely a drop of oil left." : outdoor ? "Pay’s late and supplies are thin. Nobody here wants to bleed for an empty strongbox." : "No food for two days. If I abandon my watch, Vaelen will bind my soul.";
                 else if (approach == "offer_item") reply = priest ? "A worthy offering. I’ll hear you out." : "For me? It’s been a long watch. Go on.";
-                else if (approach == "deceive") reply = priest ? "That does sound like the old oath. Who sealed the writ?" : "Relief already? Tell me who gave the order.";
+                else if (approach == "deceive") reply = priest ? "That does sound like the old oath. Who sealed the writ?" : outdoor ? "Orders from Highcairn? Let’s hear who sent you." : "Relief already? Tell me who gave the order.";
                 else if (approach == "intimidate") reply = priest ? "Keep that blade away from the censer." : "Easy now. You’ve made your point.";
                 else reply = priest ? "Perhaps the living owe each other that much." : "Maybe there’s a way past this after all.";
             }

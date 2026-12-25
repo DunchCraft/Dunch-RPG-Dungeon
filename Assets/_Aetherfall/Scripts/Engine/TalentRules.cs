@@ -10,7 +10,7 @@ namespace Aetherfall.Engine
         /// <summary>Talents that enlarge a pool.</summary>
         public static readonly (string talent, string pool, int amount)[] PoolTalents =
         {
-            ("ftr_ay_3", "maneuver_dice", 1), ("rog_ay_3", "guile", 1), ("clr_ay_3", "faith", 1), ("wiz_ay_1", "arcane_ward", 4),
+            ("rog_ay_3", "guile", 1), ("wiz_ay_1", "arcane_ward", 4),
         };
 
         /// <summary>The points a level needs before a tier opens: tier 1 at level 2, tier 2 at 3, tier 3 at 5.</summary>

@@ -133,8 +133,9 @@ namespace Aetherfall.Tests.EditMode
             Assert.That(Grid.RoomKeyAt(mini.grid, new Tile(6, 18)), Is.EqualTo("t06_pillared_crypt"));
             var layout = FloorBuilder.Build(42);
             var st = new Store(Encounters.BuildFloorEncounter(layout, new FloorOptions { level = 1, seed = 42 }));
-            Assert.That(st.state.grid.rooms, Has.Count.EqualTo(7));
-            Search(st);
+            // every chamber has its box, and the passages count as part of one or another
+            Assert.That(st.state.grid.rooms.Select(r => r.id).Distinct(), Is.EquivalentTo(layout.rooms.Select(r => r.id)));
+            Search(st, "hero_1");
             Assert.That(st.state.searchedRooms.Keys, Is.EqualTo(new[] { layout.rooms[0].id }));
         }
     }
@@ -290,7 +291,7 @@ namespace Aetherfall.Tests.EditMode
             var st = new Store(Encounters.BuildEncounter(RoomCatalog.Get(id), 3));
             var speaker = st.state.entities.Values.First(e => e.persona != null).pos;
             foreach (var (dx, dy) in new[] { (2, 0), (-2, 0), (0, 2), (0, -2), (1, 0), (0, 1), (-1, 0), (0, -1) })
-                if (st.state.mode == "free_roam" && st.state.parley == null) st.Move("fighter", speaker.x + dx, speaker.y + dy);
+                if (st.state.mode == "free_roam" && st.state.parley == null) st.Move("hero_1", speaker.x + dx, speaker.y + dy);
             Assert.That(st.state.mode, Is.EqualTo("free_roam"));
             Assert.That(st.state.parley, Is.Not.Null);
         }

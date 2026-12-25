@@ -9,13 +9,19 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Aetherfall.Engine;
 
 namespace Aetherfall.Net
 {
-    public sealed class LocalLoopbackTransport : ReplicaTransport
+    public sealed class LocalLoopbackTransport : ReplicaTransport, IRejoinable
     {
-        LocalLoopbackTransport(IPeerLink link, string uid, bool creator) : base(link, uid, creator) { }
+        public string Code { get; }
+        public float Patience => 1;
+
+        LocalLoopbackTransport(IPeerLink link, string code, string uid, bool creator) : base(link, uid, creator) => Code = code;
+
+        public Task<ITableTransport> Rejoin() => Task.FromResult<ITableTransport>(Join(Code, Uid));
 
         /// <summary>The port a room code listens on.</summary>
         public static int PortFor(string code) => 42000 + (int)(Convert.ToUInt32(Canon.Fnv1a(code.ToUpperInvariant()), 16) % 4000);
@@ -26,14 +32,14 @@ namespace Aetherfall.Net
         public static LocalLoopbackTransport Host(string code)
         {
             var link = LoopbackLink.Listen(PortFor(code));
-            return link == null ? null : new LocalLoopbackTransport(link, NewUid(), true);
+            return link == null ? null : new LocalLoopbackTransport(link, code, NewUid(), true);
         }
 
         /// <summary>Null when nobody is listening on this code.</summary>
-        public static LocalLoopbackTransport Join(string code)
+        public static LocalLoopbackTransport Join(string code, string uid = null)
         {
             var link = LoopbackLink.Connect(PortFor(code));
-            return link == null ? null : new LocalLoopbackTransport(link, NewUid(), false);
+            return link == null ? null : new LocalLoopbackTransport(link, code, uid ?? NewUid(), false);
         }
     }
 
@@ -55,9 +61,12 @@ namespace Aetherfall.Net
         TcpListener listener;
         volatile bool open = true;
         long retryAt;
+        int epoch;
+        volatile string fault;
 
         public bool Open => open;
-        public string Fault => null;
+        public string Fault => fault;
+        public int Epoch => epoch;
         public bool IsHub => listener != null;
 
         LoopbackLink(int port) => this.port = port;
@@ -188,18 +197,29 @@ namespace Aetherfall.Net
                 orphaned = listener == null && peers.Count == 0;
             }
             var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            if (open && orphaned && now >= retryAt)
+            if (open && fault == null && orphaned && now >= retryAt)
             {
                 retryAt = now + 500;
-                if (!TryListen()) TryConnect();
+                if (TryListen() || TryConnect()) epoch++;
             }
             while (inbox.TryDequeue(out var text)) receive(text);
+        }
+
+        public void Sever()
+        {
+            fault = "Lost the connection";
+            Unplug();
         }
 
         public void Dispose()
         {
             if (!open) return;
             open = false;
+            Unplug();
+        }
+
+        void Unplug()
+        {
             listener?.Stop();
             listener = null;
             lock (peers)

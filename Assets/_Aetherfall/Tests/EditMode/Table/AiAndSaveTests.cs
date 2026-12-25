@@ -101,9 +101,9 @@ namespace Aetherfall.Tests.EditMode
             var state = Encounters.BuildFloorEncounter(layout, new FloorOptions { seed = 731 });
             return new SoloSave
             {
-                savedAt = 1, guideSeen = true, carryover = Campaign.Extract(state), partyLevel = 1,
+                savedAt = 1, guideSeen = true, carryover = Campaign.Extract(state), roster = Party.Default(), partyLevel = 1,
                 scenario = new SaveScenario { roomKey = "floor", seed = 731, encounterTier = "standard" },
-                activeRun = new SavedRun { seed = 731, state = state, visited = new List<string> { layout.rooms[0].id } },
+                activeRun = new SavedRun { seed = 731, state = state, visited = new List<string> { layout.rooms[0].id }, layout = FloorBuilder.Version },
             };
         }
 
@@ -115,6 +115,19 @@ namespace Aetherfall.Tests.EditMode
             Assert.That(back, Is.Not.Null);
             Assert.That(Canon.Hash(back.activeRun.state), Is.EqualTo(Canon.Hash(save.activeRun.state)));
             Assert.That(back.activeRun.visited, Is.EqualTo(save.activeRun.visited));
+        }
+
+        [Test]
+        public void AFloorFromTheOldBuilderIsLetGoButTheCompanyKeepsItsGear()
+        {
+            var save = FloorSave();
+            save.activeRun.layout = 0;
+            save.carryover.stash["potion_greater"] = 3;
+            var back = SaveCodec.Read(SaveCodec.Write(save));
+            Assert.That(back.activeRun, Is.Null);
+            Assert.That(back.RetiredRun, Is.True);
+            Assert.That(back.carryover.stash.Get("potion_greater"), Is.EqualTo(3));
+            Assert.That(SaveCodec.Write(back), Does.Not.Contain("etiredRun"));
         }
 
         [Test]

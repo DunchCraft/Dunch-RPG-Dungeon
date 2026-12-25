@@ -40,6 +40,7 @@ namespace Aetherfall.EditorTools
             ("dash", "cunning_dash"), ("disengage", "cunning_disengage"), ("dodge", "uncanny_dodge"), ("hide", "cunning_hide"), ("shove", "maneuver_push"),
             ("trip", "maneuver_trip"), ("throw", "alchemist_fire"), ("heal", "potion"), ("stabilize", "healing_word"), ("help", "guidance"),
             ("arcane_ward", "shield_spell"), ("cinder_bolt", "fire_bolt"), ("ignite_shroud", "fireball"), ("cult_fire_flask", "alchemist_fire"), ("extra_attack", "riposte"),
+            ("feinting_strike", "sneak_attack"),
         };
         static readonly string[] DollSlots = "helm cloak armor gloves boots amulet ring main_hand off_hand belt".Split(' ');
         static readonly (string name, string mesh)[] ItemRenders =
@@ -504,9 +505,11 @@ namespace Aetherfall.EditorTools
                 return e;
             }
             foreach (var cls in new[] { "fighter", "rogue", "cleric", "wizard" }) yield return (cls, Armed(Creatures.Hero(cls, at, 1)));
-            foreach (var lead in new[] { "fighter", "wizard" })
+            // saves from before the party builder may still hold a hired healer or blade
+            foreach (var cls in new[] { "cleric", "fighter" })
             {
-                var e = Armed(Encounters.Hireling(lead, at, 1));
+                var e = Armed(Creatures.Hero(cls, at, 1, "hireling"));
+                if (cls == "fighter") e.light = null;
                 yield return ("hire_" + e.asset, e);
             }
             foreach (var kind in new[] { "bone_thrall", "crypt_longbowman", "ossuary_shield_guard", "cult_initiate", "cult_cinder_priest", "cistern_ooze", "treasure_mimic", "poltergeist_blade_swarm", "gloom_wisp_lantern", "vaelen_ashcrown" })
@@ -615,6 +618,9 @@ namespace Aetherfall.EditorTools
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             panel.scale = 1;
             panel.sortingOrder = 10;
+            var atlas = panel.dynamicAtlasSettings;
+            atlas.maxSubTextureSize = 256;
+            panel.dynamicAtlasSettings = atlas;
             EditorUtility.SetDirty(panel);
 
             var assets = AssetDatabase.LoadAssetAtPath<UiAssets>(AssetsPath);

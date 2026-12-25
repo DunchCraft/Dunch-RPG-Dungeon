@@ -2,7 +2,7 @@
 //  - reads the latest snapshot and replays only the events after it,
 //  - takes events in any order, holding the ones that arrive ahead of a gap, so its mirror matches the host's state,
 //  - compares its hash with the host's heartbeat and re-reads the snapshot on a mismatch or a gap that will not close,
-//  - sends intents with stable ids (resent unchanged after a reconnect; the host drops repeats),
+//  - sends intents with stable ids (resent unchanged when unanswered or after a reconnect; the host drops repeats),
 //  - takes over as host when the host has been gone past the grace window and this peer has been seated longest.
 using System;
 using System.Collections.Generic;
@@ -37,6 +37,9 @@ namespace Aetherfall.Net
 
     public sealed class ClientSession
     {
+        /// <summary>how long an unanswered request waits before it is sent again, and how many times it is</summary>
+        public const long ResendMs = 6000;
+        const int Resends = 3;
         public ITableTransport Db { get; private set; }
         public EngineState Mirror { get; private set; }
         public RoomMeta Meta { get; private set; }
@@ -55,6 +58,7 @@ namespace Aetherfall.Net
         readonly Dictionary<string, IntentEnvelope> pending = new Dictionary<string, IntentEnvelope>(StringComparer.Ordinal);
         readonly SortedDictionary<int, StoredEvent> ahead = new SortedDictionary<int, StoredEvent>();
         readonly List<string> seenIntents = new List<string>();
+        readonly Dictionary<string, int> resent = new Dictionary<string, int>(StringComparer.Ordinal);
         readonly List<IDisposable> subscriptions = new List<IDisposable>();
         IDisposable eventSubscription, timer;
         long? gapSince, hostGoneSince;
@@ -117,6 +121,11 @@ namespace Aetherfall.Net
         public async Task Reconnect(ITableTransport db)
         {
             StopListening();
+            // whoever hosts now is for the room to say: a seat that was host takes it up again only if the room still says so
+            Host?.Stop();
+            Host = null;
+            claiming = false;
+            hydrating = false;
             Db = db;
             await Join();
             foreach (var envelope in pending.Values.OrderBy(e => e.intentId, StringComparer.Ordinal).ToList())
@@ -138,6 +147,19 @@ namespace Aetherfall.Net
             if (IsHost) Run(SubmitToSelf(envelope));
             else Run(Db.Push("intents", TableTransport.Token(envelope)));
             return envelope.intentId;
+        }
+
+        /// <summary>A request nothing came back for may have been lost on the way: send it again, a few times.</summary>
+        void Resend(long now)
+        {
+            foreach (var envelope in pending.Values.OrderBy(e => e.intentId, StringComparer.Ordinal).ToList())
+            {
+                resent.TryGetValue(envelope.intentId, out var times);
+                if (now - envelope.sentAt < ResendMs * (times + 1)) continue;
+                if (times >= Resends) { pending.Remove(envelope.intentId); resent.Remove(envelope.intentId); continue; }
+                resent[envelope.intentId] = times + 1;
+                Run(Db.Push("intents", TableTransport.Token(envelope)));
+            }
         }
 
         async Task SubmitToSelf(IntentEnvelope envelope)
@@ -199,8 +221,9 @@ namespace Aetherfall.Net
             {
                 ahead.Remove(Mirror.seq + 1);
                 var before = Mirror.seq;
-                Reducer.Apply(Mirror, Codec.Read<EngineEvent>(next.j));
-                applied.Add(Codec.Read<EngineEvent>(next.j));
+                var ev = Codec.Read<EngineEvent>(next.j);
+                Reducer.Apply(Mirror, ev);
+                applied.Add(ev);
                 if (Mirror.seq == before) break;
                 CheckHash();
                 if (hydrating) return;
@@ -266,6 +289,7 @@ namespace Aetherfall.Net
                     if (now - hostGoneSince.Value >= options.graceMs && LongestConnected(host)) Run(ClaimHost(host));
                 }
                 else hostGoneSince = null;
+                if (!IsHost && !hydrating) Resend(now);
                 Watch();
             });
         }

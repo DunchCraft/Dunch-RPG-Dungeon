@@ -628,6 +628,62 @@
     "container",
     "cover_half"
    ]
+  },
+  "wld_cart": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_cart_dungeon_01.fbx",
+   "tags": [
+    "cart",
+    "cover_half"
+   ]
+  },
+  "wld_cart_barrels": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_cart_barrel_dungeon.fbx",
+   "tags": [
+    "cart",
+    "cover_full"
+   ]
+  },
+  "wld_well": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_well_dungeon_01.fbx",
+   "tags": [
+    "well",
+    "cover_half"
+   ],
+   "matOverride": {
+    "M_MOD_Wall_01_v1": "M_ENV_MOD_Wall"
+   }
+  },
+  "wld_bridge_a": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_woodbridge_dungeon_01.fbx",
+   "tags": [
+    "bridge"
+   ]
+  },
+  "wld_bridge_b": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_woodbridge_dungeon_02.fbx",
+   "tags": [
+    "bridge"
+   ]
+  },
+  "wld_flag_a": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_flag_dungeon_01.fbx",
+   "tags": [
+    "banner",
+    "deco"
+   ]
+  },
+  "wld_planks": {
+   "pack": "dungeon",
+   "src": "Fantastic Dungeon Pack/3d/props/SM_PROP_planks_dungeon_01.fbx",
+   "tags": [
+    "deco"
+   ]
   }
  },
  "wild": {
@@ -674,7 +730,8 @@
    ],
    "shared": true
   },
-  "wld_boulder_a": {"look": "rock", 
+  "wld_boulder_a": {
+   "look": "rock",
    "pack": "wild",
    "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_01.fbx",
    "tags": [
@@ -683,7 +740,8 @@
    ],
    "size": 1024
   },
-  "wld_boulder_b": {"look": "rock", 
+  "wld_boulder_b": {
+   "look": "rock",
    "pack": "wild",
    "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_03.fbx",
    "tags": [
@@ -692,7 +750,8 @@
    ],
    "size": 1024
   },
-  "wld_boulder_c": {"look": "rock", 
+  "wld_boulder_c": {
+   "look": "rock",
    "pack": "wild",
    "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_05.fbx",
    "tags": [
@@ -701,7 +760,8 @@
    ],
    "size": 1024
   },
-  "wld_boulder_d": {"look": "rock", 
+  "wld_boulder_d": {
+   "look": "rock",
    "pack": "wild",
    "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_07.fbx",
    "tags": [
@@ -802,11 +862,118 @@
     "light"
    ]
   },
-  "wld_pot": {"look": "rock", 
+  "wld_pot": {
+   "look": "rock",
    "pack": "wild",
    "src": "Story Wildlands Bundle/3d/props/SM_PROP_pot_01.fbx",
    "tags": [
     "camp"
+   ]
+  },
+  "wld_tree_pine_c": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_pine_02.fbx",
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "shared": true
+  },
+  "wld_tree_birch_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_birch_03.fbx",
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "shared": true
+  },
+  "wld_tree_birch_c": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_tree_birch_06.fbx",
+   "tags": [
+    "tree",
+    "blocks_los"
+   ],
+   "shared": true
+  },
+  "wld_cliff_a": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_cliff_01.fbx",
+   "tags": [
+    "cliff",
+    "blocks_los",
+    "cover_full"
+   ],
+   "shared": true
+  },
+  "wld_cliff_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_stone_cliff_02.fbx",
+   "tags": [
+    "cliff",
+    "blocks_los",
+    "cover_full"
+   ],
+   "shared": true
+  },
+  "wld_grass_a": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_grass_01.fbx",
+   "tags": [
+    "deco",
+    "grass"
+   ],
+   "shared": true
+  },
+  "wld_grass_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_grass_02.fbx",
+   "tags": [
+    "deco",
+    "grass"
+   ],
+   "shared": true
+  },
+  "wld_flower_a": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_flower_01.fbx",
+   "tags": [
+    "deco"
+   ],
+   "shared": true
+  },
+  "wld_flower_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_flower_03.fbx",
+   "tags": [
+    "deco"
+   ],
+   "shared": true
+  },
+  "wld_bush_c": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/environment/SM_ENV_PLANT_bush_07.fbx",
+   "tags": [
+    "bush",
+    "cover_half"
+   ],
+   "shared": true
+  },
+  "wld_signpost": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_sign_01.fbx",
+   "tags": [
+    "camp",
+    "deco"
+   ]
+  },
+  "wld_fence_b": {
+   "pack": "wild",
+   "src": "Story Wildlands Bundle/3d/props/SM_PROP_fence_02.fbx",
+   "tags": [
+    "camp",
+    "cover_half"
    ]
   }
  },
@@ -823,7 +990,13 @@
   "M_PROP_bones": "T_PROP_skeleton_deer",
   "M_PROP_tools": "T_PROP_tools_01",
   "M_woodplanks": "T_woodplanks",
-  "M_PROP_metal": "T_PROP_oil"
+  "M_PROP_metal": "T_PROP_oil",
+  "M_ground_grass": "T_ENV_TERRAIN_grass_03",
+  "M_ground_dirt": "T_ENV_TERRAIN_dirtgravel",
+  "M_PLANT_grass_01": "T_ENV_PLANT_grass_01",
+  "M_PLANT_grass_02": "T_ENV_PLANT_grass_02",
+  "M_PLANT_grass_03": "T_ENV_PLANT_grass_03",
+  "M_PROP_metalsign": "T_PROP_signs"
  },
  "shared": {
   "env_wall_01_v1": {
@@ -883,12 +1056,50 @@
    "pack": "wild",
    "material": "M_ENV_PLANT_bush_01",
    "size": 1024
+  },
+  "env_ground_grass": {
+   "pack": "wild",
+   "material": "M_ground_grass",
+   "size": 1024
+  },
+  "env_ground_dirt": {
+   "pack": "wild",
+   "material": "M_ground_dirt",
+   "size": 1024
+  },
+  "env_stone_cliff_01": {
+   "pack": "wild",
+   "material": "M_ENV_stone_cliff_01",
+   "size": 1024
+  },
+  "env_stone_cliff_02": {
+   "pack": "wild",
+   "material": "M_ENV_stone_cliff_02",
+   "size": 1024
+  },
+  "env_plant_grass_01": {
+   "pack": "wild",
+   "material": "M_ENV_PLANT_grass_01",
+   "size": 512
+  },
+  "env_plant_grass_02": {
+   "pack": "wild",
+   "material": "M_ENV_PLANT_grass_02",
+   "size": 512
+  },
+  "env_plant_flowers": {
+   "pack": "wild",
+   "material": "M_ENV_PLANT_flowers",
+   "size": 512
   }
  },
  "alphaSets": [
   "env_tree_leaves_01",
   "env_tree_leaves_02",
-  "env_plant_bush_01"
+  "env_plant_bush_01",
+  "env_plant_grass_01",
+  "env_plant_grass_02",
+  "env_plant_flowers"
  ],
  "chars": {
   "chr_pc_fighter": {
@@ -1280,6 +1491,43 @@
    },
    "weaponParts": [],
    "bodyClass": "stone"
+  },
+  "chr_npc_guard_m": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Fighter.fbx",
+   "kind": "hero",
+   "body": "bodyColor1",
+   "objects": "objectColor6",
+   "right": "w_spear",
+   "left": "w_roundshield"
+  },
+  "chr_npc_guard_f": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Fighter.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor6",
+   "right": "w_spear",
+   "left": "w_roundshield"
+  },
+  "chr_en_bandit": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Hunter.fbx",
+   "kind": "hero",
+   "body": "bodyColor3",
+   "objects": "objectColor9",
+   "right": "w_axe"
+  },
+  "chr_en_bandit_archer": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\F_Hunter.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor4",
+   "left": "w_bow"
+  },
+  "chr_en_deserter": {
+   "src": "LowPolyMedievalFantasyHeroes\\BasicHeroes\\M_Swordsman.fbx",
+   "kind": "hero",
+   "body": "bodyColor2",
+   "objects": "objectColor13",
+   "right": "w_shortsword"
   }
  },
  "headwearColors": {

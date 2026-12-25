@@ -37,7 +37,7 @@ namespace Aetherfall.Engine
     {
         /// <summary>melee reach, how close a hidden thing must be to be noticed, and how finely a walk is sampled</summary>
         public const double Melee = 1.45, Notice = 2.2, Sample = 0.2;
-        private const int Footstep = 3;
+        internal const int Footstep = 3;
 
         /// <summary>The spots a straight leg is checked at, ending exactly on its corner.</summary>
         public static List<Tile> Samples(Tile a, Tile b)
@@ -50,13 +50,17 @@ namespace Aetherfall.Engine
         }
 
         /// <summary>May `o` make an opportunity attack on this mover at all, right now?</summary>
-        private static bool Threatens(EngineState s, Entity mover, Entity o) =>
-            o != null && o.id != mover.id && Entities.IsCreature(o) && (o.hp ?? 1) > 0 && Entities.Relation(mover, o) == "enemy"
-            && !(o.surprised || (Awareness.IsWatcher(o) && o.awareness != "ALERT") || o.attack == null || (o.attack.range ?? 0) != 0 || Conditions.IsOut(o) || Conditions.Has(o, "stunned") || o.dead)
-            && (s.turn.res.Get(o.id) ?? Resources.Fresh()).reaction >= 1;
+        private static bool Threatens(EngineState s, Entity mover, Entity o)
+        {
+            if (o == null || o.id == mover.id || !Entities.IsCreature(o) || (o.hp ?? 1) <= 0 || Entities.Relation(mover, o) != "enemy") return false;
+            if (o.surprised || (Awareness.IsWatcher(o) && o.awareness != "ALERT") || Conditions.IsOut(o) || Conditions.Has(o, "stunned") || o.dead) return false;
+            if (o.equipped == null && o.attack == null) return false;
+            if (Combat.IsRanged(Combat.WeaponOf(o))) return false;
+            return (s.turn.res.Get(o.id) ?? Resources.Fresh()).reaction >= 1;
+        }
 
         private static bool LeavesReach(EngineState s, Tile cur, Tile next, Entity o) =>
-            cur.Dist(o.pos) <= Melee && next.Dist(o.pos) > Melee && Los.CanReach(s, cur, o.pos);
+            cur.Dist(o.pos) <= Melee && next.Dist(o.pos) > Melee && !Grid.IsCliff(s.grid, cur, o.pos) && Los.CanReach(s, cur, o.pos);
 
         private static bool Provokable(EngineState s, Entity mover) =>
             s.mode == "tactical" && !mover.hidden && !(s.turn.res.Get(mover.id)?.disengaged ?? false);
@@ -81,6 +85,20 @@ namespace Aetherfall.Engine
                     cur = next;
                 }
                 from = corner;
+            }
+            return found;
+        }
+
+        /// <summary>Who would strike a jumper at take-off: only those whose reach it leaves in one bound.</summary>
+        public static List<Provocation> LeapProvocations(EngineState s, string moverId, Tile to)
+        {
+            var found = new List<Provocation>();
+            var mover = s.E(moverId);
+            if (mover == null || !Provokable(s, mover)) return found;
+            foreach (var id in s.entities.KeyList())
+            {
+                var o = s.E(id);
+                if (Threatens(s, mover, o) && LeavesReach(s, mover.pos, to, o)) found.Add(new Provocation { by = id, at = mover.pos });
             }
             return found;
         }
@@ -112,6 +130,18 @@ namespace Aetherfall.Engine
             return stop;
         }
 
+        /// <summary>
+        /// The same interruptions as a walk, but only where the jumper takes off (opportunity attacks) and lands (traps,
+        /// ground, watchers). The caller has checked the arc and paid for it.
+        /// </summary>
+        public static string Leap(Sim sim, string moverId, Tile to)
+        {
+            var old = sim.s.entities[moverId].glimpsedBy;
+            var stop = new Walk(sim, moverId, new List<Tile> { to }, new SMap<double>()) { leap = true }.Run();
+            if (old != null) sim.Emit(new Ev.Glimpsed { entity = moverId });
+            return stop;
+        }
+
         /// <summary>One walk: the corners not yet reported and where the mover really is.</summary>
         private sealed class Walk
         {
@@ -120,6 +150,7 @@ namespace Aetherfall.Engine
             private readonly List<Tile> path;
             private readonly SMap<double> warned;
             public double walked;
+            public bool leap;
             private List<Tile> corners = new List<Tile>();
             private Tile segStart, here;
 
@@ -139,6 +170,13 @@ namespace Aetherfall.Engine
             private void Flush(string stop = null)
             {
                 if (!Moved && stop == null) return;
+                if (leap)
+                {
+                    if (Moved) sim.Emit(new Ev.Jumped { entity = moverId, to = here });
+                    corners = new List<Tile>();
+                    segStart = here;
+                    return;
+                }
                 var walk = new List<Tile>();
                 if (Moved)
                 {
@@ -181,10 +219,24 @@ namespace Aetherfall.Engine
             {
                 var s = sim.s;
                 bool isParty = s.entities[moverId].faction == "party";
+                var creatureIds = new List<string>();
+                var trapIds = new List<string>();
+                foreach (var id in s.entities.KeyList())
+                {
+                    var ent = s.E(id);
+                    if (ent == null) continue;
+                    if (ent.kind != "prop") creatureIds.Add(id);
+                    if (ent.trap != null) trapIds.Add(id);
+                }
+                var secretEdgeKeys = new List<string>();
+                foreach (var k in s.grid.edges.KeyList())
+                    if (s.grid.edges[k].secret != null && !s.grid.edges[k].secret.found) secretEdgeKeys.Add(k);
+                var sharedOpaque = Los.OpaqueTiles(s);
+                var sharedFoliage = SightCtx.CollectFoliage(s);
                 SightCtx sight = null;
                 for (int i = 0; i < path.Count; i++)
                 {
-                    foreach (var next in Samples(i > 0 ? path[i - 1] : segStart, path[i]))
+                    foreach (var next in leap ? new List<Tile> { path[i] } : Samples(i > 0 ? path[i - 1] : segStart, path[i]))
                     {
                         var mover = s.entities[moverId];
                         var cur = here;
@@ -195,45 +247,112 @@ namespace Aetherfall.Engine
                         // 1. opportunity attacks for leaving reach
                         if (Provokable(s, mover))
                         {
-                            foreach (var id in s.entities.KeyList())
+                            foreach (var id in creatureIds)
                             {
                                 var o = s.E(id);
                                 if (!Threatens(s, mover, o) || !LeavesReach(s, cur, next, o)) continue;
                                 Flush();
                                 var m = s.entities[moverId];
                                 var w = Combat.WeaponOf(o);
+                                var advState = Conditions.SelfAdv(o, "attack");
+                                if (o.hidden) advState.adv.Add("attacker is hidden");
+                                if (Conditions.Has(m, "prone")) advState.adv.Add("target is prone");
+                                foreach (var ex in Combat.Exposed)
+                                    if (Conditions.Has(m, ex)) advState.adv.Add($"target is {ex}");
+                                if ((s.turn.res.Get(moverId)?.dodging ?? false) && !Conditions.IsOut(m) && !Conditions.Has(m, "stunned") && !Conditions.Has(m, "restrained"))
+                                    advState.dis.Add("target is dodging");
+                                if (Conditions.Has(m, "guiding_light")) advState.adv.Add("Guiding Bolt's light");
+                                if (Conditions.Has(o, "shadow_poise")) advState.adv.Add("Shadowstep: striking from the shadows");
+                                if (Conditions.Has(o, "blessed")) advState.adv.Add("Dark Blessing");
+                                var adv = advState.Resolve();
+                                var acMods = new List<Mod>();
+                                if (Conditions.Has(m, "shielded")) acMods.Add(new Mod("Shield spell (+5 AC)", -5));
+                                if (m.classKit != null && m.classKit.abilities.Contains("shield_wall") && !Conditions.IsOut(m) && Combat.InFrontCone(m, o.pos, 90))
+                                    acMods.Add(new Mod("Shield Wall (+2 AC)", -2));
                                 var mods = new List<Mod> { new Mod("Attack bonus", w.bonus) };
-                                mods.AddRange(Combat.AttackTalentMods(o, m, false));
+                                mods.AddRange(Combat.AttackTalentMods(o, m, adv == "adv"));
+                                mods.AddRange(acMods);
+                                mods.AddRange(advState.Lines());
                                 var c = Stats.D20Check(sim.rng, new CheckSpec
                                 {
                                     actor = o.id, kind = "attack", what = $"{w.label} (opportunity attack)", mods = mods, dc = Stats.Ac(m), targetId = moverId,
-                                    adv = (s.turn.res.Get(moverId)?.dodging ?? false) ? "dis" : "normal", ruleTag = "Opportunity attack: leaving reach without Disengage (uses the Reaction)",
+                                    adv = adv, ruleTag = "Opportunity attack: leaving reach without Disengage (uses the Reaction)",
                                 });
                                 if (c.die == 19 && TalentRules.Has(o, "ftr_em_2")) c.outcome = "crit_success";
+                                if (c.Passed && c.outcome != "crit_success" && Combat.ReactionReady(s, m, "shield_spell") && c.total - 5 < c.dc.Value)
+                                {
+                                    sim.Emit(new Ev.ReactionUsed { entity = moverId, reaction = "shield_spell", trigger = o.id });
+                                    sim.Emit(new Ev.ResourceSpent { entity = moverId, kind = "reaction", amount = 1 });
+                                    Abils.StartCooldown(sim, moverId, "shield_spell");
+                                    Combat.WardRecharge(sim, moverId, true);
+                                    Conditions.Add(sim, moverId, "shielded", null, moverId);
+                                    c.modifiers.Add(new Mod("Shield spell (+5 AC, reaction)", -5));
+                                    c.total -= 5;
+                                    c.outcome = "failure";
+                                }
                                 sim.Emit(new Ev.CheckRolled { check = c });
-                                bool hit = c.Passed;
-                                int dmg = hit ? Stats.RollDice(sim.rng, w.damage, c.outcome == "crit_success") + Combat.HobbledBonus(o, m) : 0;
+                                if (Conditions.Has(s.entities[o.id], "shadow_poise")) Conditions.Remove(sim, o.id, "shadow_poise");
+                                if (Conditions.Has(s.entities[o.id], "blessed")) Conditions.Remove(sim, o.id, "blessed");
+                                if (Conditions.Has(s.entities[o.id], "inspired_help")) Conditions.Remove(sim, o.id, "inspired_help");
+                                if (Conditions.Has(s.entities[moverId], "guiding_light")) Conditions.Remove(sim, moverId, "guiding_light");
+                                if (s.entities[o.id].hidden) sim.Emit(new Ev.HiddenChanged { entity = o.id, hidden = false });
+                                bool hit = c.Passed, crit = c.outcome == "crit_success";
+                                int dmg = 0;
+                                if (hit)
+                                {
+                                    o = s.entities[o.id];
+                                    m = s.entities[moverId];
+                                    dmg = Stats.RollDice(sim.rng, w.damage, crit) + Combat.HobbledBonus(o, m);
+                                    bool flanked = false;
+                                    foreach (var ally in s.entities.Values)
+                                        if (ally.id != o.id && ally.id != moverId && Entities.IsCreature(ally) && ally.faction == o.faction && !ally.dead && !Conditions.IsOut(ally) && !Conditions.Has(ally, "stunned") && Combat.Adjacent(s, ally.pos, m.pos)) { flanked = true; break; }
+                                    if (o.classKit != null && o.classKit.abilities.Contains("sneak_attack") && !(s.turn.res.Get(o.id)?.sneakUsed ?? false) && (adv == "adv" || flanked))
+                                    {
+                                        int lv = o.classKit.level, n = lv >= 5 ? 3 : lv >= 3 ? 2 : 1;
+                                        dmg += Stats.RollDice(sim.rng, new Dice(n, 6), crit) + (TalentRules.Has(o, "rog_em_2") ? Stats.RollDice(sim.rng, new Dice(1, 4), crit) : 0);
+                                        sim.Emit(new Ev.TurnFlag { entity = o.id, flag = "sneakUsed" });
+                                    }
+                                    foreach (var fid in s.entities.KeyList())
+                                    {
+                                        var f = s.entities[fid];
+                                        if (fid == moverId || f.faction != m.faction || !Combat.Adjacent(s, f.pos, m.pos) || !Combat.ReactionReady(s, f, "intercept")) continue;
+                                        int cut = Stats.RollDice(sim.rng, new Dice(1, 8, Stats.Prof(f))) + (TalentRules.Has(f, "ftr_ay_3") ? Stats.RollDice(sim.rng, new Dice(1, 6)) : 0);
+                                        sim.Emit(new Ev.ReactionUsed { entity = fid, reaction = "intercept", trigger = o.id, target = moverId });
+                                        sim.Emit(new Ev.ResourceSpent { entity = fid, kind = "reaction", amount = 1 });
+                                        Abils.StartCooldown(sim, fid, "intercept");
+                                        dmg = Math.Max(0, dmg - cut);
+                                        break;
+                                    }
+                                    m = s.entities[moverId];
+                                    if (dmg > 1 && Combat.ReactionReady(s, m, "uncanny_dodge") && !s.entities[o.id].hidden)
+                                    {
+                                        sim.Emit(new Ev.ReactionUsed { entity = moverId, reaction = "uncanny_dodge", trigger = o.id });
+                                        sim.Emit(new Ev.ResourceSpent { entity = moverId, kind = "reaction", amount = 1 });
+                                        dmg /= 2;
+                                    }
+                                }
                                 sim.Emit(new Ev.OpportunityAttack { attacker = o.id, target = moverId, hit = hit, damage = dmg });
-                                if (hit && dmg > 0) Combat.DealDamage(sim, moverId, dmg, w.type ?? "slashing", o.id, new DamageOpts { crit = c.outcome == "crit_success" });
+                                if (hit && dmg > 0) Combat.DealDamage(sim, moverId, dmg, w.type ?? "slashing", o.id, new DamageOpts { crit = crit });
                                 var mm = s.entities[moverId];
                                 if ((mm.hp ?? 1) <= 0 || mm.dead || Conditions.Has(mm, "downed")) { Flush("downed"); return "downed"; }
                             }
                         }
 
                         // 2. passive Perception lookahead (heroes only)
-                        if (isParty)
+                        if (isParty && !leap && (trapIds.Count > 0 || secretEdgeKeys.Count > 0))
                         {
                             var m = s.entities[moverId];
-                            foreach (var id in s.entities.KeyList())
+                            foreach (var id in trapIds)
                             {
                                 var tr = s.E(id);
                                 var t = tr?.trap;
                                 if (t == null || !t.armed || t.revealed || t.rolledBy.Contains(moverId)) continue;
                                 Tile? near = null;
                                 foreach (var p in Entities.Footprint(tr))
-                                    if (cur.Dist(p) <= Notice && Los.HasLineOfSight(s, cur, p)) { near = p; break; }
+                                    if (cur.Dist(p) <= Notice && Los.HasLineOfSight(s, cur, p, sharedOpaque)) { near = p; break; }
                                 if (near == null) continue;
-                                var lvl = Lighting.Perceived(Awareness.Context(WithPos(cur).s).At(near.Value), m.At(cur), near.Value);
+                                var lookCtx = sight ?? Awareness.Context(WithPos(cur).s, sharedOpaque, sharedFoliage);
+                                var lvl = Lighting.Perceived(lookCtx.At(near.Value), m.At(cur), near.Value);
                                 if (lvl == "dark") continue;
                                 Flush();
                                 var c = Stats.D20Check(sim.rng, new CheckSpec
@@ -258,7 +377,7 @@ namespace Aetherfall.Engine
                                     if (ahead) { Flush("spotted_trap"); return "spotted_trap"; }
                                 }
                             }
-                            foreach (var k in s.grid.edges.KeyList())
+                            foreach (var k in secretEdgeKeys)
                             {
                                 var sec = s.grid.edges[k].secret;
                                 if (sec == null || sec.found || (sec.rolledBy != null && sec.rolledBy.Contains(moverId))) continue;
@@ -267,7 +386,7 @@ namespace Aetherfall.Engine
                                 var b = parts[2] == "E" ? new Tile(a.x + 1, a.y) : new Tile(a.x, a.y + 1);
                                 if (Math.Min(cur.Dist(a), cur.Dist(b)) > Notice) continue;
                                 var side = cur.Dist(a) <= cur.Dist(b) ? a : b;
-                                if (!Los.HasLineOfSight(s, cur, side)) continue;
+                                if (!Los.HasLineOfSight(s, cur, side, sharedOpaque)) continue;
                                 Flush();
                                 var c = Stats.D20Check(sim.rng, new CheckSpec
                                 {
@@ -315,19 +434,21 @@ namespace Aetherfall.Engine
                         if (sf != null && sf.kind != "oil")
                         {
                             Flush();
+                            sight = null;
                             var r = Surfaces.EnterTile(sim, moverId, next);
                             if (r != null) { Flush(r); return r; }
                         }
 
                         // 4. watchers re-evaluate at the new tile
                         var view = WithPos(next, isParty ? (double?)null : Entities.HeadingOf(next.x - cur.x, next.y - cur.y, Entities.Heading(mover)));
-                        if (sight == null || entered || (mover.light != null && !mover.lightOff)) sight = Awareness.Context(view.s);
+                        bool dynamicLight = mover.light != null && !mover.lightOff && (s.ambient ?? "dark") != "bright";
+                        if (sight == null || dynamicLight) sight = Awareness.Context(view.s, sharedOpaque, sharedFoliage);
                         var ctx = sight;
                         bool spotted = false;
                         var callers = new List<Caller>();
                         if (isParty)
                         {
-                            foreach (var id in s.entities.KeyList())
+                            foreach (var id in creatureIds)
                             {
                                 var o = s.E(id);
                                 if (o == null || !Awareness.IsWatcher(o)) continue;
@@ -350,7 +471,7 @@ namespace Aetherfall.Engine
                         }
                         else if (Awareness.IsWatcher(s.entities[moverId]))
                         {
-                            foreach (var id in s.entities.KeyList())
+                            foreach (var id in creatureIds)
                             {
                                 var p = s.E(id);
                                 if (p == null || p.faction != "party" || !Entities.IsCreature(p)) continue;
@@ -379,7 +500,7 @@ namespace Aetherfall.Engine
                         // 4b. a disguised mimic: passive Perception 14 within 2 tiles notices it; stepping next to it springs the trap
                         if (isParty)
                         {
-                            foreach (var id in s.entities.KeyList())
+                            foreach (var id in creatureIds)
                             {
                                 var mm = s.E(id);
                                 if (mm == null || !mm.disguised || mm.dead) continue;

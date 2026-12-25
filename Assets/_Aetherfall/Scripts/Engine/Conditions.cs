@@ -77,6 +77,13 @@ namespace Aetherfall.Engine
             Surfaces.TurnStart(sim, id);
             var me = s.entities[id];
             if (me.dead) return true;
+            if (me.classKit != null && me.classKit.abilities.Contains("troll_regen"))
+            {
+                if (Has(me, "regen_suppressed")) Remove(sim, id, "regen_suppressed");
+                else if ((me.hp ?? 0) > 0 && (me.hp ?? 0) < (me.maxHp ?? 0)) Combat.Heal(sim, id, 5, "Troll Regeneration");
+            }
+            me = s.entities[id];
+            if (me.dead) return true;
             if (Has(me, "downed"))
             {
                 if (Has(me, "stabilized")) return true;
@@ -91,7 +98,11 @@ namespace Aetherfall.Engine
                 }
                 int pass = ds.pass + (c.die >= 10 ? 1 : 0), fail = ds.fail + (c.die == 1 ? 2 : c.die < 10 ? 1 : 0);
                 sim.Emit(new Ev.DeathSave { entity = id, pass = pass, fail = fail });
-                if (fail >= 3) sim.Emit(new Ev.BecameShade { entity = id });
+                if (fail >= 3)
+                {
+                    sim.Emit(new Ev.BecameShade { entity = id });
+                    sim.Emit(new Ev.TurnStarted { entity = id, move = 0 });
+                }
                 else if (pass >= 3) Add(sim, id, "stabilized");
                 return !Has(s.E(id), "shade");
             }

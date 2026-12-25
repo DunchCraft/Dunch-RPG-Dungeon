@@ -58,12 +58,15 @@ namespace Aetherfall.AI
             var lore = new FloorLore { seed = layout.seed, floorTitle = Titles[(int)(Math.Abs(layout.seed) % 3)], intro = "A cold wind rises from the cellar beneath the Boar & Bone Tavern." };
             foreach (var r in layout.rooms)
                 if (Impressions.TryGetValue(r.id.Substring(0, 3), out var blurb)) lore.roomBlurbs[r.id] = blurb;
-            var branch = layout.rooms.First(r => r.role == "branch");
-            var gate = layout.connections.First(c => c.to == branch.index);
+            // the rumour is about a gated side room, the first the floor has
+            var sides = layout.connections.Where(c => layout.rooms[c.to].role == "branch").ToList();
+            var gate = sides.FirstOrDefault(c => c.kind != "closed") ?? sides[0];
+            var branch = layout.rooms[gate.to];
             var parent = layout.rooms[gate.from].name;
-            var hint = gate.kind == "locked"
-                ? "A locked iron door off " + parent + " guards the way to " + branch.name + "."
-                : "A cracked wall in " + parent + " hides the way to " + branch.name + ".";
+            var hint = gate.kind == "locked" ? "A locked iron door off " + parent + " guards the way to " + branch.name + "."
+                : gate.kind == "secret" ? "A cracked wall in " + parent + " hides the way to " + branch.name + "."
+                : gate.kind == "chasm" ? "The floor has fallen away off " + parent + ". Only a good leap reaches " + branch.name + "."
+                : "A side door off " + parent + " leads to " + branch.name + ".";
             foreach (var e in state.entities.Values)
             {
                 if (e.persona != null) lore.npcRumors[e.id] = (e.archetype == "cult_initiate" ? "Keep my name out of it. " : "") + hint;
@@ -149,6 +152,7 @@ namespace Aetherfall.AI
             {
                 if (ev is Ev.Moved m && Hero(m.entity)) tiles.AddRange(m.path);
                 if (ev is Ev.Teleported t && Hero(t.entity)) tiles.Add(t.to);
+                if (ev is Ev.Jumped j && Hero(j.entity)) tiles.Add(j.to);
             }
             foreach (var e in s.entities.Values) if (Hero(e.id)) tiles.Add(e.pos);
             var last = events.Count > 0 ? events[events.Count - 1].seq : s.seq;

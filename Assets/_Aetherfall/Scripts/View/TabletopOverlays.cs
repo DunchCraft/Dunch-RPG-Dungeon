@@ -14,6 +14,23 @@ namespace Aetherfall.View
     {
         public const int Ink = 0x120c08, Gold = 0xf5d284, Crimson = 0xe05a4a, Amber = 0xffa020;
         const int ReachBlue = 0x6fb0ff, BrightRed = 0xe63b24, HalfOrange = 0xf09224;
+        const int MaxGpuCones = 32, ConeRadialBins = 64, ConeAngularBins = 72;
+
+        static readonly int OverlayOnId = Shader.PropertyToID("_AetherOverlayOn");
+        static readonly int ConeMapId = Shader.PropertyToID("_AetherConeMap");
+        static readonly int ConeCountId = Shader.PropertyToID("_AetherConeCount");
+        static readonly int ConeTimeId = Shader.PropertyToID("_AetherConeTime");
+        static readonly int ConePosId = Shader.PropertyToID("_AetherConePos");
+        static readonly int ConeMetaId = Shader.PropertyToID("_AetherConeMeta");
+        static readonly int HoverRingId = Shader.PropertyToID("_AetherHoverRing");
+        static readonly int GoalRingId = Shader.PropertyToID("_AetherGoalRing");
+        static readonly int BlastRingId = Shader.PropertyToID("_AetherBlastRing");
+        static readonly int BlastColorId = Shader.PropertyToID("_AetherBlastColor");
+
+        Texture2D coneTex;
+        byte[] conePixels;
+        readonly Vector4[] gpuConePos = new Vector4[MaxGpuCones];
+        readonly Vector4[] gpuConeMeta = new Vector4[MaxGpuCones];
 
         /// <summary>One watcher's sight, from where its miniature stands right now.</summary>
         public struct Cone { public Vector3 at; public SightFan fan; public bool wary; public float emphasis; }
@@ -30,8 +47,14 @@ namespace Aetherfall.View
         TabletopMaterials materials;
         Font font;
         Material glyphs;
+        Material labelBack;
         readonly Dictionary<string, Shapes> layers = new Dictionary<string, Shapes>(StringComparer.Ordinal);
         readonly List<Label> floaters = new List<Label>();
+        readonly Stack<Label> labelPool = new Stack<Label>();
+        readonly List<Vector3> pathPoints = new List<Vector3>(64);
+        readonly List<Vector3> trimmedPoints = new List<Vector3>(64);
+        readonly List<Vector3> liftedPoints = new List<Vector3>(64);
+        Func<float, float, float> groundAt;
         Label pill, warn;
         public string WarningText => warn != null && warn.root.activeSelf ? warn.text.text : null;
 
@@ -49,6 +72,7 @@ namespace Aetherfall.View
             materials = value;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             glyphs = new Material(materials.OnTop) { name = "Glyphs", renderQueue = 3110 };
+            labelBack = new Material(materials.OnTop) { name = "LabelBack", renderQueue = 3105 };
             var order = 0;
             foreach (var name in new[] { "surfaces", "cones", "coneRims", "hazard", "area", "blast", "reach", "path", "parley", "hover", "goal", "targets", "threats", "ghost", "ping" })
             {
@@ -60,11 +84,40 @@ namespace Aetherfall.View
             pill.root.SetActive(false);
             warn = NewLabel("Warning", 1.15f);
             warn.root.SetActive(false);
+
+            coneTex = new Texture2D(ConeRadialBins, MaxGpuCones * ConeAngularBins, TextureFormat.RGBA32, false, true)
+            {
+                name = "Vision cone polar shadowmap",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            conePixels = new byte[ConeRadialBins * MaxGpuCones * ConeAngularBins * 4];
+            Shader.SetGlobalTexture(ConeMapId, coneTex);
+            ResetGpuOverlays();
+            Shader.SetGlobalFloat(OverlayOnId, 1f);
         }
+
+        static void ResetGpuOverlays()
+        {
+            Shader.SetGlobalFloat(ConeCountId, 0f);
+            Shader.SetGlobalVector(HoverRingId, Vector4.zero);
+            Shader.SetGlobalVector(GoalRingId, Vector4.zero);
+            Shader.SetGlobalVector(BlastRingId, Vector4.zero);
+            Shader.SetGlobalVector(BlastColorId, Vector4.zero);
+        }
+
+        public void SetGround(Func<float, float, float> ground)
+        {
+            groundAt = ground;
+            foreach (var s in layers.Values) s.Ground = ground;
+        }
+
+        Vector3 Grounded(Vector3 p) => groundAt != null ? new Vector3(p.x, groundAt(p.x, p.z) + p.y, p.z) : p;
 
         Shapes Layer(string name)
         {
             var s = layers[name];
+            s.Drape = true;
             s.Clear();
             return s;
         }
@@ -87,16 +140,11 @@ namespace Aetherfall.View
             s.Apply();
         }
 
-        /// <summary>The ring under the pointer.</summary>
+        /// <summary>The ring under the pointer (projected on the GPU depth buffer).</summary>
         public void ShowHover(Vector3? at, bool hostile = false)
         {
-            var s = Layer("hover");
-            if (at != null)
-            {
-                var c = Coords.Hex(hostile ? Crimson : Gold, 0.9f);
-                s.Ring(at.Value + Vector3.up * 0.05f, 0.5f, 0.6f, c);
-            }
-            s.Apply();
+            Layer("hover").Apply();
+            Shader.SetGlobalVector(HoverRingId, at != null ? new Vector4(at.Value.x, at.Value.z, 0.6f, hostile ? 1f : 0f) : Vector4.zero);
         }
 
         public int ThreatCount { get; private set; }
@@ -134,18 +182,17 @@ namespace Aetherfall.View
             warn.root.SetActive(shown);
         }
 
-        /// <summary>Where the walk in progress will end.</summary>
+        /// <summary>Where the walk in progress will end (projected on the GPU depth buffer).</summary>
         public void ShowGoal(Tile? goal)
         {
             Goal = goal;
-            var s = Layer("goal");
+            Layer("goal").Apply();
             if (goal != null)
             {
                 var at = At(goal.Value, 0.06f);
-                s.Ring(at, 0.42f, 0.52f, Coords.Hex(Gold, 0.95f));
-                s.Disc(at, 0.14f, Coords.Hex(Gold, 0.8f));
+                Shader.SetGlobalVector(GoalRingId, new Vector4(at.x, at.z, 0.52f, 0f));
             }
-            s.Apply();
+            else Shader.SetGlobalVector(GoalRingId, Vector4.zero);
         }
 
         public void ShowTargets(IEnumerable<(Vector3 at, Tone tone)> targets)
@@ -164,19 +211,23 @@ namespace Aetherfall.View
             s.Apply();
         }
 
-        /// <summary>A round blast exactly as big as its rule: a crisp ring and a soft disc.</summary>
+        /// <summary>A round blast exactly as big as its rule: a crisp ring and a soft disc (projected on the GPU depth buffer).</summary>
         public void ShowBlast(Tile? at, double radiusTiles = 0, int colour = 0xb68cff)
         {
-            var s = Layer("blast");
-            if (at != null)
+            Layer("blast").Apply();
+            if (at != null && radiusTiles > 0)
             {
                 var p = At(at.Value, 0.05f);
                 var r = (float)radiusTiles * Coords.Tile;
-                s.Disc(p, r, Coords.Hex(colour, 0.18f));
-                s.Ring(p, r - 0.05f, r + 0.05f, Coords.Hex(colour, 1));
-                s.Ring(p, r - 0.34f, r - 0.14f, Coords.Hex(colour, 0.25f));
+                var lin = Coords.Hex(colour, 1f).linear;
+                Shader.SetGlobalVector(BlastRingId, new Vector4(p.x, p.z, r, 0f));
+                Shader.SetGlobalVector(BlastColorId, new Vector4(lin.r, lin.g, lin.b, 1f));
             }
-            s.Apply();
+            else
+            {
+                Shader.SetGlobalVector(BlastRingId, Vector4.zero);
+                Shader.SetGlobalVector(BlastColorId, Vector4.zero);
+            }
         }
 
         public void ShowArea(IEnumerable<Tile> cells, int colour = 0xb68cff)
@@ -215,7 +266,10 @@ namespace Aetherfall.View
         {
             var s = Layer("parley");
             if (at != null)
-                for (var i = 0; i < 12; i++) s.Ring(at.Value + Vector3.up * 0.045f, 1.05f, 1.15f, Coords.Hex(Gold, 0.8f), 4, i * Mathf.PI / 6, Mathf.PI / 9);
+            {
+                var flat = new Vector3(at.Value.x, 0.045f, at.Value.z);
+                for (var i = 0; i < 12; i++) s.Ring(flat, 1.05f, 1.15f, Coords.Hex(Gold, 0.8f), 4, i * Mathf.PI / 6, Mathf.PI / 9);
+            }
             s.Apply();
         }
 
@@ -223,10 +277,13 @@ namespace Aetherfall.View
         public void ShowSurfaces(EngineState state, Func<double, double, bool> explored)
         {
             var s = Layer("surfaces");
+            // out of doors a creek is modelled as water, so it needs no marker of its own
+            var modelled = Aetherfall.Data.Zones.IsOutdoor(state);
             foreach (var kv in state.surfaces)
             {
                 var t = Str.ParseKey(kv.Key);
                 if (!explored(t.x, t.y)) continue;
+                if (modelled && kv.Value.kind == "water" && Aetherfall.Engine.Grid.CellAt(state.grid, t) == CellKind.Water) continue;
                 int colour; float alpha;
                 switch (kv.Value.kind)
                 {
@@ -252,44 +309,71 @@ namespace Aetherfall.View
 
         public void ShowCones(IReadOnlyList<Cone> cones, float time)
         {
-            var fill = Layer("cones");
-            var rims = Layer("coneRims");
             ConeCount = cones.Count;
-            foreach (var cone in cones)
+            Shader.SetGlobalFloat(ConeTimeId, time);
+            int count = Mathf.Min(cones.Count, MaxGpuCones);
+            if (count == 0 || coneTex == null)
             {
-                var k = Mathf.Min(1.5f, cone.emphasis);
-                var pulse = cone.wary ? 0.8f + 0.35f * Mathf.Sin(time * 5) : 1;
-                var rays = cone.fan.rays;
-                var runs = cone.fan.runs;
-                var reach = Mathf.Max(1, (float)cone.fan.reach);
-                Vector3 Point(int i, double r, float height = 0.025f)
+                Shader.SetGlobalFloat(ConeCountId, 0f);
+                return;
+            }
+
+            int activeBytes = count * ConeAngularBins * ConeRadialBins * 4;
+            Array.Clear(conePixels, 0, activeBytes);
+
+            for (int c = 0; c < count; c++)
+            {
+                var cone = cones[c];
+                var fan = cone.fan;
+                var rays = fan.rays;
+                var runs = fan.runs;
+                float reachTiles = Mathf.Max(0.5f, (float)fan.reach);
+                float reachMetres = reachTiles * Coords.Tile;
+                int rayCount = rays.Count;
+                float firstAng = rayCount > 0 ? (float)rays[0] : 0f;
+                float lastAng = rayCount > 0 ? (float)rays[rayCount - 1] : 0f;
+                float midAng = 0.5f * (firstAng + lastAng);
+                float halfAng = Mathf.Max(0.01f, 0.5f * Mathf.Abs(lastAng - firstAng));
+
+                gpuConePos[c] = new Vector4(cone.at.x, cone.at.y, cone.at.z, reachMetres);
+                gpuConeMeta[c] = new Vector4(midAng, halfAng, cone.wary ? 1f : 0f, cone.emphasis);
+
+                if (rayCount == 0) continue;
+                int baseRow = c * ConeAngularBins;
+                for (int a = 0; a < ConeAngularBins; a++)
                 {
-                    var a = (float)rays[i];
-                    return new Vector3(cone.at.x + Mathf.Sin(a) * (float)r * Coords.Tile, height, cone.at.z + Mathf.Cos(a) * (float)r * Coords.Tile);
-                }
-                for (var i = 0; i + 1 < rays.Count; i++)
-                {
-                    List<SightRun> a = runs[i], b = runs[i + 1];
-                    var same = a.Count == b.Count;
-                    for (var n = 0; same && n < a.Count; n++) same = a[n].kind == b[n].kind;
-                    for (var n = 0; n < a.Count; n++)
+                    float uA = ConeAngularBins > 1 ? (float)a / (ConeAngularBins - 1) : 0f;
+                    int rayIdx = Mathf.Clamp(Mathf.RoundToInt(uA * (rayCount - 1)), 0, rayCount - 1);
+                    var segs = runs[rayIdx];
+                    if (segs.Count == 0) continue;
+                    int rowOffset = (baseRow + a) * ConeRadialBins * 4;
+                    for (int s = 0; s < segs.Count; s++)
                     {
-                        var r = a[n];
-                        var m = same ? b[n] : r;
-                        var bright = r.kind == "bright";
-                        var colour = bright ? BrightRed : cone.wary ? Amber : HalfOrange;
-                        var strength = (bright ? 0.34f : 0.22f) * k * pulse;
-                        Color Fade(double d) => Coords.Hex(colour, strength * (0.55f + 0.45f * Mathf.Min(1, (float)d / reach)));
-                        fill.Quad(Point(i, r.from), Point(i, r.to), Point(i + 1, m.to), Point(i + 1, m.from), Fade(r.from), Fade(r.to), Fade(m.to), Fade(m.from));
-                        if (!same || Math.Abs(m.to - r.to) > 0.7) continue;
-                        if (bright) rims.Line(Point(i, r.to, 0.035f), Point(i + 1, m.to, 0.035f), 0.09f, Coords.Hex(BrightRed, 0.95f * k));
-                        else if (n == a.Count - 1) rims.Line(Point(i, r.to, 0.035f), Point(i + 1, m.to, 0.035f), 0.075f, Coords.Hex(cone.wary ? Amber : HalfOrange, 0.85f * k));
+                        var run = segs[s];
+                        int r0 = Mathf.Clamp(Mathf.FloorToInt((float)(run.from / reachTiles) * (ConeRadialBins - 1)), 0, ConeRadialBins - 1);
+                        int r1 = Mathf.Clamp(Mathf.CeilToInt((float)(run.to / reachTiles) * (ConeRadialBins - 1)), 0, ConeRadialBins - 1);
+                        byte brightVal = run.kind == "bright" ? (byte)255 : (byte)0;
+                        for (int r = r0; r <= r1; r++)
+                        {
+                            double dist = (double)r / (ConeRadialBins - 1) * reachTiles;
+                            if (dist + 0.08 < run.from || dist - 0.08 > run.to) continue;
+                            int px = rowOffset + r * 4;
+                            if (brightVal > conePixels[px]) conePixels[px] = brightVal;
+                            conePixels[px + 1] = 255;
+                        }
                     }
                 }
             }
-            fill.Apply();
-            rims.Apply();
+
+            coneTex.SetPixelData(conePixels, 0);
+            coneTex.Apply(false, false);
+            Shader.SetGlobalTexture(ConeMapId, coneTex);
+            Shader.SetGlobalVectorArray(ConePosId, gpuConePos);
+            Shader.SetGlobalVectorArray(ConeMetaId, gpuConeMeta);
+            Shader.SetGlobalFloat(ConeCountId, count);
         }
+
+        public void TickConePulse(float time) => Shader.SetGlobalFloat(ConeTimeId, time);
 
         // ---------------------------------------------------------------- the ruler
 
@@ -304,17 +388,19 @@ namespace Aetherfall.View
             if (route == null || route.Count == 0) { s.Apply(); HidePill(); return; }
             var tooFar = leftFeet != null && feet > leftFeet.Value + 0.01;
             var colour = Coords.Hex(tooFar ? Crimson : Gold, 0.95f);
-            var points = new List<Vector3> { At(from) };
-            foreach (var t in route) points.Add(At(t));
-            var trimmed = Skip(points, 0.8f);
-            s.Path(trimmed, 0.3f, Coords.Hex(Ink, 0.75f));
-            var lifted = trimmed.ConvertAll(p => p + Vector3.up * 0.008f);
-            s.Path(lifted, 0.15f, colour);
+            pathPoints.Clear();
+            pathPoints.Add(At(from));
+            for (int i = 0; i < route.Count; i++) pathPoints.Add(At(route[i]));
+            Skip(pathPoints, 0.8f, trimmedPoints);
+            s.Path(trimmedPoints, 0.3f, Coords.Hex(Ink, 0.75f));
+            liftedPoints.Clear();
+            for (int i = 0; i < trimmedPoints.Count; i++) liftedPoints.Add(trimmedPoints[i] + Vector3.up * 0.008f);
+            s.Path(liftedPoints, 0.15f, colour);
             // a notch every five feet (one tile, two metres), counted from the hero
             float walked = 0, next = Coords.Tile;
-            for (var i = 0; i + 1 < points.Count; i++)
+            for (var i = 0; i + 1 < pathPoints.Count; i++)
             {
-                Vector3 a = points[i], b = points[i + 1];
+                Vector3 a = pathPoints[i], b = pathPoints[i + 1];
                 var length = Vector3.Distance(a, b);
                 while (length > 1e-4f && next <= walked + length + 1e-4f)
                 {
@@ -344,7 +430,34 @@ namespace Aetherfall.View
             var text = leftFeet != null ? $"{feet:0} / {leftFeet.Value:0} ft" : $"{feet:0} ft";
             if (danger != null) text += dangerKind == "spotted" ? "  (seen)" : dangerKind == "heard" ? "  (heard)" : "  (?)";
             Write(pill, text, tooFar ? Coords.Hex(0xff9a8a) : Coords.Hex(0xfbe9c0));
-            pill.from = points[points.Count - 1] + Vector3.up * 1.1f;
+            pill.from = Grounded(pathPoints[pathPoints.Count - 1]) + Vector3.up * 1.1f;
+            pill.root.transform.position = pill.from;
+            pill.root.SetActive(true);
+        }
+
+        /// <summary>The arc a jump would fly and the ring it would land in, with its length.</summary>
+        public void ShowArc(Tile from, Tile to, bool ok, string text)
+        {
+            var s = Layer("path");
+            Stop = null;
+            var colour = Coords.Hex(ok ? Gold : Crimson, 0.95f);
+            Vector3 a = Grounded(At(from)), b = Grounded(At(to));
+            var flat = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+            var height = 0.65f + flat * 0.22f + Mathf.Max(0f, b.y - a.y) * 0.25f;
+            pathPoints.Clear();
+            for (var i = 0; i <= 24; i++)
+            {
+                var k = i / 24f;
+                pathPoints.Add(Vector3.Lerp(a, b, k) + Vector3.up * (height * 4 * k * (1 - k)));
+            }
+            s.Drape = false;
+            s.Path(pathPoints, 0.14f, colour);
+            s.Drape = true;
+            s.Ring(At(to, 0.065f), 0.34f, 0.5f, Coords.Hex(Ink, 0.85f));
+            s.Ring(At(to, 0.07f), 0.37f, 0.46f, colour);
+            s.Apply();
+            Write(pill, text, ok ? Coords.Hex(0xfbe9c0) : Coords.Hex(0xff9a8a));
+            pill.from = b + Vector3.up * 1.1f;
             pill.root.transform.position = pill.from;
             pill.root.SetActive(true);
         }
@@ -359,9 +472,9 @@ namespace Aetherfall.View
         void HidePill() => pill.root.SetActive(false);
 
         /// <summary>The path with its first stretch left off, so the tape does not start under the hero's feet.</summary>
-        static List<Vector3> Skip(List<Vector3> points, float distance)
+        static void Skip(List<Vector3> points, float distance, List<Vector3> output)
         {
-            var output = new List<Vector3>();
+            output.Clear();
             var left = distance;
             for (var i = 0; i + 1 < points.Count; i++)
             {
@@ -373,7 +486,6 @@ namespace Aetherfall.View
                 }
                 output.Add(points[i + 1]);
             }
-            return output;
         }
 
         // ---------------------------------------------------------------- words
@@ -383,7 +495,7 @@ namespace Aetherfall.View
             var root = new GameObject(name);
             root.transform.SetParent(transform, false);
             var back = new Shapes();
-            back.Show("back", root.transform, new Material(materials.OnTop) { renderQueue = 3105 });
+            back.Show("back", root.transform, labelBack);
             var go = new GameObject("text", typeof(MeshRenderer), typeof(TextMesh));
             go.transform.SetParent(root.transform, false);
             var text = go.GetComponent<TextMesh>();
@@ -392,6 +504,28 @@ namespace Aetherfall.View
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = glyphs; renderer.shadowCastingMode = ShadowCastingMode.Off;
             return new Label { root = root, text = text, back = back };
+        }
+
+        Label AcquireLabel(string name, float size)
+        {
+            if (labelPool.Count > 0)
+            {
+                var l = labelPool.Pop();
+                l.root.name = name;
+                l.text.characterSize = 0.05f * size;
+                l.age = 0f;
+                l.life = 0f;
+                l.root.SetActive(true);
+                return l;
+            }
+            return NewLabel(name, size);
+        }
+
+        void RecycleLabel(Label l)
+        {
+            if (l == null) return;
+            l.root.SetActive(false);
+            labelPool.Push(l);
         }
 
         void Write(Label label, string value, Color colour)
@@ -411,7 +545,7 @@ namespace Aetherfall.View
         /// <summary>A few words that rise and fade: damage, a condition, the name of a spell.</summary>
         public void Float(string value, Vector3 at, Color colour, float size = 1.1f)
         {
-            var label = NewLabel("Floater", size);
+            var label = AcquireLabel("Floater", size);
             Write(label, value, colour);
             label.from = at + Vector3.up * 2.1f;
             label.root.transform.position = label.from;
@@ -432,7 +566,7 @@ namespace Aetherfall.View
         public void ShowGhosts(IReadOnlyList<Ghost> ghosts)
         {
             var s = Layer("ghost");
-            foreach (var label in ghostNames) Release(label);
+            foreach (var label in ghostNames) RecycleLabel(label);
             ghostNames.Clear();
             GhostCount = ghosts?.Count ?? 0;
             if (ghosts != null)
@@ -454,9 +588,9 @@ namespace Aetherfall.View
                         s.Ring(end.Value, 0.36f, 0.46f, c);
                     }
                     if (end == null || string.IsNullOrEmpty(g.name)) continue;
-                    var label = NewLabel("Ghost name", 0.7f);
+                    var label = AcquireLabel("Ghost name", 0.7f);
                     Write(label, g.name, g.colour);
-                    label.from = end.Value + Vector3.up * 0.8f;
+                    label.from = Grounded(end.Value) + Vector3.up * 0.8f;
                     label.root.transform.position = label.from;
                     ghostNames.Add(label);
                 }
@@ -481,7 +615,7 @@ namespace Aetherfall.View
                 if (p.age >= PingSeconds) { pings.RemoveAt(i); continue; }
                 var wave = p.age % 1;
                 var fade = p.colour; fade.a = 1 - wave;
-                var at = p.at + Vector3.up * 0.08f;
+                var at = new Vector3(p.at.x, 0.08f, p.at.z);
                 s.Ring(at, 0.3f, 0.45f, p.colour);
                 s.Ring(at, 0.45f + wave * 1.5f, 0.6f + wave * 1.5f, fade);
                 s.Line(at - Vector3.right * 0.22f, at + Vector3.right * 0.22f, 0.1f, p.colour);
@@ -497,7 +631,7 @@ namespace Aetherfall.View
             {
                 var f = floaters[i];
                 f.age += dt;
-                if (f.age >= f.life) { Release(f); floaters.RemoveAt(i); continue; }
+                if (f.age >= f.life) { RecycleLabel(f); floaters.RemoveAt(i); continue; }
                 f.root.transform.position = f.from + Vector3.up * (f.age * 0.7f);
             }
             if (view == null) return;
@@ -515,22 +649,28 @@ namespace Aetherfall.View
             t.localScale = Vector3.one * (Vector3.Distance(view.transform.position, t.position) / 18);
         }
 
-        static void Release(Label l)
+        static void DestroyLabel(Label l)
         {
-            var back = l.root.transform.Find("back");
-            if (back != null) Kill.Object(back.GetComponent<MeshRenderer>().sharedMaterial);
+            if (l == null) return;
             l.back.Dispose();
             Kill.Object(l.root);
         }
 
         void OnDestroy()
         {
-            foreach (var f in floaters) Release(f);
+            Shader.SetGlobalFloat(OverlayOnId, 0f);
+            ResetGpuOverlays();
+            foreach (var f in floaters) DestroyLabel(f);
             floaters.Clear();
-            if (pill != null) Release(pill);
-            if (warn != null) Release(warn);
+            foreach (var g in ghostNames) DestroyLabel(g);
+            ghostNames.Clear();
+            while (labelPool.Count > 0) DestroyLabel(labelPool.Pop());
+            if (pill != null) DestroyLabel(pill);
+            if (warn != null) DestroyLabel(warn);
             foreach (var s in layers.Values) s.Dispose();
             Kill.Object(glyphs);
+            Kill.Object(labelBack);
+            Kill.Object(coneTex);
         }
     }
 }

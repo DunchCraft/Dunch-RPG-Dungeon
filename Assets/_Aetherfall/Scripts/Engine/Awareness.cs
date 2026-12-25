@@ -5,16 +5,53 @@ using System.Collections.Generic;
 
 namespace Aetherfall.Engine
 {
+    public sealed class FoliageMask
+    {
+        public readonly int w, h;
+        public readonly bool[] cells;
+        public readonly bool any;
+        public FoliageMask(int w, int h, bool[] cells, bool any) { this.w = w; this.h = h; this.cells = cells; this.any = any; }
+        public bool Has(Tile t)
+        {
+            if (!any) return false;
+            int x = t.CellX, y = t.CellY;
+            return x >= 0 && y >= 0 && x < w && y < h && cells[y * w + x];
+        }
+    }
+
     public sealed class SightCtx
     {
         private readonly EngineState state;
         private LightGrid map;
         private readonly Func<Tile, string> at;
         public readonly Blockers opaque;
-        internal SightCtx(EngineState s, Blockers opaque)
+        private readonly FoliageMask foliage;
+        /// <summary>Undergrowth here: whoever stands in it is never clearly seen from more than a step away.</summary>
+        public bool Foliage(Tile t) => foliage.Has(t);
+        internal static FoliageMask CollectFoliage(EngineState s)
+        {
+            int gw = s.grid.w, gh = s.grid.h;
+            bool[] mask = null;
+            bool any = false;
+            foreach (var e in s.entities.Values)
+            {
+                if (e.kind != "prop" || !e.tags.Contains("foliage")) continue;
+                mask ??= new bool[Math.Max(0, gw * gh)];
+                int x0 = e.pos.CellX, y0 = e.pos.CellY, ew = e.size?.w ?? 1, eh = e.size?.h ?? 1;
+                for (int dy = 0; dy < eh; dy++)
+                    for (int dx = 0; dx < ew; dx++)
+                    {
+                        int x = x0 + dx, y = y0 + dy;
+                        if (x >= 0 && y >= 0 && x < gw && y < gh) { mask[y * gw + x] = true; any = true; }
+                    }
+            }
+            return new FoliageMask(gw, gh, mask, any);
+        }
+        internal SightCtx(EngineState s, Blockers opaque, FoliageMask sharedFoliage = null)
         {
             state = s;
             this.opaque = opaque;
+            foliage = sharedFoliage ?? CollectFoliage(s);
             at = Lighting.Field(s, opaque);
         }
         /// <summary>light of every tile</summary>
@@ -85,7 +122,8 @@ namespace Aetherfall.Engine
             return cos >= Math.Cos(cone / 2 * Math.PI / 180) - 1e-9;
         }
 
-        public static SightCtx Context(EngineState s, Blockers opaque = null) => new SightCtx(s, opaque ?? Los.OpaqueTiles(s));
+        public static SightCtx Context(EngineState s, Blockers opaque = null, FoliageMask foliage = null) =>
+            new SightCtx(s, opaque ?? Los.OpaqueTiles(s), foliage);
 
         /// <summary>
         /// How well `obs` sees tile `t`:
@@ -104,10 +142,14 @@ namespace Aetherfall.Engine
             double range = Conditions.Has(obs, "blinded") ? 1 : Math.Max(v.brightRange, v.dimRange);
             if (dist > range || !InCone(obs, t, v.coneDeg)) return none;
             if (v.tremor) return Make("bright", 0, "tremorsense (feels every step within range)"); // light and walls don't matter
-            if (dist > 1 && s.clouds.Get(Str.Key(t)) > 0) return none; // heavily obscured inside smoke
+            if (dist > 1 && s.clouds.Count > 0 && s.clouds.Get(Str.Key(t)) > 0) return none; // heavily obscured inside smoke
             if (!Los.SightLine(s, obs.pos, t, ctx.opaque)) return none;
             double dv = obs.darkvision ?? 0;
-            if (raw == "bright") return dist <= v.brightRange ? Make("bright", 0, "clear sight in bright light") : Make("dim", 0, "bright light at the edge of sight");
+            if (raw == "bright")
+            {
+                if (dist > 1.5 && ctx.Foliage(t)) return Make("dim", 3, "half hidden in the undergrowth");
+                return dist <= v.brightRange ? Make("bright", 0, "clear sight in bright light") : Make("dim", 0, "bright light at the edge of sight");
+            }
             if (raw == "dim") return dv >= dist ? Make("dim", 0, "dim light seen with darkvision") : Make("dim", 5, "dim light (disadvantage)");
             if (dv >= dist) return Make("dim", 5, "darkness seen with darkvision (disadvantage)");
             return none;
@@ -117,22 +159,39 @@ namespace Aetherfall.Engine
         /// <summary>The party's shared sight for fog of war: all round, needs light or darkvision, always 1 tile round each hero.</summary>
         public static KeySet PartyVision(EngineState s, int range = 24)
         {
-            var ctx = Context(s);
+            var opaque = Los.OpaqueTiles(s);
+            var lightMap = Lighting.Map(s);
+            int gw = s.grid.w, gh = s.grid.h;
+            var seenMask = new bool[gw * gh];
             var seen = new KeySet();
             foreach (var e in s.entities.Values)
             {
                 if (e.faction != "party" || e.kind == "prop") continue;
                 int cx = e.pos.CellX, cy = e.pos.CellY;
-                for (int y = Math.Max(0, cy - range); y <= Math.Min(s.grid.h - 1, cy + range); y++)
-                    for (int x = Math.Max(0, cx - range); x <= Math.Min(s.grid.w - 1, cx + range); x++)
+                int y0 = Math.Max(0, cy - range), y1 = Math.Min(gh - 1, cy + range);
+                int x0 = Math.Max(0, cx - range), x1 = Math.Min(gw - 1, cx + range);
+                for (int y = y0; y <= y1; y++)
+                {
+                    int row = y * gw;
+                    for (int x = x0; x <= x1; x++)
                     {
-                        var k = Str.Key(x, y);
-                        if (seen.Has(k)) continue;
-                        if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) <= 1) { seen.Add(k); continue; }
-                        if (!Los.HasLineOfSight(s, e.pos, new Tile(x, y), ctx.opaque)) continue;
+                        int idx = row + x;
+                        if (seenMask[idx]) continue;
+                        if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) <= 1)
+                        {
+                            seenMask[idx] = true;
+                            seen.Add(Str.Key(x, y));
+                            continue;
+                        }
                         // a lit tile is visible from anywhere in sight; walls and rock next to a lit tile show too
-                        if (Lighting.Perceived(ctx.LightMap.At(x, y), e, new Tile(x, y)) != "dark") seen.Add(k);
+                        if (Lighting.Perceived(lightMap.At(x, y), e, new Tile(x, y)) == "dark") continue;
+                        if (Los.HasLineOfSight(s, e.pos, new Tile(x, y), opaque))
+                        {
+                            seenMask[idx] = true;
+                            seen.Add(Str.Key(x, y));
+                        }
                     }
+                }
             }
             return seen;
         }
@@ -180,8 +239,9 @@ namespace Aetherfall.Engine
                     var p = new Tile(pos.x + dx * d, pos.y + dy * d);
                     if (view.known != null && !view.known(p)) return "none";
                     if (v.tremor) return "bright";
+                    if (s.grid.heights != null && !Grid.HasHeightSight(s.grid, pos.x, pos.y, p.x, p.y)) return "none";
                     var raw = ctx.At(p);
-                    return raw == "bright" ? (d <= v.brightRange ? "bright" : "dim") : raw == "dim" || dv >= d ? "dim" : "none";
+                    return raw == "bright" ? (d <= v.brightRange && !(d > 1.5 && ctx.Foliage(p)) ? "bright" : "dim") : raw == "dim" || dv >= d ? "dim" : "none";
                 }
                 for (double d = step / 2; d < end; d += step)
                 {
@@ -250,10 +310,14 @@ namespace Aetherfall.Engine
         /// </summary>
         public static Detection Detect(Sim sim, string obsId, string targetId, SightCtx ctx)
         {
-            if (Parley.Holds(sim.s, obsId)) return null;
             var s = sim.s;
             Entity obs = s.entities[obsId], tgt = s.entities[targetId];
             if ((obs.hp ?? 1) <= 0) return null;
+            var v = obs.vision ?? DefaultVision;
+            double maxRange = Conditions.Has(obs, "blinded") ? 1 : Math.Max(v.brightRange, v.dimRange);
+            double dx = tgt.pos.x - obs.pos.x, dy = tgt.pos.y - obs.pos.y;
+            if (dx * dx + dy * dy > maxRange * maxRange + 1e-9) return null;
+            if (Parley.Holds(s, obsId)) return null;
             var d = Detail(s, obs, tgt.pos, ctx);
             if (d.sight == "none") return null;
             var cur = obs.awareness ?? "UNAWARE";
@@ -267,34 +331,74 @@ namespace Aetherfall.Engine
             return ContestStealth(sim, obsId, targetId, tgt.stealthRoll ?? 0, d, "Passive Perception vs Stealth");
         }
 
-        /// <summary>Sound distance from a spot to every reachable tile; each wall or closed door crossed costs 4 extra.</summary>
+        [ThreadStatic] private static int[] soundDistScratch;
+        [ThreadStatic] private static int[] soundGenScratch;
+        [ThreadStatic] private static int soundGen;
+
+        /// <summary>Sound distance from a spot to every reachable tile; each wall or closed door crossed costs 4 extra (flat-array Dial bucket queue).</summary>
         public static SMap<int> SoundField(EngineState s, Tile at, double maxDist)
         {
-            var from = at.Cell;
-            var dist = new SMap<int> { { Str.Key(from), 0 } };
-            var q = new List<(int d, Tile t)> { (0, from) };
-            while (q.Count > 0)
+            int gw = s.grid.w, gh = s.grid.h, nCells = gw * gh;
+            int sx = at.CellX, sy = at.CellY;
+            var dist = new SMap<int>();
+            if (maxDist < 0 || sx < 0 || sy < 0 || sx >= gw || sy >= gh)
             {
-                int best = 0;
-                for (int i = 1; i < q.Count; i++)
+                if (maxDist >= 0) dist[Str.Key(at.Cell)] = 0;
+                return dist;
+            }
+            int limit = (int)Math.Floor(maxDist);
+            if (soundDistScratch == null || soundDistScratch.Length < nCells)
+            {
+                soundDistScratch = new int[Math.Max(nCells, 1024)];
+                soundGenScratch = new int[soundDistScratch.Length];
+            }
+            if (++soundGen == int.MaxValue) { Array.Clear(soundGenScratch, 0, soundGenScratch.Length); soundGen = 1; }
+            int gen = soundGen;
+
+            var buckets = new List<int>[limit + 1];
+            int startIdx = sy * gw + sx;
+            soundDistScratch[startIdx] = 0;
+            soundGenScratch[startIdx] = gen;
+            buckets[0] = new List<int>(16) { startIdx };
+
+            var reached = new List<int>(32) { startIdx };
+            for (int d = 0; d <= limit; d++)
+            {
+                var b = buckets[d];
+                if (b == null) continue;
+                for (int bi = 0; bi < b.Count; bi++)
                 {
-                    int c = q[i].d - q[best].d;
-                    if (c == 0) c = q[i].t.y.CompareTo(q[best].t.y);
-                    if (c == 0) c = q[i].t.x.CompareTo(q[best].t.x);
-                    if (c < 0) best = i;
+                    int idx = b[bi];
+                    if (soundDistScratch[idx] != d) continue;
+                    int x = idx % gw, y = (idx - x) / gw;
+                    var t = new Tile(x, y);
+                    for (int dir = 0; dir < 4; dir++)
+                    {
+                        int nx = dir == 0 ? x + 1 : dir == 1 ? x - 1 : x;
+                        int ny = dir == 2 ? y + 1 : dir == 3 ? y - 1 : y;
+                        if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+                        int nIdx = ny * gw + nx;
+                        if (s.grid.cells[nIdx] == CellKind.Void) continue;
+                        var nt = new Tile(nx, ny);
+                        int nd = d + 1 + (Grid.EdgeOpaque(Grid.EdgeBetween(s.grid, t, nt)) ? 4 : 0);
+                        if (nd > limit) continue;
+                        int cur = soundGenScratch[nIdx] == gen ? soundDistScratch[nIdx] : int.MaxValue;
+                        if (nd < cur)
+                        {
+                            if (cur == int.MaxValue) reached.Add(nIdx);
+                            soundDistScratch[nIdx] = nd;
+                            soundGenScratch[nIdx] = gen;
+                            var nb = buckets[nd] ?? (buckets[nd] = new List<int>(16));
+                            nb.Add(nIdx);
+                        }
+                    }
                 }
-                var (d, t) = q[best];
-                q.RemoveAt(best);
-                if (d > (dist.TryGetValue(Str.Key(t), out var known) ? known : int.MaxValue)) continue;
-                for (int dir = 0; dir < 4; dir++)
-                {
-                    var n = dir == 0 ? new Tile(t.x + 1, t.y) : dir == 1 ? new Tile(t.x - 1, t.y) : dir == 2 ? new Tile(t.x, t.y + 1) : new Tile(t.x, t.y - 1);
-                    if (!Grid.InBounds(s.grid, n.x, n.y) || Grid.CellAt(s.grid, n) == CellKind.Void) continue;
-                    int nd = d + 1 + (Grid.EdgeOpaque(Grid.EdgeBetween(s.grid, t, n)) ? 4 : 0);
-                    if (nd > maxDist) continue;
-                    var k = Str.Key(n);
-                    if (nd < (dist.TryGetValue(k, out var cur) ? cur : int.MaxValue)) { dist[k] = nd; q.Add((nd, n)); }
-                }
+            }
+            for (int i = 0; i < reached.Count; i++)
+            {
+                int idx = reached[i];
+                int x = idx % gw, y = (idx - x) / gw;
+                dist[Str.Key(x, y)] = soundDistScratch[idx];
             }
             return dist;
         }

@@ -43,6 +43,12 @@ namespace Aetherfall.Engine
         public string kind;
         public int? facing;
         public List<Tile> patrol;
+        /// <summary>out of doors: the chamber whose foes fight, talk and stand down together</summary>
+        public string band;
+        /// <summary>speaks for the band, and is kept however small the company</summary>
+        public bool leader;
+        /// <summary>keeps its post and walks no round</summary>
+        public bool anchored;
     }
 
     public sealed class Spawns
@@ -62,6 +68,8 @@ namespace Aetherfall.Engine
         public string name;
         /// <summary>rows of cells: '#' void, '.' floor, '~' water, ':' difficult, 'X' chasm</summary>
         public List<string> plan = new List<string>();
+        /// <summary>optional row-major ground heights in centimetres (w * h)</summary>
+        public int[] heights;
         public List<TemplateEdge> edges = new List<TemplateEdge>();
         /// <summary>doorway sockets on the room boundary where another room may connect</summary>
         public List<Socket> sockets = new List<Socket>();
@@ -92,7 +100,7 @@ namespace Aetherfall.Engine
     {
         public static (GridState grid, List<Entity> props) Instantiate(RoomTemplate t)
         {
-            var grid = Grid.FromPlan(t.plan, t.edges, t.id, t.name);
+            var grid = Grid.FromPlan(t.plan, t.edges, t.id, t.name, t.heights);
             var props = new List<Entity>();
             foreach (var p in t.props) props.Add(Entities.MakeProp(p));
             if (t.lights != null)
@@ -114,6 +122,7 @@ namespace Aetherfall.Engine
             q.Enqueue(from);
             bool PassEdge(Tile a, Tile b)
             {
+                if (Grid.IsCliff(g, a, b)) return false;
                 var k = b.x != a.x ? Str.EdgeKey(Math.Min(a.x, b.x), a.y, "E") : Str.EdgeKey(a.x, Math.Min(a.y, b.y), "S");
                 var e = g.edges.Get(k);
                 if (e == null) return true;

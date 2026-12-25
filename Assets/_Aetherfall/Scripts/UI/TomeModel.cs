@@ -53,7 +53,13 @@ namespace Aetherfall.UI
 
         static readonly Dictionary<string, string> MeshIcons = new Dictionary<string, string>
         {
-            { "w_kiteshield", "shield" }, { "w_staff_ornate", "staff" }, { "w_longsword", "sword" }, { "w_greatsword_bone", "greatsword" }, { "w_dagger", "dagger" }, { "w_mace", "mace" },
+            { "w_kiteshield", "shield" }, { "w_kiteshield_bone", "shield" }, { "w_roundshield_ornate", "shield" },
+            { "w_staff", "staff" }, { "w_staff_ornate", "staff" },
+            { "w_longsword", "sword" }, { "w_longsword_ornate", "sword" }, { "w_shortsword", "sword" }, { "w_rapier", "sword" }, { "w_rapier_obsidian", "sword" },
+            { "w_greatsword_bone", "greatsword" }, { "w_dagger", "dagger" }, { "w_dagger_obsidian", "dagger" },
+            { "w_mace", "mace" }, { "w_mace_ornate", "mace" },
+            { "w_bow", "pinning_arrow" }, { "w_bow_ornate", "pinning_arrow" }, { "w_longbow", "pinning_arrow" }, { "w_longbow_ornate", "pinning_arrow" },
+            { "w_crossbow", "pinning_arrow" }, { "w_crossbow_ornate", "pinning_arrow" },
         };
         static readonly Dictionary<string, string[]> NodeIcons = new Dictionary<string, string[]>
         {
@@ -86,7 +92,10 @@ namespace Aetherfall.UI
             var extra = new List<string>();
             var w = i.weapon;
             if (w != null)
+            {
                 stats.Add($"{w.damage.count}d{w.damage.sides}{(w.damage.bonus != 0 ? HudModel.Signed(w.damage.bonus) : "")} {w.type}{(w.bonus != 0 ? " · " + HudModel.Signed(w.bonus) + " to hit" : "")}");
+                if (w.range != null) stats.Add($"Range {Str.Num(w.range.Value)}{(w.longRange != null && w.longRange != w.range ? "/" + Str.Num(w.longRange.Value) : "")} tiles");
+            }
             if (i.acBase != null) stats.Add("Base AC " + i.acBase + (i.maxDexBonus != null ? " · DEX cap " + i.maxDexBonus : ""));
             void Bonus(int value, string label) { if (value != 0) extra.Add(HudModel.Signed(value) + " " + label); }
             Bonus(i.acBonus, "AC"); Bonus(i.hpBonus, "HP"); Bonus(i.moveBonus, "speed"); Bonus(i.attackBonus, "attack"); Bonus(i.damageBonus, "damage");
@@ -174,7 +183,7 @@ namespace Aetherfall.UI
                 {
                     item = item, qty = qty, icon = icon, category = category, reason = reason, stats = stats, passives = extra,
                     delta = equipped ? new List<string>() : Compare(e, item),
-                    kind = string.Join(" · ", new[] { slot == null ? "Consumable" : HudModel.Words(slot), item.twoHanded ? "Two-handed" : null, item.weapon?.light == true ? "Light" : null }.Where(x => x != null)),
+                    kind = string.Join(" · ", new[] { slot == null ? "Consumable" : HudModel.Words(slot), item.twoHanded ? "Two-handed" : null, item.weapon?.range != null ? "Ranged" : null, item.weapon?.light == true ? "Light" : null }.Where(x => x != null)),
                     against = slot == null || equipped ? null : Items.Get(e.equipped?.Get(slot))?.name ?? "an empty slot",
                 };
                 var lines = stats.Concat(extra).ToList();

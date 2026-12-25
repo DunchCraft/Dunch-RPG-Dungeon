@@ -44,7 +44,7 @@ namespace Aetherfall.EditorTools
             }
             foreach (var t in catalog.archetypes.Values) BuildArchetype(catalog, t, grips);
 
-            var entries = catalog.Models.Select(a => Entry(a, Kind(a))).Concat(catalog.archetypes.Values.Select(t => ArchetypeEntry(catalog, t))).Concat(ExtraPieces.BuildAll(catalog, materials)).OrderBy(e => e.id, StringComparer.Ordinal).ToList();
+            var entries = catalog.Models.Select(a => Entry(a, Kind(a))).Concat(catalog.archetypes.Values.Select(t => ArchetypeEntry(catalog, t))).Concat(ExtraPieces.BuildAll(catalog, materials)).Concat(HeroWardrobeBuilder.Build(catalog)).OrderBy(e => e.id, StringComparer.Ordinal).ToList();
             var asset = AssetFiles.LoadOrCreate(CatalogPath, ScriptableObject.CreateInstance<PrefabCatalog>);
             asset.Fill(entries, grips, head);
             EditorUtility.SetDirty(asset);

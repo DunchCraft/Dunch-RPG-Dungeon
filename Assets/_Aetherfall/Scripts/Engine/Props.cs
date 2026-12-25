@@ -38,6 +38,9 @@ namespace Aetherfall.Engine
             if (a == null || p == null || p.kind != "prop") { Reject("nothing to interact with"); return; }
             if (Conditions.IsOut(a) || Conditions.Has(a, "stunned")) { Reject($"{a.name} can't do that now"); return; }
             if (!AdjacentTo(a, p)) { Reject("get next to it first"); return; }
+            if (p.tags.Contains(Waygate.Tag)) { Waygate.Enter(sim, a, p); return; }
+            if (p.tags.Contains(Exits.Tag)) { Exits.Take(sim, a, p); return; }
+            if (p.tags.Contains(Services.Tag)) { Services.Use(sim, a, p); return; }
             var act = action ?? (p.tags.Contains("lever") ? "toggle_lever" : p.tags.Contains("flippable") ? "flip" : p.tags.Contains("movable") || p.tags.Contains("heavy") ? "push_prop" : null);
             if (act == null) { Reject($"{p.name} can't be used"); return; }
             if (p.state == "broken") { Reject($"{p.name} is broken"); return; }
@@ -170,9 +173,39 @@ namespace Aetherfall.Engine
             var to = Entities.NextCell(t.pos, Entities.StepDir(a.pos, t.pos));
             var cell = Grid.InBounds(s.grid, to.x, to.y) ? Grid.CellAt(s.grid, to) : CellKind.Void;
             if (cell == CellKind.Chasm) { ChasmFallPush(sim, aId, tId, to); return; }
+            if (cell != CellKind.Void && !BlockedAt(s, to, tId) && !CreatureAtCell(s, to, tId) && Grid.IsLedgeDrop(s.grid, t.pos, to, out int dropCm))
+            {
+                LedgeFallPush(sim, aId, tId, to, dropCm);
+                return;
+            }
             if (cell == CellKind.Void || BlockedAt(s, to, tId) || !Grid.CanStep(s.grid, t.pos, to)) return; // slams into the wall: stays put
             sim.Emit(new Ev.Shoved { entity = aId, target = tId, to = to });
             Surfaces.EnterTile(sim, tId, to);
+        }
+
+        internal static bool CreatureAtCell(EngineState s, Tile cell, string ignore)
+        {
+            var c = cell.Cell;
+            foreach (var e in s.entities.Values)
+                if (e.id != ignore && Entities.IsCreature(e) && !e.dead && !Conditions.Has(e, "shade") && e.pos.Cell == c) return true;
+            return false;
+        }
+
+        /// <summary>Shoving someone off a sheer outdoor cliff/ledge: drops them to the cell below with fall damage and prone.</summary>
+        public static void LedgeFallPush(Sim sim, string aId, string tId, Tile to, int dropCm)
+        {
+            var s = sim.s;
+            var t = s.entities[tId];
+            if (t.tags.Contains("anchored") || t.rank == "boss") return;
+            sim.Emit(new Ev.Shoved { entity = aId, target = tId, to = to });
+            if (!t.flying)
+            {
+                Combat.DealDamage(sim, tId, 0, "bludgeoning", aId, new DamageOpts { dice = new Dice(dropCm >= 250 ? 2 : 1, 6), note = "pushed off a ledge" });
+                var cur = s.entities[tId];
+                if (!cur.dead && !Conditions.IsOut(cur)) Conditions.Add(sim, tId, "prone", null, aId);
+            }
+            if (!s.entities[tId].dead) Surfaces.EnterTile(sim, tId, to);
+            Combat.CheckCombatOver(sim);
         }
 
         /// <summary>Chasm tiers: a minion falls to its death; an elite saves to catch the ledge; a boss is anchored; a hero survives, downed.</summary>
@@ -259,7 +292,7 @@ namespace Aetherfall.Engine
             if (!Spend(sim, aId, "action", "THROW_ITEM")) return;
             sim.Emit(new Ev.ItemUsed { entity = aId, item = item, at = at });
             if (s.entities[aId].hidden && item != "smoke_bomb") sim.Emit(new Ev.HiddenChanged { entity = aId, hidden = false });
-            var r1 = Combat.RadiusTiles(s, at, 1);
+            var r1 = Combat.RadiusTiles(s, at, 1).FindAll(t => Los.CanReach(s, at, t));
             var plus = r1.FindAll(t => t.x == at.x || t.y == at.y);
             var origin = s.entities[aId].pos;
             switch (item)

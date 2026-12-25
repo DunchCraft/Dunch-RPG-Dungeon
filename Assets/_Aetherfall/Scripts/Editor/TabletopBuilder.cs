@@ -30,6 +30,7 @@ namespace Aetherfall.EditorTools
             assets.overlay = Find("Aetherfall/Overlay");
             assets.rim = Find("Aetherfall/Rim");
             assets.fog = Find("Hidden/Aetherfall/FogOfWar");
+            assets.terrain = Find("Aetherfall/OutdoorTerrain");
             assets.d20 = DieFaces();
             assets.audio = AssetFiles.LoadOrCreate(AudioPath, ScriptableObject.CreateInstance<AudioOverrideCatalog>);
             assets.reflection = LookTestBuilder.Reflection();
@@ -80,6 +81,25 @@ namespace Aetherfall.EditorTools
         [MenuItem("Aetherfall/Build Windows Player")]
         public static void BuildWindows()
         {
+            var assets = AssetDatabase.LoadAssetAtPath<TabletopAssets>(AssetsPath);
+            bool dirtyAssets = false;
+            if (assets != null && assets.terrain == null)
+            {
+                assets.terrain = Find("Aetherfall/OutdoorTerrain");
+                EditorUtility.SetDirty(assets);
+                dirtyAssets = true;
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { MaterialBuilder.Folder }))
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (mat != null && !mat.enableInstancing)
+                {
+                    mat.enableInstancing = true;
+                    EditorUtility.SetDirty(mat);
+                    dirtyAssets = true;
+                }
+            }
+            if (dirtyAssets) AssetDatabase.SaveAssets();
             PlayerSettings.productName = "Aetherfall";
             PlayerSettings.runInBackground = true;      // a co-op host behind another window must keep answering
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

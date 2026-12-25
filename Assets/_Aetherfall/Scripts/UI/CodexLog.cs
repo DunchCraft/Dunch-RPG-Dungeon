@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Aetherfall.AI;
+using Aetherfall.Data;
 using Aetherfall.Engine;
 
 namespace Aetherfall.UI
@@ -91,6 +92,9 @@ namespace Aetherfall.UI
                         break;
                     case Ev.TrapRevealed trap:
                         Write(ev.seq, "discovery", $"{Name(trap.by)} spots a trap.");
+                        break;
+                    case Ev.Spawned spawned when Act1.Told(spawned.entity) is string told:
+                        Write(ev.seq, "discovery", told);
                         break;
                     case Ev.EdgeRevealed _:
                         Write(ev.seq, "discovery", "A hidden way shows itself.");

@@ -30,6 +30,26 @@ namespace Aetherfall.Engine
         private static bool Near(Tile a, Tile b, double d) => a.Dist2(b) < d * d;
         private static bool Lying(Entity o) => o.dead || (o.conditions != null && o.conditions.Exists(c => c.id == "downed" || c.id == "shade"));
 
+        internal static List<Tile> BlockersFor(EngineState s, string excludeId)
+        {
+            var list = new List<Tile>(16);
+            foreach (var kv in s.entities)
+            {
+                var o = kv.Value;
+                if (kv.Key != excludeId && Entities.IsCreature(o) && !o.dead) list.Add(o.pos);
+            }
+            return list;
+        }
+
+        internal static bool CanStandFast(Nav nav, Tile p, List<Tile> blockers)
+        {
+            if (!Navigation.ClearLine(nav, p.x, p.y, p.x, p.y)) return false;
+            const double touch2 = Touch * Touch;
+            for (int i = 0; i < blockers.Count; i++)
+                if (blockers[i].Dist2(p) < touch2) return false;
+            return true;
+        }
+
         /// <summary>May this creature stop here? Clear of walls and furniture, and not on top of anyone living.</summary>
         public static bool CanStand(EngineState s, string id, Tile p, Nav nav = null)
         {
@@ -46,64 +66,111 @@ namespace Aetherfall.Engine
         /// <summary>The nearest spot to p where the creature may stop (cursor help near walls and other bodies).</summary>
         public static Tile? NearestStand(EngineState s, string id, Tile p, double radius = 0.75)
         {
+            var nav = Navigation.Of(s);
+            var blockers = BlockersFor(s, id);
             var at = new Tile(Quantize.Round2(p.x), Quantize.Round2(p.y));
-            if (CanStand(s, id, at)) return at;
+            if (CanStandFast(nav, at, blockers)) return at;
             for (double r = 0.1; r <= radius + 1e-9; r += 0.1)
                 for (int i = 0; i < 16; i++)
                 {
                     double a = i * Math.PI / 8;
                     var t = new Tile(Quantize.Round2(p.x + Math.Cos(a) * r), Quantize.Round2(p.y + Math.Sin(a) * r));
-                    if (CanStand(s, id, t)) return t;
+                    if (CanStandFast(nav, t, blockers)) return t;
                 }
             return null;
         }
 
-        /// <summary>A binary heap on (priority, insertion order).</summary>
-        private sealed class Heap
+        /// <summary>Zero-allocation array-backed binary min-heap on (priority, insertion order) + generation-stamped A* scratch buffers.</summary>
+        private sealed class SearchScratch
         {
-            private readonly List<double> f = new List<double>();
-            private readonly List<int> v = new List<int>();
-            private readonly List<int> o = new List<int>();
-            private int n;
-            public int Size => f.Count;
-            public double Top => f[0];
-            private bool Lt(int a, int b) => f[a] != f[b] ? f[a] < f[b] : o[a] < o[b];
-            private void Swap(int a, int b)
+            public double[] g = Array.Empty<double>();
+            public int[] from = Array.Empty<int>();
+            public int[] gGen = Array.Empty<int>();
+            public int[] shutGen = Array.Empty<int>();
+            public int[] exitGen = Array.Empty<int>();
+            public int gen;
+
+            private double[] hf = new double[256];
+            private int[] hv = new int[256];
+            private int[] ho = new int[256];
+            private int count, seq;
+
+            public int Size => count;
+            public double Top => hf[0];
+
+            public int Begin(int size)
             {
-                (f[a], f[b]) = (f[b], f[a]);
-                (v[a], v[b]) = (v[b], v[a]);
-                (o[a], o[b]) = (o[b], o[a]);
+                if (g.Length < size)
+                {
+                    int cap = Math.Max(size, g.Length * 2);
+                    g = new double[cap];
+                    from = new int[cap];
+                    gGen = new int[cap];
+                    shutGen = new int[cap];
+                    exitGen = new int[cap];
+                }
+                if (++gen == int.MaxValue)
+                {
+                    Array.Clear(gGen, 0, gGen.Length);
+                    Array.Clear(shutGen, 0, shutGen.Length);
+                    Array.Clear(exitGen, 0, exitGen.Length);
+                    gen = 1;
+                }
+                count = 0;
+                seq = 0;
+                return gen;
             }
+
+            private bool Lt(int a, int b) => hf[a] != hf[b] ? hf[a] < hf[b] : ho[a] < ho[b];
+
             public void Push(double priority, int value)
             {
-                f.Add(priority); v.Add(value); o.Add(n++);
-                int c = f.Count - 1;
+                if (count == hf.Length)
+                {
+                    int next = hf.Length * 2;
+                    Array.Resize(ref hf, next);
+                    Array.Resize(ref hv, next);
+                    Array.Resize(ref ho, next);
+                }
+                int c = count++;
+                hf[c] = priority; hv[c] = value; ho[c] = seq++;
                 while (c > 0)
                 {
                     int p = (c - 1) >> 1;
                     if (!Lt(c, p)) break;
-                    Swap(c, p);
+                    (hf[c], hf[p]) = (hf[p], hf[c]);
+                    (hv[c], hv[p]) = (hv[p], hv[c]);
+                    (ho[c], ho[p]) = (ho[p], ho[c]);
                     c = p;
                 }
             }
+
             public int Pop()
             {
-                int value = v[0], e = f.Count - 1;
-                Swap(0, e);
-                f.RemoveAt(e); v.RemoveAt(e); o.RemoveAt(e);
-                int c = 0;
-                for (; ; )
+                int value = hv[0];
+                int e = --count;
+                if (e > 0)
                 {
-                    int l = 2 * c + 1, r = l + 1, m = c;
-                    if (l < e && Lt(l, m)) m = l;
-                    if (r < e && Lt(r, m)) m = r;
-                    if (m == c) break;
-                    Swap(c, m);
-                    c = m;
+                    hf[0] = hf[e]; hv[0] = hv[e]; ho[0] = ho[e];
+                    int c = 0;
+                    for (; ; )
+                    {
+                        int l = (c << 1) + 1, r = l + 1, m = c;
+                        if (l < e && Lt(l, m)) m = l;
+                        if (r < e && Lt(r, m)) m = r;
+                        if (m == c) break;
+                        (hf[c], hf[m]) = (hf[m], hf[c]);
+                        (hv[c], hv[m]) = (hv[m], hv[c]);
+                        (ho[c], ho[m]) = (ho[m], ho[c]);
+                        c = m;
+                    }
                 }
                 return value;
             }
         }
+
+        [ThreadStatic] private static SearchScratch pathScratch;
+        [ThreadStatic] private static SearchScratch fieldScratch;
 
         /// <summary>Everything one creature's walk must respect right now.</summary>
         private sealed class Walk
@@ -216,13 +283,15 @@ namespace Aetherfall.Engine
             var n = w.nav;
             double len = start.Dist(goal);
             if (w.Clear(start, goal) && Navigation.LineCost(n, start, goal) <= len + 1e-9) return Done(n, new List<Tile> { start, goal }, budget);
-            // A* over the lattice
+            // A* over the lattice (zero-allocation generation-stamped buffers)
             int size = n.nx * n.ny;
-            var g = new double[size];
-            var from = new int[size];
-            var shut = new bool[size];
-            for (int i = 0; i < size; i++) { g[i] = double.PositiveInfinity; from[i] = -1; }
-            var open = new Heap();
+            var sc = pathScratch ?? (pathScratch = new SearchScratch());
+            int gen = sc.Begin(size);
+            var g = sc.g;
+            var gGen = sc.gGen;
+            var from = sc.from;
+            var shutGen = sc.shutGen;
+            var exitGen = sc.exitGen;
             double H(int k)
             {
                 int i = k % n.nx, j = (k - i) / n.nx;
@@ -232,17 +301,19 @@ namespace Aetherfall.Engine
             foreach (var k in w.Entry(start))
             {
                 g[k] = Navigation.LineCost(n, start, w.At(k));
-                open.Push(g[k] + H(k), k);
+                gGen[k] = gen;
+                from[k] = -1;
+                sc.Push(g[k] + H(k), k);
             }
             double best = w.Clear(start, goal) ? Navigation.LineCost(n, start, goal) : double.PositiveInfinity;
             int last = -1;
-            var exits = new HashSet<int>(w.Entry(goal));
-            while (open.Size > 0 && open.Top < best)
+            foreach (var ex in w.Entry(goal)) exitGen[ex] = gen;
+            while (sc.Size > 0 && sc.Top < best)
             {
-                int k = open.Pop();
-                if (shut[k]) continue;
-                shut[k] = true;
-                if (exits.Contains(k))
+                int k = sc.Pop();
+                if (shutGen[k] == gen) continue;
+                shutGen[k] = gen;
+                if (exitGen[k] == gen)
                 {
                     double c = g[k] + Navigation.LineCost(n, w.At(k), goal);
                     if (c < best) { best = c; last = k; }
@@ -254,9 +325,10 @@ namespace Aetherfall.Engine
                 {
                     if ((m & (1 << d)) == 0) continue;
                     int q = k + Navigation.Dirs[d][0] + Navigation.Dirs[d][1] * n.nx;
-                    if (shut[q] || !w.Step(k, q)) continue;
+                    if (shutGen[q] == gen || !w.Step(k, q)) continue;
                     double c = g[k] + (n.rough ? Navigation.LineCost(n, a, w.At(q)) : d < 4 ? 0.5 : Math.Sqrt(0.5));
-                    if (c < g[q] - 1e-12) { g[q] = c; from[q] = k; open.Push(c + H(q), q); }
+                    double curG = gGen[q] == gen ? g[q] : double.PositiveInfinity;
+                    if (c < curG - 1e-12) { g[q] = c; gGen[q] = gen; from[q] = k; sc.Push(c + H(q), q); }
                 }
             }
             if (double.IsPositiveInfinity(best)) return null;
@@ -321,44 +393,43 @@ namespace Aetherfall.Engine
             int size = n.nx * n.ny;
             var cost = new double[size];
             var root = new Tile?[size];
-            var shut = new bool[size];
             for (int i = 0; i < size; i++) cost[i] = double.PositiveInfinity;
-            var open = new Heap();
+            var sc = fieldScratch ?? (fieldScratch = new SearchScratch());
+            int gen = sc.Begin(size);
+            var shutGen = sc.shutGen;
             var start = mover.pos;
-            var rootCost = new Dictionary<Tile, double> { [start] = 0 };
             foreach (var k in w.Entry(start))
             {
                 double c = Navigation.LineCost(n, start, w.At(k));
                 if (c > budget + 1e-9) continue;
                 cost[k] = c;
                 root[k] = start;
-                open.Push(c, k);
+                sc.Push(c, k);
             }
-            while (open.Size > 0)
+            while (sc.Size > 0)
             {
-                int k = open.Pop();
-                if (shut[k]) continue;
-                shut[k] = true;
+                int k = sc.Pop();
+                if (shutGen[k] == gen) continue;
+                shutGen[k] = gen;
                 int m = Navigation.LinksOf(n, k);
                 var a = w.At(k);
+                var r = root[k].Value;
+                double rBaseCost = r == start ? 0 : cost[(int)(r.y * 2) * n.nx + (int)(r.x * 2)];
                 for (int d = 0; d < 8; d++)
                 {
                     if ((m & (1 << d)) == 0) continue;
                     int q = k + Navigation.Dirs[d][0] + Navigation.Dirs[d][1] * n.nx;
-                    if (shut[q] || !w.Step(k, q)) continue;
+                    if (shutGen[q] == gen || !w.Step(k, q)) continue;
                     var b = w.At(q);
-                    var r = root[k].Value;
-                    double direct = rootCost[r] + Navigation.LineCost(n, r, b), old = cost[q];
+                    double direct = rBaseCost + Navigation.LineCost(n, r, b), old = cost[q];
                     if (direct > budget + 1e-9 || direct >= old - 1e-12) continue;
                     double c = cost[k] + (n.rough ? Navigation.LineCost(n, a, b) : d < 4 ? 0.5 : Math.Sqrt(0.5));
                     var via = a;
-                    bool straight = false;
-                    if (direct <= c + 1e-9 && w.Clear(r, b)) { c = direct; via = r; straight = true; }
+                    if (direct <= c + 1e-9 && w.Clear(r, b)) { c = direct; via = r; }
                     if (c > budget + 1e-9 || c >= old - 1e-12) continue;
-                    if (!straight) rootCost[a] = cost[k];
                     cost[q] = c;
                     root[q] = via;
-                    open.Push(c, q);
+                    sc.Push(c, q);
                 }
             }
             return new ReachField { nx = n.nx, ny = n.ny, cost = cost, root = root };
@@ -403,12 +474,13 @@ namespace Aetherfall.Engine
             list[Str.Key(own)] = 0;
             var f = Field(s, entityId, budget);
             var nav = Navigation.Of(s);
+            var blockers = BlockersFor(s, entityId);
             for (int y = 0; y < s.grid.h; y++)
                 for (int x = 0; x < s.grid.w; x++)
                 {
                     double c = f.cost[y * 2 * f.nx + x * 2];
                     if (double.IsPositiveInfinity(c) || (x == own.x && y == own.y)) continue;
-                    if (CanStand(s, entityId, new Tile(x, y), nav)) list[Str.Key(x, y)] = Quantize.Round2(c);
+                    if (CanStandFast(nav, new Tile(x, y), blockers)) list[Str.Key(x, y)] = Quantize.Round2(c);
                 }
             return list;
         }

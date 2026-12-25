@@ -96,9 +96,18 @@ namespace Aetherfall.Engine
                 {
                     var targetId = target.id;
                     var p = from;
-                    for (int i = 0; i < (w.move ?? 3) && Grid.Span(p, target.pos) > 1; i++) p = Entities.NextCell(p, Entities.StepDir(p, target.pos));
+                    bool CanDrift(Tile a, Tile b) => Grid.InBounds(s.grid, b.x, b.y) && Grid.CellAt(s.grid, b) != CellKind.Void && Grid.CanStep(s.grid, a, b);
+                    for (int i = 0; i < (w.move ?? 3) && Grid.Span(p, target.pos) > 1; i++)
+                    {
+                        var step = Entities.NextCell(p, Entities.StepDir(p, target.pos));
+                        if (CanDrift(p, step)) { p = step; continue; }
+                        Tile ax = new Tile(step.x, p.y), ay = new Tile(p.x, step.y);
+                        if (ax != p && CanDrift(p, ax)) p = ax;
+                        else if (ay != p && CanDrift(p, ay)) p = ay;
+                        else break;
+                    }
                     if (p != from) sim.Emit(new Ev.Teleported { entity = sid, to = p, ability = "spiritual_weapon_drift" });
-                    if (Grid.Span(p, s.entities[targetId].pos) <= 1 && s.mode == "tactical")
+                    if (Combat.InReach(s, s.entities[sid], s.entities[targetId]) && s.mode == "tactical")
                     {
                         owner = s.entities[ownerId];
                         int wis = Stats.Mod(owner, "WIS");

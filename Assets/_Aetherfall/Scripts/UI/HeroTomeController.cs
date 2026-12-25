@@ -116,7 +116,7 @@ namespace Aetherfall.UI
             {
                 var id = h.id;
                 var on = id == hero.id;
-                var button = Kit.El("t-who" + (on ? " on" : ""), kit.Medallion(h.portrait, 24, on ? "ring_gold" : "ring_bronze"), Kit.Text($"{h.name}  Lvl {h.level}", "t-who-name"));
+                var button = Kit.El("t-who" + (on ? " on" : ""), Kit.Trimmed(kit.Medallion(h.portrait, 24, on ? "ring_gold" : "ring_bronze"), h.trim), Kit.Text($"{h.name}  Lvl {h.level}", "t-who-name"));
                 button.name = "tome-hero-" + id;
                 kit.Skin(button, on ? "btn_gold" : "btn", 0.34f);
                 Kit.Press(button, () => hud.Pick(id));
@@ -188,7 +188,7 @@ namespace Aetherfall.UI
             return cell;
         }
 
-        VisualElement Gauge(int value, int max)
+        VisualElement Gauge(int value, int max, int trauma)
         {
             var bar = Kit.El("bar t-hpbar");
             hud.Kit.Skin(bar, "track", 0.4f);
@@ -196,6 +196,14 @@ namespace Aetherfall.UI
             hud.Kit.Skin(fill, "fill_hp", 0.35f);
             fill.style.width = Length.Percent(max > 0 ? Mathf.Clamp01((float)value / max) * 100 : 0);
             bar.Add(fill);
+            if (trauma > 0)
+            {
+                // the wound is the part of the track healing cannot reach, taken from the right
+                var lost = Kit.Layer("fill trauma");
+                hud.Kit.Skin(lost, "fill_trauma", 0.35f);
+                lost.style.width = Length.Percent(max > 0 ? Mathf.Clamp01((float)trauma / max) * 100 : 0);
+                bar.Add(lost);
+            }
             return bar;
         }
 
@@ -215,12 +223,14 @@ namespace Aetherfall.UI
             column.Add(body);
             var hp = Kit.Layer("t-vitals",
                 Kit.Text($"HP: {h.hp} / {h.maxHp}" + (h.wardMax > 0 ? $"   Ward {h.ward}/{h.wardMax}" : ""), "t-hp"),
-                Gauge(h.hp, h.maxHp),
+                Gauge(h.hp, h.maxHp, h.trauma),
                 Kit.Text($"Move: {v.speed:0.#} tiles ({v.speed * 5:0} ft)", "t-hp"));
+            if (h.trauma > 0)
+                kit.Tip(hp, $"HP: {h.hp} / {h.maxHp} ({h.trauma} Trauma)", "Trauma is a wound healing cannot close. A healing draught mends it; a rest clears it.");
             var ac = Kit.El("t-ac", kit.Sprite("ac_shield", full ? 80 : 70), Kit.Layer("t-ac-text", Kit.Text("AC", "t-ac-label"), Kit.Text(v.ac.ToString(), "t-ac-value")));
             ac.name = "tome-ac";
             kit.Tip(ac, Tip("Armor Class " + v.ac, "shield", v.armorLines));
-            body.Add(Kit.Layer("t-hero", kit.Medallion(h.portrait, full ? 88 : 70, "ring_gold"), hp, ac));
+            body.Add(Kit.Layer("t-hero", Kit.Trimmed(kit.Medallion(h.portrait, full ? 88 : 70, "ring_gold"), h.trim), hp, ac));
 
             body.Add(Plaque("Attributes"));
             var attributes = Kit.Layer("t-attributes");
@@ -274,7 +284,7 @@ namespace Aetherfall.UI
             }
             var rows = new[]
             {
-                ("Armor Class", v.ac.ToString()), ("Hit Points · d" + v.hitDie, $"{v.hero.hp} / {v.hero.maxHp}"), ("Initiative", HudModel.Signed(v.initiative)),
+                ("Armor Class", v.ac.ToString()), ("Hit Points · d" + v.hitDie, $"{v.hero.hp} / {v.hero.maxHp}" + (v.hero.trauma > 0 ? $" ({v.hero.trauma} Trauma)" : "")), ("Initiative", HudModel.Signed(v.initiative)),
                 ("Speed", $"{v.speed:0.#} tiles"), (v.weapon, HudModel.Signed(v.attack) + " to hit"), ("Damage", v.damage),
                 ("Spell Attack", HudModel.Signed(v.spellAttack)), ("Spell Save DC", v.spellDc.ToString()),
             };
@@ -506,7 +516,7 @@ namespace Aetherfall.UI
             if (shown == null)
             {
                 inspect.Add(Kit.Text(v.stash.Count > 0 ? "No items in this category." : "The party stash is empty.", "dim"));
-                if (v.stash.Count == 0)
+                if (v.stash.Count == 0 && hud.solo == null && (hud.coop as CoopTable)?.Seated != true)
                 {
                     var load = kit.Button("Load Sample Vault", "btn_gold", () => hud.board.Dispatch(new In.GrantSampleLoot()), "wide");
                     load.name = "load-vault";
@@ -550,7 +560,7 @@ namespace Aetherfall.UI
 
             var card = Panel("t-card", null);
             card.Add(Plaque(Title(h)));
-            card.Add(Kit.Layer("t-portrait", kit.Medallion(h.portrait, 84, "ring_gold")));
+            card.Add(Kit.Layer("t-portrait", Kit.Trimmed(kit.Medallion(h.portrait, 84, "ring_gold"), h.trim)));
             var pills = Kit.Layer("t-pills");
             void Pill(VisualElement picture, string text, TipVM tip)
             {
@@ -562,7 +572,7 @@ namespace Aetherfall.UI
             Pill(kit.Icon(AbilityIcons[main.id], 14), $"{main.id}: {main.score}", Tip("Primary attribute", AbilityIcons[main.id], main.lines));
             Pill(kit.Sprite("pip_star", 12), $"{best.name}: {HudModel.Signed(best.bonus)}", Tip("Best skill", null, best.lines));
             var pool = h.pools.FirstOrDefault();
-            if (pool != null) Pill(kit.Sprite("pip_spark", 12), $"{(pool.kind == "die" ? "Dice" : pool.label)}: {pool.cur}/{pool.max}", Tip(pool.label, null, new[] { pool.tip }));
+            if (pool != null) Pill(kit.Sprite("pip_spark", 12), $"{pool.label}: {pool.cur}/{pool.max}", Tip(pool.label, null, new[] { pool.tip }));
             card.Add(pills);
 
             var paths = Panel("t-paths", null);
@@ -599,7 +609,7 @@ namespace Aetherfall.UI
                 points.Add(pill);
             }
             Count($"{v.learned} / {v.learned + v.unspent} Points Allocated", false);
-            Count($"{v.unspent} Points Available", v.unspent > 0);
+            Count($"{v.unspent} Point{(v.unspent == 1 ? "" : "s")} Available", v.unspent > 0);
             tree.Add(points);
 
             var branches = Kit.Layer("t-branches");

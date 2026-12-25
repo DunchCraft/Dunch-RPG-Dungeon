@@ -687,7 +687,7 @@ namespace Aetherfall.Tests.PlayMode
             RenderTexture.ReleaseTemporary(screen);
             target.Release();
             Directory.CreateDirectory("Builds/Screenshots");
-            File.WriteAllBytes($"Builds/Screenshots/step4_{name}.png", shot.EncodeToPNG());
+            File.WriteAllBytes($"Builds/Screenshots/{(name.StartsWith("unity_") ? name : "step4_" + name)}.png", shot.EncodeToPNG());
             var lit = shot.GetPixels32().Average(p => (p.r + p.g + p.b) / 3f);
             Object.DestroyImmediate(shot);
             Assert.That(lit, Is.InRange(3f, 200f), name + " is black or blown out");
@@ -696,6 +696,113 @@ namespace Aetherfall.Tests.PlayMode
         static IEnumerator Pose(TabletopBoard board, float seconds)
         {
             for (var t = 0f; t < seconds; t += Dt) { board.Advance(Dt); if ((int)(t / Dt) % 6 == 0) yield return null; }
+        }
+
+        [UnityTest]
+        public IEnumerator ATalkedRoundBandMarksAQuietWayOnTheBoard()
+        {
+            var async = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            try
+            {
+                // a wandering band with someone to speak for it, a hero beside them, and the dice that carry the line
+                Scenario Meeting(string chief, long roll)
+                {
+                    var scenario = Scenarios.Build(Wildlands.Road);
+                    var s = scenario.state;
+                    var them = s.E(chief);
+                    var one = s.E("hero_1");
+                    one.pos = Pathfinding.NearestStand(s, one.id, new Tile(them.pos.x - 4, them.pos.y), 3) ?? one.pos;
+                    them.persona.disposition = "neutral";
+                    s.rng = Rng.Seed(roll);
+                    return scenario;
+                }
+                Intent[] Lines(string chief) => new Intent[] { new In.StartParley { entity = "hero_1", target = chief }, new In.ParleyAction { entity = "hero_1", approach = "persuade" } };
+
+                var chiefs = Scenarios.Build(Wildlands.Road).state.entities.Values
+                    .Where(e => Bands.Of(e)?.StartsWith(Bands.WanderPrefix) == true && e.tags.Contains(Bands.Leader) && e.persona != null).Select(e => e.id).ToList();
+                var found = chiefs.SelectMany(chief => Enumerable.Range(1, 12).Select(roll => (chief, roll))).First(x =>
+                {
+                    var store = new Store(Meeting(x.chief, x.roll).state);
+                    foreach (var line in Lines(x.chief)) store.Dispatch(line);
+                    return store.state.entities.Values.Any(e => e.tags.Contains(Trails.Tag));
+                });
+
+                var board = Make(Meeting(found.chief, found.roll));
+                yield return Pose(board, 1f);
+                foreach (var line in Lines(found.chief)) board.Dispatch(line);
+                Settle(board);
+                yield return Pose(board, 1.5f);
+                var stones = board.State.entities.Values.Where(e => e.tags.Contains(Trails.Tag)).ToList();
+                Assert.That(stones.Count, Is.GreaterThan(0));
+                Assert.That(stones.All(e => board.Room.HasProp(e.id)), "the stones are standing on the board");
+
+                var xs = stones.Select(e => (float)e.pos.x).ToList();
+                var ys = stones.Select(e => (float)e.pos.y).ToList();
+                board.Rig.Zoom = 1;
+                board.Rig.Span = Mathf.Max(30, 2.4f * Mathf.Max(xs.Max() - xs.Min(), ys.Max() - ys.Min()));
+                board.Rig.Target = Coords.Corner((xs.Max() + xs.Min()) / 2, (ys.Max() + ys.Min()) / 2, 0);
+                yield return Pose(board, 0.5f);
+                Capture(board, "unity_quiet_way");
+                board.Rig.Span = 20;
+                board.Rig.Target = Coords.Corner(xs[0], ys[0], 0);
+                yield return Pose(board, 0.5f);
+                Capture(board, "unity_quiet_way_stone");
+                Object.DestroyImmediate(board.gameObject);
+            }
+            finally { ShaderUtil.allowAsyncCompilation = async; }
+        }
+
+        [UnityTest]
+        public IEnumerator CaptureTheOutdoorBoards()
+        {
+            var async = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            try
+            {
+                var road = Make(Scenarios.Build(Wildlands.Road));
+                yield return Pose(road, 1.5f);
+                Capture(road, "unity_wildlands_looktest");
+                Assert.That(road.Room.Cleared, Is.GreaterThan(0), "crowns are standing in front of the company");
+                // the whole country, to judge the layout
+                road.Rig.Span = 150; road.Rig.Zoom = 1; road.Rig.Target = Coords.Corner(33, 25, 0);
+                yield return Pose(road, 0.5f);
+                Capture(road, "unity_wildlands_overview");
+                Object.DestroyImmediate(road.gameObject);
+
+                // each camp close to, with the company looking on from outside it
+                foreach (var (name, x, y, from, to) in new[]
+                {
+                    ("bridge", 30, 34, 21, 35), ("goblin", 11, 10, 11, 18), ("tower", 43, 9, 42, 18), ("quarry", 56, 18, 48, 19), ("ash", 52, 42, 46, 37),
+                })
+                {
+                    var scenario = Scenarios.Build(Wildlands.Road);
+                    var heroes = scenario.state.entities.Values.Where(e => e.faction == "party" && e.kind == "pc").ToList();
+                    for (var i = 0; i < heroes.Count; i++)
+                        heroes[i].pos = Pathfinding.NearestStand(scenario.state, heroes[i].id, new Aetherfall.Engine.Tile(from + i % 2, to + i / 2), 3) ?? heroes[i].pos;
+                    var camp = Make(scenario);
+                    yield return Pose(camp, 1.5f);
+                    camp.Rig.Span = 34; camp.Rig.Zoom = 1; camp.Rig.Target = Coords.Corner(x, y, 0);
+                    yield return Pose(camp, 0.5f);
+                    Capture(camp, "unity_camp_" + name);
+                    Object.DestroyImmediate(camp.gameObject);
+                }
+
+                var town = Make(Scenarios.Build(Wildlands.Town));
+                yield return Pose(town, 1.5f);
+                town.Rig.Span = 60; town.Rig.Zoom = 1; town.Rig.Target = Coords.Corner(17, 14, 0);
+                yield return Pose(town, 0.5f);
+                Capture(town, "unity_highcairn_dusk");
+                Object.DestroyImmediate(town.gameObject);
+
+                var hamlet = Make(Scenarios.Build(Wildlands.Hamlet));
+                yield return Pose(hamlet, 1.5f);
+                hamlet.Rig.Span = 52; hamlet.Rig.Zoom = 1; hamlet.Rig.Target = Coords.Corner(14, 12, 0);
+                yield return Pose(hamlet, 0.5f);
+                Capture(hamlet, "unity_hamlet_dusk");
+                Object.DestroyImmediate(hamlet.gameObject);
+            }
+            finally { ShaderUtil.allowAsyncCompilation = async; }
         }
 
         [UnityTest]

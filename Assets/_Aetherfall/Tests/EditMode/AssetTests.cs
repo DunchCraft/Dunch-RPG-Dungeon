@@ -151,7 +151,7 @@ namespace Aetherfall.Tests.EditMode
             var avatar = AssetDatabase.LoadAssetAtPath<Avatar>(RigBuilder.AvatarPath);
             Assert.That(avatar != null && avatar.isValid && avatar.isHuman, "PolysplitHumanoidAvatar is not a valid humanoid");
             var rigs = art.assets.Values.Where(a => a.IsHumanoid).ToArray();
-            Assert.That(rigs.Count(a => a.kind == "character"), Is.EqualTo(47)); Assert.That(rigs.Count(a => a.kind == "animation"), Is.EqualTo(16));
+            Assert.That(rigs.Count(a => a.kind == "character"), Is.EqualTo(52)); Assert.That(rigs.Count(a => a.kind == "animation"), Is.EqualTo(16));
             foreach (var a in rigs)
             {
                 var mi = (ModelImporter)AssetImporter.GetAtPath(a.fbx);
@@ -240,11 +240,14 @@ namespace Aetherfall.Tests.EditMode
         public void StateMachinesHaveNoDeadEnds([Values(ControllerBuilder.HeroPath, ControllerBuilder.CreaturePath)] string path)
         {
             var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
-            var sm = c.layers.Single().stateMachine; var names = c.parameters.Select(p => p.name).ToHashSet();
+            var sm = c.layers[0].stateMachine; var names = c.parameters.Select(p => p.name).ToHashSet();
             var all = sm.states.SelectMany(s => s.state.transitions).Concat(sm.anyStateTransitions).ToArray();
             var entered = all.Select(t => t.destinationState).Append(sm.defaultState).ToHashSet();
             foreach (var s in sm.states.Select(s => s.state)) { Need(s.motion != null, $"{s.name} plays nothing"); Need(entered.Contains(s), $"{s.name} is never entered"); Need(s.transitions.Length > 0, $"{s.name} has no way out"); }
             foreach (var t in all) { Need(t.destinationState != null, "transition without a target"); foreach (var x in t.conditions) Need(names.Contains(x.parameter), $"unknown parameter {x.parameter}"); }
+            // any layer above is a held pose for one hand: a single state behind a mask, off until a token turns it on
+            foreach (var layer in c.layers.Skip(1))
+                Need(path == ControllerBuilder.HeroPath && layer.avatarMask != null && layer.defaultWeight == 0 && layer.stateMachine.states.Length == 1 && layer.stateMachine.defaultState.motion != null, $"layer {layer.name}");
         }
 
         // ---------------------------------------------------------------- sockets and bounds

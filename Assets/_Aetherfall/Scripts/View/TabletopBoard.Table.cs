@@ -46,7 +46,7 @@ namespace Aetherfall.View
         public void ShowPing(string kind, Tile at, Color player, string who)
         {
             var colour = kind == "attack" ? Coords.Hex(0xe0402a) : kind == "danger" ? Coords.Hex(0xffa020) : kind == "hold" ? Coords.Hex(0xa371f7) : player;
-            Overlays.Ping(Coords.World(at), colour, who == null ? PingWords(kind) : $"{who}: {PingWords(kind)}");
+            Overlays.Ping(WorldAt(at), colour, who == null ? PingWords(kind) : $"{who}: {PingWords(kind)}");
             Sound.Play(SoundId.ping_look);
         }
     }

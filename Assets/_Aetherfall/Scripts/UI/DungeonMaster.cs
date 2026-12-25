@@ -71,21 +71,22 @@ namespace Aetherfall.UI
             var store = board.Store;
             try
             {
-                if (milestones != null)
+                var more = events.ToList();
+                var had = more.Count;
+                collecting = true;
+                try
                 {
-                    var more = events.ToList();
-                    var had = more.Count;
-                    collecting = true;
-                    try
-                    {
-                        milestones.Collect(store, more);      // the party levels up as it gets deeper
-                        if (more.Count > had) board.Feed(more.Skip(had).ToList());
-                    }
-                    finally { collecting = false; }
+                    milestones?.Collect(store, more);      // the party levels up as it gets deeper
+                    Act1.CollectOverlandMilestones(store, more);
+                    if (more.Count > had) board.Feed(more.Skip(had).ToList());
                 }
+                finally { collecting = false; }
                 Discover(events);
-                var entry = await Narrator.Compose(events, store.state.Copy(), Now);
-                if (entry != null && store == board.Store) hud.Codex.Write(entry);
+                if (Narrator.NeedsCompose(events))
+                {
+                    var entry = await Narrator.Compose(events, store.state.Copy(), Now);
+                    if (entry != null && store == board.Store) hud.Codex.Write(entry);
+                }
             }
             catch (Exception e) { Debug.LogWarning("Dungeon Master: narration failed (" + e.GetType().Name + ")"); }
         }

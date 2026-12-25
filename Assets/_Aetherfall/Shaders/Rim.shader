@@ -23,8 +23,10 @@ Shader "Aetherfall/Rim"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            half4 _RimColor;
-            half _RimStrength;
+            CBUFFER_START(UnityPerMaterial)
+                half4 _RimColor;
+                half _RimStrength;
+            CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 viewWS : TEXCOORD1; };

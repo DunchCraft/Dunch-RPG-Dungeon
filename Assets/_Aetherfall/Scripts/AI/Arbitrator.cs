@@ -115,6 +115,9 @@ namespace Aetherfall.AI
                 (l, r) => Grid.Span(a.pos, l.pos) - Grid.Span(a.pos, r.pos));
             bool Mentions(Entity e) => text.Contains((e.name ?? e.id).ToLowerInvariant()) || e.classKit != null && text.Contains(e.classKit.classId.ToLowerInvariant());
 
+            // "wizard ii" also says "wizard": the longest name said is the one meant
+            int Said(Entity e) => text.Contains((e.name ?? e.id).ToLowerInvariant()) ? (e.name ?? e.id).Length : 0;
+
             if (key == "flip_table") q.consumesPropId = q.consumesPropId ?? list.Find(Upright)?.id;
             else if (key == "drop_prop" || key == "trip_rug")
             {
@@ -131,7 +134,7 @@ namespace Aetherfall.AI
             }
             else if (key == "ally_toss" || key == "vault_leap")
             {
-                var mover = key == "ally_toss" ? (q.allyId != null ? s.E(q.allyId) : list.Find(e => e.kind == "pc" && Mentions(e))) : a;
+                var mover = key == "ally_toss" ? (q.allyId != null ? s.E(q.allyId) : Sorting.Stable(list.Where(e => e.kind == "pc" && Mentions(e)), (l, r) => Said(r) - Said(l)).FirstOrDefault()) : a;
                 if (mover == null) return q;
                 if (mover.id != a.id) q.allyId = mover.id;
                 var coords = Regex.Match(text, @"(\d{1,4})\s*,\s*(\d{1,4})");

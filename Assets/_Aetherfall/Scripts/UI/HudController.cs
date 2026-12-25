@@ -41,9 +41,38 @@ namespace Aetherfall.UI
         /// <summary>The panel size in its own units, after scaling.</summary>
         public Vector2 Size { get; private set; }
 
+        readonly struct HudSignature : IEquatable<HudSignature>
+        {
+            public readonly int revision, pPicks;
+            public readonly string selected, title, mode, active, pKind, pAbility, pItem;
+            public readonly bool muted, effects, hasPending;
+
+            public HudSignature(int revision, string selected, string title, string mode, string active, bool muted, bool effects,
+                bool hasPending, string pKind, string pAbility, string pItem, int pPicks)
+            {
+                this.revision = revision; this.selected = selected; this.title = title; this.mode = mode; this.active = active;
+                this.muted = muted; this.effects = effects; this.hasPending = hasPending;
+                this.pKind = pKind; this.pAbility = pAbility; this.pItem = pItem; this.pPicks = pPicks;
+            }
+
+            public bool Equals(HudSignature o) =>
+                revision == o.revision && muted == o.muted && effects == o.effects && hasPending == o.hasPending && pPicks == o.pPicks
+                && string.Equals(selected, o.selected, StringComparison.Ordinal)
+                && string.Equals(title, o.title, StringComparison.Ordinal)
+                && string.Equals(mode, o.mode, StringComparison.Ordinal)
+                && string.Equals(active, o.active, StringComparison.Ordinal)
+                && string.Equals(pKind, o.pKind, StringComparison.Ordinal)
+                && string.Equals(pAbility, o.pAbility, StringComparison.Ordinal)
+                && string.Equals(pItem, o.pItem, StringComparison.Ordinal);
+
+            public override bool Equals(object obj) => obj is HudSignature o && Equals(o);
+            public override int GetHashCode() => revision;
+        }
+
         PanelSettings panel;
         VisualElement ribbon, rail, south;
-        string signature;
+        HudSignature signature;
+        bool hasSignature;
         bool dirty;
 
         public static HudController Create(TabletopBoard board, UiAssets assets)
@@ -55,11 +84,15 @@ namespace Aetherfall.UI
             return hud;
         }
 
+        HeroPortraits portraits;
+
         void Init(TabletopBoard target, UiAssets assets)
         {
             board = target;
             Assets = assets;
             Kit = new Kit(assets);
+            portraits = new HeroPortraits(target.Assets.catalog, transform);
+            Kit.Looks = portraits.Get;
             // a copy, so the scale and a test's render target never touch the asset
             panel = Instantiate(assets.panel);
             var holder = new GameObject("Document");
@@ -98,11 +131,19 @@ namespace Aetherfall.UI
         {
             if (board != null) { board.Loaded -= OnLoaded; board.Fed -= OnFed; }
             Tome?.Dispose();
+            Modals?.Dispose();
+            portraits?.Dispose();
             if (panel != null) Destroy(panel);
         }
 
+        int hudRevision;
+        bool wasStrideWalking;
+
         void OnLoaded()
         {
+            hudRevision++;
+            wasStrideWalking = false;
+            hasSignature = false;
             Kit.Hide();
             Tome.Close();
             Modals.CloseAll();
@@ -110,10 +151,24 @@ namespace Aetherfall.UI
             Invalidate();
         }
 
-        void OnFed(IReadOnlyList<EngineEvent> events) => Codex.Record(events);
+        void OnFed(IReadOnlyList<EngineEvent> events)
+        {
+            Codex.Record(events);
+            var s = board?.State;
+            bool backgroundBeat = s != null && s.mode == "free_roam";
+            bool strideOnly = backgroundBeat && board?.Strides != null && board.Strides.Walking;
+            if (backgroundBeat)
+                foreach (var ev in events)
+                {
+                    bool bg = ev is Ev.SearchTick || ev is Ev.PatrolAdvanced || ev is Ev.Faced || ev is Ev.Glimpsed || ev is Ev.Moved m && s.E(m.entity)?.faction != "party";
+                    if (!bg) backgroundBeat = false;
+                    if (!bg && !(ev is Ev.Moved pm && pm.stoppedEarly == null)) strideOnly = false;
+                }
+            if (!backgroundBeat && !strideOnly) hudRevision++;
+        }
 
         /// <summary>Redraw on the next frame whether or not the game has changed.</summary>
-        public void Invalidate() => dirty = true;
+        public void Invalidate() { hudRevision++; dirty = true; }
 
         /// <summary>Draw everything now.</summary>
         public void Refresh()
@@ -124,6 +179,7 @@ namespace Aetherfall.UI
             var kind = pending == null ? null : pending.kind == "ability" ? "ability:" + pending.ability : pending.kind;
             Model = HudModel.Build(s, board.Selected, board.Title, kind, pending?.item);
             signature = Signature();
+            hasSignature = true;
             dirty = false;
             Kit.Hide();
             Crown.Draw(Model);
@@ -135,23 +191,24 @@ namespace Aetherfall.UI
             Tome.Draw(Model);
         }
 
-        string Signature()
+        HudSignature Signature()
         {
             var s = board.State;
             var p = board.Pending;
-            var text = new StringBuilder();
-            text.Append(s.seq).Append('|').Append(board.Selected).Append('|').Append(board.Title).Append('|').Append(s.mode).Append('|').Append(s.turn.active)
-                .Append('|').Append(board.Sound.Muted).Append('|').Append(board.Effects);
-            if (p != null) text.Append('|').Append(p.kind).Append(p.ability).Append(p.item).Append(p.picks.Count);
-            return text.ToString();
+            return p != null
+                ? new HudSignature(hudRevision, board.Selected, board.Title, s.mode, s.turn.active, board.Sound.Muted, board.Effects, true, p.kind, p.ability, p.item, p.picks.Count)
+                : new HudSignature(hudRevision, board.Selected, board.Title, s.mode, s.turn.active, board.Sound.Muted, board.Effects, false, null, null, null, 0);
         }
 
         void Update()
         {
             if (board == null || board.Store == null) return;
+            bool strideWalking = board.Strides != null && board.Strides.Walking;
+            if (wasStrideWalking && !strideWalking) hudRevision++;
+            wasStrideWalking = strideWalking;
             Rescale();
             Keys(Keyboard.current);
-            if (dirty || signature != Signature()) Refresh();
+            if (dirty || !hasSignature || !signature.Equals(Signature())) Refresh();
             Codex.Tick(Time.unscaledDeltaTime);
             Tome.Tick();
             Modals.Tick(Time.unscaledDeltaTime);
@@ -210,14 +267,21 @@ namespace Aetherfall.UI
             if (k.tKey.wasPressedThisFrame) Tome.Toggle(TomeTab.Talents);
             if (Modals.Open) return;
 
-            var pcs = Model.heroes.Where(h => h.key > 0).ToList();
-            var fkeys = new[] { k.f1Key, k.f2Key, k.f3Key, k.f4Key };
-            for (var i = 0; i < fkeys.Length && i < pcs.Count; i++)
-                if (fkeys[i].wasPressedThisFrame && (i != 2 || shift)) Pick(pcs[i].id);
-            if (k.tabKey.wasPressedThisFrame && pcs.Count > 0)
+            bool f1 = k.f1Key.wasPressedThisFrame, f2 = k.f2Key.wasPressedThisFrame,
+                 f3 = k.f3Key.wasPressedThisFrame && !shift, f4 = k.f4Key.wasPressedThisFrame,
+                 tab = k.tabKey.wasPressedThisFrame;
+            if (f1 || f2 || f3 || f4 || tab)
             {
-                var at = pcs.FindIndex(h => h.id == board.Selected);
-                Pick(pcs[(at + (shift ? pcs.Count - 1 : 1)) % pcs.Count].id);
+                var pcs = Model.heroes.Where(h => h.key > 0).ToList();
+                if (f1 && pcs.Count > 0) Pick(pcs[0].id);
+                if (f2 && pcs.Count > 1) Pick(pcs[1].id);
+                if (f3 && pcs.Count > 2) Pick(pcs[2].id);
+                if (f4 && pcs.Count > 3) Pick(pcs[3].id);
+                if (tab && pcs.Count > 0)
+                {
+                    var at = pcs.FindIndex(h => h.id == board.Selected);
+                    Pick(pcs[(at + (shift ? pcs.Count - 1 : 1)) % pcs.Count].id);
+                }
             }
             if (Tome.IsOpen || Model.bar == null) return;
             for (var i = 0; i < Digits.Length; i++)
@@ -270,7 +334,7 @@ namespace Aetherfall.UI
                     halo.style.top = (size - 108) / 2f;
                     turn.Add(halo);
                 }
-                turn.Add(Kit.Medallion(t.portrait, size, t.current ? "ring_gold" : t.faction == "party" ? "ring_party" : t.faction == "hostile" ? "ring_foe" : "ring_bronze", t.unknown));
+                turn.Add(Kit.Trimmed(Kit.Medallion(t.portrait, size, t.current ? "ring_gold" : t.faction == "party" ? "ring_party" : t.faction == "hostile" ? "ring_foe" : "ring_bronze", t.unknown), t.trim));
                 var track = Kit.Layer("tinyhp");
                 Kit.Skin(track, "track", 0.2f);
                 var fill = Kit.Layer("fill");
@@ -301,17 +365,12 @@ namespace Aetherfall.UI
 
         static readonly Dictionary<string, (string full, string empty)> Pips = new Dictionary<string, (string, string)>
         {
-            { "die", ("pip_die", "pip_die_off") }, { "spark", ("pip_spark", "pip_spark_off") }, { "burst", ("pip_burst", "pip_burst_off") },
-            { "slot", ("pip_slot", "pip_slot_off") }, { "slot2", ("pip_slot2", "pip_slot_off") }, { "slot3", ("pip_slot3", "pip_slot_off") },
-        };
-        static readonly Dictionary<string, string> Short = new Dictionary<string, string>
-        {
-            { "maneuver_dice", "Dice" }, { "guile", "Guile" }, { "faith", "Faith" }, { "slots_1", "L1" }, { "slots_2", "L2" }, { "slots_3", "L3" },
+            { "spark", ("pip_spark", "pip_spark_off") },
         };
 
         public VisualElement Pool(PoolVM p, float size)
         {
-            var pool = Kit.El("pool", Kit.Text(Short.TryGetValue(p.id, out var label) ? label : p.label, "pool-label"));
+            var pool = Kit.El("pool", Kit.Text(p.label, "pool-label"));
             if (Pips.TryGetValue(p.kind, out var art))
                 for (var i = 0; i < p.max; i++) pool.Add(Kit.Sprite(i < p.cur ? art.full : art.empty, size));
             else pool.Add(Kit.Text($"{p.cur}/{p.max}", "pool-count"));
@@ -352,14 +411,17 @@ namespace Aetherfall.UI
                 card.name = "member-" + h.id;
                 Kit.Skin(card, "party_card");
                 var bust = Kit.Layer("bust");
-                bust.Add(Kit.Medallion(h.portrait, 70, h.active ? "ring_gold" : "ring_bronze"));
+                bust.Add(Kit.Trimmed(Kit.Medallion(h.portrait, 70, h.active ? "ring_gold" : "ring_bronze"), h.trim));
                 bust.Add(Kit.Sprite("sub_" + h.badge, 26, "sub-badge"));
                 var details = Kit.Layer("details");
                 var who = Kit.Layer("who", Kit.Text(h.name, "who-name"), Kit.Text($"Lvl {h.level}{(h.cls.Length > 0 ? " " + h.cls : "")}", "who-class"));
                 if (h.key > 0) who.Add(Kit.Text("F" + h.key, "keycap"));
                 details.Add(who);
                 if (h.sub.Length > 0) details.Add(Kit.Text(h.sub, "who-sub"));
-                details.Add(Kit.Layer("gauge", Kit.Text("HP", "gauge-label"), Gauge("fill_hp", h.hp, h.maxHp, $"{h.hp}/{h.maxHp}", "hp", h.trauma)));
+                var health = Kit.Layer("gauge", Kit.Text("HP", "gauge-label"), Gauge("fill_hp", h.hp, h.maxHp, $"{h.hp}/{h.maxHp}", "hp", h.trauma));
+                if (h.trauma > 0)
+                    Kit.Tip(health, $"HP: {h.hp} / {h.maxHp} ({h.trauma} Trauma)", "Trauma is a wound healing cannot close. A healing draught mends it; a rest clears it.");
+                details.Add(health);
                 if (h.wardMax > 0 || h.temp > 0)
                 {
                     var text = h.wardMax > 0 ? $"{h.ward}/{h.wardMax}{(h.temp > 0 ? " +" + h.temp : "")}" : h.temp.ToString();

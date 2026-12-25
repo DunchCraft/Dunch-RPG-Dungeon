@@ -57,20 +57,28 @@ namespace Aetherfall.View
         /// <summary>Events that have just been decided, here or elsewhere, in order.</summary>
         public event Action<IReadOnlyList<EngineEvent>> Fed;
         /// <summary>Post-processing: bloom, grading and the rest.</summary>
-        public bool Effects { get => volume != null && volume.enabled; set { if (volume != null) volume.enabled = value; } }
+        public bool Effects { get => volume != null && volume.enabled; set { if (volume != null) volume.enabled = value; if (sky != null) sky.Effects = value; } }
+        OutdoorSky sky;
 
         readonly SortedDictionary<string, TokenView> tokens = new SortedDictionary<string, TokenView>(StringComparer.Ordinal);
         readonly Queue<BoardCmd> queue = new Queue<BoardCmd>();
         readonly HashSet<string> ambient = new HashSet<string>(StringComparer.Ordinal);
+        readonly List<string> ambientDone = new List<string>();
+        readonly List<RoomLightingController.Torch> torchScratch = new List<RoomLightingController.Torch>();
         readonly Dictionary<string, float> stride = new Dictionary<string, float>();
         readonly Dictionary<string, (Vector3 at, float yaw, SightFan fan)> fans = new Dictionary<string, (Vector3, float, SightFan)>();
         Transform world;
         float hold, clock, beat, aiWait, bannerLeft, flashLeft, coneWait;
         Func<bool> until;
         SightCtx sight;
-        bool awake, cutDirty;
+        bool awake, cutDirty, conesDirty = true, lastShowCones = true;
+        string lastConeHover;
+        int lastConeWatchers = -1;
+        Vector3 lastConeFocus;
         float cutYaw;
         int aiSteps;
+        /// <summary>whose turn aiSteps is counting, as round:creature</summary>
+        string aiTurn;
         Light moon;
         Volume volume;
 
@@ -132,6 +140,7 @@ namespace Aetherfall.View
             moon.type = LightType.Directional; moon.color = Coords.Hex(0x8ea6ff); moon.intensity = 0.8f; moon.shadows = LightShadows.Soft;
             moon.transform.rotation = Quaternion.Euler(58, 38, 0);
             RenderSettings.sun = moon;
+            sky = new OutdoorSky(transform);
             if (Assets.post == null) return;
             volume = new GameObject("Post FX").AddComponent<Volume>();
             volume.transform.SetParent(transform, false);
@@ -151,13 +160,20 @@ namespace Aetherfall.View
             world = new GameObject("Board").transform;
             world.SetParent(transform, false);
             Room = new RoomView(world, Assets.catalog, Materials, s.grid, s.entities.Values.Where(e => e.kind == "prop"), dressing);
-            Fog.Setup(s.grid);
-            Lighting.Setup(s, LightsFor(s), Assets.catalog);
+            Fog.Setup(s.grid, Room.HasTerrain ? (Func<double, double, float>)Room.GroundBoard : null);
+            sky.Set(Theme, moon);
+            // past the last trees of an outdoor board is more forest shade, not the void a dungeon floats in
+            Rig.Camera.backgroundColor = !dressing.Outdoors ? new Color(0.012f, 0.012f, 0.018f) : Theme == "village" ? new Color(0.22f, 0.19f, 0.09f) : new Color(0.13f, 0.23f, 0.09f);
+            Lighting.Setup(s, LightsFor(s), Assets.catalog, !dressing.Outdoors ? (float?)null : Theme == "village" ? 0.95f : 1f);
             Overlays = new GameObject("Overlays").AddComponent<TabletopOverlays>();
             Overlays.transform.SetParent(world, false);
             Overlays.Setup(Materials);
+            Overlays.SetGround(Room.HasTerrain ? (Func<float, float, float>)Room.GroundWorld : null);
+            Rig.GroundAt = Room.HasTerrain ? (Func<float, float, float>)Room.GroundWorld : null;
+            Rig.RaycastFloor = Room.HasTerrain ? (TacticalCameraRig.Raycaster)Room.RaycastGround : null;
             Dice = new DiceView(world, Assets.catalog, Assets.d20);
             foreach (var e in s.entities.Values) if (e.kind != "prop") AddToken(e);
+            UpdateOpaqueCopyRequirement();
             Strides = new StrideController(() => Store.state, () => Busy, i => Send(i, false), Say)
             {
                 Remote = () => Seat != null,
@@ -190,6 +206,8 @@ namespace Aetherfall.View
             Loaded?.Invoke();
         }
 
+        Vector3 WorldAt(Tile p, float lift = 0) => Room != null ? Room.WorldAt(p, lift) : Coords.World(p, lift);
+
         /// <summary>The dressing's lamps, plus one for any light-giving prop the dressing left dark.</summary>
         List<RoomLight> LightsFor(EngineState s)
         {
@@ -197,7 +215,7 @@ namespace Aetherfall.View
             foreach (var e in s.entities.Values)
             {
                 if (e.kind != "prop" || e.light == null || e.lightOff || string.IsNullOrEmpty(e.asset) || e.state == "broken") continue;
-                var at = Coords.World(e.pos, 1.8f);
+                var at = WorldAt(e.pos, 1.8f);
                 if (lights.Any(l => Vector2.Distance(new Vector2(l.at.x, l.at.z), new Vector2(at.x, at.z)) < 2.4f)) continue;
                 var c = e.pos.Cell;
                 lights.Add(new RoomLight { at = at, color = Coords.Hex(0xff9a48), intensity = 22, range = (float)e.light.dim * Coords.Tile, flicker = 0.18f, flame = true, cellX = (int)c.x, cellY = (int)c.y });
@@ -205,14 +223,25 @@ namespace Aetherfall.View
             return lights;
         }
 
+        void UpdateOpaqueCopyRequirement()
+        {
+            if (Rig?.Camera == null) return;
+            bool hasOoze = false;
+            foreach (var t in tokens.Values)
+                if (!t.Dead && t.ModelId == "cistern_ooze") { hasOoze = true; break; }
+            Rig.Camera.GetUniversalAdditionalCameraData().requiresColorOption = hasOoze ? CameraOverrideOption.UsePipelineSettings : CameraOverrideOption.Off;
+        }
+
         void Unload()
         {
             queue.Clear(); ambient.Clear(); fans.Clear(); stride.Clear();
-            until = null; hold = 0; beat = 0; awake = false; aiSteps = 0; WorldBeats = 0;
+            until = null; hold = 0; beat = 0; awake = false; aiSteps = 0; aiTurn = null; recast.Clear(); WorldBeats = 0; visionDirty = false;
+            conesDirty = true; lastConeHover = null; lastConeWatchers = -1; interactivePropsSeq = -1; interactivePropIds.Clear();
             ClearPointer();
             foreach (var t in tokens.Values) t.Dispose();
             tokens.Clear();
             Room?.Dispose();
+            if (Rig != null) { Rig.GroundAt = null; Rig.RaycastFloor = null; }
             if (world != null) { world.gameObject.SetActive(false); Kill.Object(world.gameObject); }
             Room = null; world = null; Selected = null; Banner = null; Flash = null;
         }
@@ -220,12 +249,13 @@ namespace Aetherfall.View
         void OnDestroy()
         {
             Unload();
+            sky?.Dispose();
             Materials?.Dispose();
         }
 
         TokenView AddToken(Entity e)
         {
-            var t = new TokenView(world, Assets.catalog, Materials, e);
+            var t = new TokenView(world, Assets.catalog, Materials, e, Room != null ? (Func<Tile, float>)Room.GroundTile : null);
             tokens[e.id] = t;
             t.SetCombat(Director.Mirror.mode == "tactical");
             if (e.hidden) t.SetHidden(true);
@@ -237,9 +267,17 @@ namespace Aetherfall.View
         /// <summary>A player's order. It replaces any walk under way and wakes the world.</summary>
         public List<EngineEvent> Dispatch(Intent intent)
         {
+            // exploring counts no turns, so only guard against one cast landing twice from a double click
+            var cast = State.mode == "free_roam" && intent is In.UseAbility u ? u.entity + ":" + u.ability : null;
+            if (cast != null && recast.TryGetValue(cast, out var ready) && Time.unscaledTime < ready) { Say("Still casting"); return new List<EngineEvent>(); }
             Strides.Override(intent);
-            return Send(intent, true);
+            var events = Send(intent, true);
+            if (cast != null && (Seat != null || events.Any(e => e is Ev.AbilityUsed))) recast[cast] = Time.unscaledTime + RecastSeconds;
+            return events;
         }
+
+        const float RecastSeconds = 1.5f;
+        readonly SortedDictionary<string, float> recast = new SortedDictionary<string, float>(StringComparer.Ordinal);
 
         List<EngineEvent> Send(Intent intent, bool player)
         {
@@ -263,7 +301,7 @@ namespace Aetherfall.View
             Store.Ingest(events);
             Feed(events);
             sight = null;
-            if (events.Any(e => e is Ev.Moved)) awake = true;
+            if (events.Any(e => e is Ev.Moved || e is Ev.Jumped)) awake = true;
             Strides.Answered(events);
         }
 
@@ -311,9 +349,30 @@ namespace Aetherfall.View
         public void Say(string message) { Flash = message; flashLeft = 3; }
         void Announce(string message) { Banner = message; bannerLeft = 2.2f; }
 
+        float fanfareAt = -10;
+        /// <summary>One fanfare for a moment that earns two, as when the last foe is the Warden.</summary>
+        void Fanfare()
+        {
+            if (Time.unscaledTime - fanfareAt < 4) return;
+            fanfareAt = Time.unscaledTime;
+            Sound.Play(SoundId.victory_fanfare);
+        }
+
         // ---------------------------------------------------------------- the clock
 
         void Update() { if (AutoTick && Store != null) Advance(Time.deltaTime); }
+
+        readonly List<Vector3> watched = new List<Vector3>();
+
+        /// <summary>Out of doors, no tree may hide a creature on show or the tile under the pointer.</summary>
+        void ClearTheView()
+        {
+            watched.Clear();
+            foreach (var t in tokens.Values)
+                if (t.Visible && !t.Dead) watched.Add(t.Position + Vector3.up);
+            if (HoverCell is Tile at) watched.Add(WorldAt(at, 0.3f));
+            Room.ClearTheView(watched, Rig.ToCamera);
+        }
 
         public void Advance(float dt)
         {
@@ -327,7 +386,13 @@ namespace Aetherfall.View
                 t.Tick(dt * speed, clock);
                 Footsteps(t, was);
             }
-            ambient.RemoveWhere(id => Token(id) == null || !Token(id).Moving);
+            if (ambient.Count > 0)
+            {
+                ambientDone.Clear();
+                foreach (var id in ambient)
+                    if (!tokens.TryGetValue(id, out var at) || !at.Moving) ambientDone.Add(id);
+                for (int i = 0; i < ambientDone.Count; i++) ambient.Remove(ambientDone[i]);
+            }
             Strides.Tick(dt);
             EnemyTurn(dt);
             WorldClock(dt);
@@ -343,17 +408,30 @@ namespace Aetherfall.View
             Room.Tick(dt, clock);
             Fog.Tick(dt);
             foreach (var t in tokens.Values) t.SetVisible(t.Faction == "party" || Fog.IsVisible(t.LivePosition.x, t.LivePosition.y));
-            Lighting.SetTorches(tokens.Values.Where(t => t.Light != null && !t.LightOff && !t.Dead && t.Visible)
-                .Select((t, i) => new RoomLightingController.Torch { at = t.Position + t.Root.right * 0.45f + Vector3.up * 2.1f, seed = i * 13.3f }));
+            ClearTheView();
+            torchScratch.Clear();
+            int torchIdx = 0;
+            foreach (var t in tokens.Values)
+            {
+                if (t.Light != null && !t.LightOff && !t.Dead && t.Visible)
+                {
+                    torchScratch.Add(new RoomLightingController.Torch { at = t.Position + t.Root.right * 0.45f + Vector3.up * 2.1f, seed = torchIdx * 13.3f });
+                    torchIdx++;
+                }
+            }
+            Lighting.SetTorches(torchScratch);
             Lighting.Tick(dt, clock);
             Dice.Tick(dt, speed);
             Sound.Tick(dt);
             TickPointer(dt);
-            if ((coneWait -= dt) <= 0) { coneWait = 0.05f; DrawCones(); }
+            Overlays.TickConePulse(clock);
+            if ((coneWait -= dt) <= 0) { coneWait = 0.08f; DrawCones(); }
             Overlays.Tick(dt, Rig.Camera);
             if (bannerLeft > 0 && (bannerLeft -= dt) <= 0) Banner = null;
             if (flashLeft > 0 && (flashLeft -= dt) <= 0) Flash = null;
         }
+
+        bool visionDirty;
 
         void Play(float dt)
         {
@@ -365,6 +443,7 @@ namespace Aetherfall.View
                 if (ambient.Count > 0 && Settle.Contains(queue.Peek().op)) break;       // guards finish their stride first
                 Run(queue.Dequeue());
             }
+            if (visionDirty) { visionDirty = false; RefreshVision(false); }
             if (until != null && until()) { until = null; }
             if (queue.Count == 0 && until == null && hold <= 0 && overlaysStale) RefreshOverlays();
         }
@@ -372,7 +451,7 @@ namespace Aetherfall.View
         void Footsteps(TokenView t, Vector3 was)
         {
             var moved = Vector3.Distance(was, t.Position);
-            if (moved <= 0 || !t.Visible) return;
+            if (moved <= 0 || !t.Visible || t.Leaping) return;
             stride.TryGetValue(t.Id, out var walked);
             walked += moved;
             if (walked >= 1.2f)
@@ -389,7 +468,10 @@ namespace Aetherfall.View
         {
             var s = State;
             var actor = s.turn.active;
-            if (s.mode != "tactical" || actor == null || s.E(actor)?.faction != "hostile") { aiSteps = 0; aiWait = 0; return; }
+            if (s.mode != "tactical" || actor == null || s.E(actor)?.faction != "hostile") { aiSteps = 0; aiTurn = null; aiWait = 0; return; }
+            // the step limit is per turn: a new turn, or a new fight, starts counting again
+            var turn = s.round + ":" + actor;
+            if (turn != aiTurn) { aiTurn = turn; aiSteps = 0; }
             if (!AiEnabled || Busy || ambient.Count > 0 || tokens.Values.Any(t => t.Moving)) { aiWait = 0; return; }
             if (Seat != null && (!Seat.IsHost || Seat.Unacked > 0)) { aiWait = 0; return; }     // only the host runs the foes
             if ((aiWait += dt) < AiDelay) return;
@@ -420,7 +502,7 @@ namespace Aetherfall.View
             var t = Token(id);
             if (t != null) return t.Position + Vector3.up * height;
             var e = id == null ? null : Director.Mirror.E(id);
-            return e != null ? Coords.World(e.pos, height) : Vector3.zero;
+            return e != null ? WorldAt(e.pos, height) : Vector3.zero;
         }
 
         string Name(string id) => id == null ? "" : Director.Mirror.E(id)?.name ?? id;
@@ -469,16 +551,20 @@ namespace Aetherfall.View
                     break;
                 case "faction":
                     Token(c.id)?.SetFaction(c.faction);
+                    conesDirty = true;
                     if (c.calmed) Float(c.id, "Stands down", Coords.Hex(0x8cf0b0));
                     else if (c.faction == "hostile") Float(c.id, "The truce is broken!", Coords.Hex(0xff8a70));
                     break;
-                case "gear": Token(c.id)?.SetGear(c.gear); break;
+                case "gear": Token(c.id)?.SetGear(c.gear, c.equipped); break;
                 case "spawn":
-                    if (!tokens.ContainsKey(c.id) && c.entity.kind != "prop") AddToken(c.entity);
+                    if (c.entity.kind == "prop") Room.Add(c.entity);
+                    else if (!tokens.ContainsKey(c.id)) { AddToken(c.entity); conesDirty = true; UpdateOpaqueCopyRequirement(); }
                     break;
                 case "despawn":
                     Token(c.id)?.Dispose();
                     tokens.Remove(c.id);
+                    conesDirty = true;
+                    UpdateOpaqueCopyRequirement();
                     break;
                 case "turn":
                     foreach (var t in tokens.Values) t.Active = t.Id == c.id;
@@ -488,7 +574,7 @@ namespace Aetherfall.View
                 case "reject":
                     Say(c.reason);
                     break;
-                case "vision": RefreshVision(false); break;
+                case "vision": visionDirty = true; break;
                 case "interrupt":
                     Announce(c.reason == "challenged" ? "“Halt!”" : c.reason == "spotted" ? $"{Name(c.id)} is spotted" : c.reason == "spotted_trap" ? "A trap!" : c.reason == "trap" ? "Trap!"
                         : c.reason == "blocked" ? "The way is blocked" : c.reason == "budget" ? "Out of movement" : c.reason == "downed" ? $"{Name(c.id)} falls" : c.reason == "slipped" ? $"{Name(c.id)} slips" : c.reason);
@@ -500,12 +586,13 @@ namespace Aetherfall.View
                     if (Token(c.id) != null) Float(c.id, $"{c.check.skillOrSave ?? c.check.kind} {c.check.total}" + (c.check.dc != null ? $" vs {c.check.dc}" : ""), c.check.Passed ? Coords.Hex(0xc8f0a0) : Coords.Hex(0xffb0a0));
                     break;
                 case "awareness":
+                    conesDirty = true;
                     if (c.state == "SUSPICIOUS") Float(c.id, "?", Coords.Hex(TabletopOverlays.Amber));
                     else if (c.state == "ALERT") Float(c.id, "!", Coords.Hex(0xff5a40));
                     break;
                 case "hidden": Token(c.id)?.SetHidden(c.hidden); break;
                 case "noise":
-                    if (c.at != null && Fog.IsExplored(c.at.Value.x, c.at.Value.y)) Overlays.Float("♪ " + c.reason, Coords.World(c.at.Value), Coords.Hex(0xd8c8a0), 0.8f);
+                    if (c.at != null && Fog.IsExplored(c.at.Value.x, c.at.Value.y)) Overlays.Float("♪ " + c.reason, WorldAt(c.at.Value), Coords.Hex(0xd8c8a0), 0.8f);
                     break;
                 case "trapReveal": Room.RevealTrap(c.id); Overlays.ShowHazards(Room.RevealedTrapTiles()); break;
                 case "trapFire":
@@ -554,15 +641,25 @@ namespace Aetherfall.View
                     break;
                 case "deathSave": Float(c.id, $"Death saves {c.pass}✓ {c.fail}✗", Coords.Hex(0xe0c8ff)); break;
                 case "shade": Token(c.id)?.BecomeShade(); break;
-                case "died": Token(c.id)?.Die(); hold = 0.5f; break;
+                case "died": Token(c.id)?.Die(); conesDirty = true; hold = 0.5f; break;
                 case "surfaces": RefreshSurfaces(); break;
                 case "prop":
                 {
                     var was = Room.PropBounds(c.id);
                     var e = mirror.E(c.id);
                     hold = Room.SetPropState(c.id, c.state, c.at, c.facing);
+                    if (c.state == Waygate.Unsealed)
+                    {
+                        Announce("The chains break. The Waygate stands open.");
+                        Fanfare();
+                        if (was != null)
+                        {
+                            Lighting.Burst(was.Value.center, Coords.Hex(0xffc857), 1.4f, 70);
+                            Lighting.Burst(was.Value.center + Vector3.up, Coords.Hex(0x3ddc84), 1.8f, 50);
+                        }
+                    }
                     if ((c.state == "broken" || c.state == "exploded") && e?.light != null && was != null) Lighting.Extinguish(was.Value.center);
-                    if (c.state == "exploded") Lighting.Burst(Coords.World(e.pos, 1), Coords.Hex(0xff8a30), 0.7f, 60);
+                    if (c.state == "exploded") Lighting.Burst(WorldAt(e.pos, 1), Coords.Hex(0xff8a30), 0.7f, 60);
                     break;
                 }
                 case "shoved":
@@ -575,13 +672,23 @@ namespace Aetherfall.View
                     break;
                 }
                 case "throw":
-                    if (c.at != null) Token(c.id)?.Attack(Coords.World(c.at.Value), AnimParams.CastOneHanded);
+                    if (c.at != null) Token(c.id)?.Attack(WorldAt(c.at.Value), AnimParams.CastOneHanded);
                     Float(c.id, c.item.Replace('_', ' '), Coords.Hex(0xe8d8b0));
                     hold = 0.5f;
                     break;
                 case "ability": PlayAbility(c); break;
                 case "reactionUsed": Float(c.id, c.ability.Replace('_', ' '), Coords.Hex(0xb8e0ff)); break;
                 case "face": Token(c.id)?.Face(c.facing); break;
+                case "leap":
+                {
+                    var t = Token(c.id);
+                    if (t == null || c.at == null) break;
+                    ambient.Remove(c.id);
+                    Sound.Play(SoundId.melee_miss);     // the whoosh of take-off
+                    t.Leap(c.at.Value, c.facing, () => Sound.Play(SoundId.step_stone));
+                    until = () => !t.Moving;
+                    break;
+                }
                 case "blink":
                     if (c.at != null && Token(c.id) is TokenView moved)
                     {
@@ -591,10 +698,11 @@ namespace Aetherfall.View
                     }
                     break;
                 case "mode":
+                    aiSteps = 0; aiTurn = null;
                     SetCombat(c.state == "tactical");
                     Announce(c.state == "tactical" ? "Combat!" : "The fight is over");
                     Strides.Stop(Selected);
-                    if (c.state != "tactical") { foreach (var t in tokens.Values) t.Active = false; if (!mirror.entities.Values.Any(e => e.faction == "hostile" && !e.dead)) Sound.Play(SoundId.victory_fanfare); }
+                    if (c.state != "tactical") { foreach (var t in tokens.Values) t.Active = false; if (!mirror.entities.Values.Any(e => e.faction == "hostile" && !e.dead)) Fanfare(); }
                     overlaysStale = true;
                     break;
                 case "initiative": Announce("Roll for initiative"); hold = 0.4f; break;
@@ -605,6 +713,7 @@ namespace Aetherfall.View
                 case "revealed":
                     Token(c.id)?.Reveal();
                     Token(c.id)?.SetCombat(mirror.mode == "tactical");
+                    conesDirty = true;
                     Announce("It was never a chest!");
                     hold = 0.5f;
                     break;
@@ -642,7 +751,7 @@ namespace Aetherfall.View
             else if (Has("lightning", "shatter", "thunder", "chain")) Sound.Play(SoundId.spell_lightning);
             else if (Has("radiant", "guardians", "pillar", "ring_gold")) Sound.Play(SoundId.spell_radiant);
             else if (def.fx != "none" && def.fx != "heal") Sound.Play(SoundId.spell_arcane);
-            var to = c.target != null ? Spot(c.target) : c.at != null ? Coords.World(c.at.Value) : t.Position + t.Root.forward;
+            var to = c.target != null ? Spot(c.target) : c.at != null ? WorldAt(c.at.Value) : t.Position + t.Root.forward;
             var trigger = Trigger(def.anim);
             if (trigger != null) t.Attack(to, trigger);
             Float(c.id, def.name, Coords.Hex(0xfbe9c0));
@@ -673,15 +782,17 @@ namespace Aetherfall.View
         void SetCombat(bool on)
         {
             foreach (var t in tokens.Values) t.SetCombat(on);
-            Sound.SetZone(on ? AmbienceZone.Combat : Theme == "tavern" ? AmbienceZone.Tavern : AmbienceZone.Dungeon);
+            Sound.SetZone(on ? AmbienceZone.Combat : Theme == "tavern" ? AmbienceZone.Tavern : Theme == "wildlands" ? AmbienceZone.Forest
+                : Theme == "village" ? AmbienceZone.Town : AmbienceZone.Dungeon);
         }
 
         // ---------------------------------------------------------------- what the party can see
 
         void RefreshVision(bool instant)
         {
+            visionDirty = false;
             var mirror = Director.Mirror;
-            sight = null; fans.Clear();
+            sight = null; fans.Clear(); conesDirty = true;
             Fog.SetVisible(Awareness.PartyVision(mirror).Ordered, instant);
             foreach (var t in tokens.Values)
             {
@@ -706,30 +817,75 @@ namespace Aetherfall.View
         /// <summary>Every visible watcher's sight, drawn from where its miniature is standing right now.</summary>
         void DrawCones()
         {
-            var cones = new List<TabletopOverlays.Cone>();
-            if (ShowCones)
+            if (ShowCones != lastShowCones || HoveredFoe != lastConeHover)
             {
-                var mirror = Director.Mirror;
-                foreach (var t in tokens.Values)
+                lastShowCones = ShowCones;
+                lastConeHover = HoveredFoe;
+                conesDirty = true;
+            }
+            if (!ShowCones)
+            {
+                if (!conesDirty) return;
+                conesDirty = false;
+                lastConeWatchers = 0;
+                Overlays.ShowCones(Array.Empty<TabletopOverlays.Cone>(), clock);
+                return;
+            }
+            var mirror = Director.Mirror;
+            bool cullDistant = mirror.grid.w * mirror.grid.h > 900;
+            Vector3 heroPos = Selected != null && Token(Selected) is TokenView sel ? sel.Position : Rig.Target;
+            Vector3 camFocus = Rig.Target;
+            if (cullDistant && (camFocus - lastConeFocus).sqrMagnitude > 16f)
+            {
+                lastConeFocus = camFocus;
+                conesDirty = true;
+            }
+            const float maxDistWorld2 = (28f * Coords.Tile) * (28f * Coords.Tile);
+            int watcherCount = 0;
+            foreach (var t in tokens.Values)
+            {
+                var e = mirror.E(t.Id);
+                if (e == null || !t.Visible || t.Dead || !Awareness.IsWatcher(e)) continue;
+                bool wary = e.awareness == "SUSPICIOUS";
+                if (cullDistant && !wary && e.awareness != "ALERT" && HoveredFoe != t.Id)
                 {
-                    var e = mirror.E(t.Id);
-                    if (e == null || !t.Visible || t.Dead || !Awareness.IsWatcher(e)) continue;
-                    if (!fans.TryGetValue(t.Id, out var cached) || Vector3.Distance(cached.at, t.Position) > 0.05f || Mathf.Abs(Mathf.DeltaAngle(cached.yaw, t.Yaw)) > 1)
-                    {
-                        sight = sight ?? Awareness.Context(mirror);
-                        var fan = Awareness.Fan(mirror, e, sight, new FanView
-                        {
-                            pos = t.LivePosition, heading = t.LiveHeading, step = 0.25,
-                            rays = (e.vision?.coneDeg ?? 360) >= 360 ? 180 : 120, known = p => Fog.IsExplored(p.x, p.y),
-                        });
-                        fans[t.Id] = cached = (t.Position, t.Yaw, fan);
-                    }
-                    cones.Add(new TabletopOverlays.Cone
-                    {
-                        at = t.Position, fan = cached.fan, wary = e.awareness == "SUSPICIOUS",
-                        emphasis = HoveredFoe == null ? 1 : HoveredFoe == t.Id ? 1.35f : 0.7f,
-                    });
+                    float dh = (t.Position - heroPos).sqrMagnitude, dc = (t.Position - camFocus).sqrMagnitude;
+                    if (dh > maxDistWorld2 && dc > maxDistWorld2) continue;
                 }
+                watcherCount++;
+                if (!fans.TryGetValue(t.Id, out var c) || (c.at - t.Position).sqrMagnitude > 0.0025f || Mathf.Abs(Mathf.DeltaAngle(c.yaw, t.Yaw)) > 1f)
+                    conesDirty = true;
+            }
+            if (watcherCount != lastConeWatchers) { lastConeWatchers = watcherCount; conesDirty = true; }
+            if (!conesDirty) return;
+            conesDirty = false;
+
+            var cones = new List<TabletopOverlays.Cone>(watcherCount);
+            foreach (var t in tokens.Values)
+            {
+                var e = mirror.E(t.Id);
+                if (e == null || !t.Visible || t.Dead || !Awareness.IsWatcher(e)) continue;
+                bool wary = e.awareness == "SUSPICIOUS";
+                if (cullDistant && !wary && e.awareness != "ALERT" && HoveredFoe != t.Id)
+                {
+                    float dh = (t.Position - heroPos).sqrMagnitude, dc = (t.Position - camFocus).sqrMagnitude;
+                    if (dh > maxDistWorld2 && dc > maxDistWorld2) continue;
+                }
+                if (!fans.TryGetValue(t.Id, out var cached) || (cached.at - t.Position).sqrMagnitude > 0.0025f || Mathf.Abs(Mathf.DeltaAngle(cached.yaw, t.Yaw)) > 1f)
+                {
+                    sight = sight ?? Awareness.Context(mirror);
+                    var fan = Awareness.Fan(mirror, e, sight, new FanView
+                    {
+                        pos = t.LivePosition, heading = t.LiveHeading, step = 0.25,
+                        rays = (e.vision?.coneDeg ?? 360) >= 360 ? 96 : 72, known = p => Fog.IsExplored(p.x, p.y),
+                    });
+                    fans[t.Id] = cached = (t.Position, t.Yaw, fan);
+                }
+                cones.Add(new TabletopOverlays.Cone
+                {
+                    at = t.Position, fan = cached.fan, wary = wary,
+                    emphasis = HoveredFoe == null ? 1 : HoveredFoe == t.Id ? 1.35f : 0.7f,
+                });
             }
             Overlays.ShowCones(cones, clock);
         }

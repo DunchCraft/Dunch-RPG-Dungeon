@@ -17,7 +17,7 @@ namespace Aetherfall.View
     public sealed class TabletopAssets : ScriptableObject
     {
         public PrefabCatalog catalog;
-        public Shader overlay, rim, fog;
+        public Shader overlay, rim, fog, terrain;
         public DieFace[] d20;
         public AudioOverrideCatalog audio;
         /// <summary>What metal reflects, and the post-processing of the board.</summary>

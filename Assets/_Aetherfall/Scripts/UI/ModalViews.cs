@@ -13,14 +13,14 @@ using UnityEngine.UIElements;
 namespace Aetherfall.UI
 {
     [NoAutoStaticsCleanup]     // its statics are read-only tables
-    public sealed class ModalViews
+    public sealed partial class ModalViews
     {
         static readonly (string heading, string body)[] Primer =
         {
             ("Camera & Cutaway", "Drag to pan and scroll to zoom. Hold Q or E, or right-drag, to turn the view and tilt it; the near walls drop away. F focuses your hero. V shows what enemies see."),
-            ("Exploration & Combat", "Move freely until you are spotted or ambushed. In initiative, spend movement, an action, a bonus action and a reaction. Space waits or ends your turn."),
+            ("Exploration & Combat", "Move freely until you are spotted or ambushed. In initiative, spend movement, an action, a bonus action and a reaction. J leaps; strong arts take turns to recover. Space waits or ends your turn."),
             ("The Living Codex", "Try a stunt in the scroll at bottom left or pick a suggestion. Click Why? on a check to see the d20 and every modifier."),
-            ("Stealth & Parley", "Guards walk their rounds once you start moving. Red spots you at once, orange is a Stealth contest, and pillars cast shadows you can use. Hide with H, or Shift+H for the party. Click an unalerted cultist or patron within 8 tiles to bargain."),
+            ("Stealth & Parley", "Guards walk their rounds once you start moving. Red spots you at once, orange is a Stealth contest, and pillars or trees cast shadows you can use. Hide with H, or Shift+H for the party. Click an unalerted speaker within 8 tiles (12 outdoors) to bargain."),
             ("Hero Tome · C / I / T", "C shows attributes and skills. I opens ten gear slots and the shared stash; your weapons change on the board. T spends talent points across three branches."),
             ("1–4 Players & AI DM", "Open Co-op to host or join a table. Alt+right-click pings. The host can add a model key in AI DM. It stays in memory and is never saved or shared."),
         };
@@ -86,6 +86,7 @@ namespace Aetherfall.UI
             stack.RemoveAt(i);
             hud.Kit.Hide();
             if (name == "guide") hud.solo?.MarkGuideSeen();
+            if (name == "roster") RosterClosed();
         }
 
         public void CloseTop()
@@ -170,7 +171,7 @@ namespace Aetherfall.UI
         public void Guide()
         {
             var window = hud.Kit.Window("modal guide");
-            window.Add(Kit.Text("Act I · The Whispering Cellars", "eyebrow"));
+            window.Add(Kit.Text(Act1StoryConfig.Title, "eyebrow"));
             window.Add(Kit.Text("Adventurer’s Primer", "modal-title big"));
             var cards = Kit.Layer("guide-cards");
             var numerals = new[] { "I", "II", "III", "IV", "V", "VI" };
@@ -214,7 +215,7 @@ namespace Aetherfall.UI
                     hud.Invalidate();
                 }),
                 Button("key-test", "Test Key", "btn", () => { Report(true, "Testing…"); hud.dm.Test(provider, key.value, model.value.Trim(), r => Report(r.ok, r.detail)); }),
-                Button("key-forget", "Forget", "btn", () => { hud.dm.Forget(); key.value = ""; Report(true, "Key forgotten"); }),
+                Button("key-forget", "Clear Key", "btn", () => { hud.dm.Forget(); key.value = ""; Report(true, "Key forgotten"); }),
                 Button("key-close", "Close", "btn", () => Close("key"))));
             var veil = Show("key", window);
             // the key leaves memory with the window that held it
@@ -229,7 +230,12 @@ namespace Aetherfall.UI
             var window = hud.Kit.Window("modal narrowwin");
             window.Add(Heading("coop", "Co-op Table"));
             if (hud.coop is CoopTable table && table.Seated && table.Meta != null) SeatedLobby(window, table);
-            else Doorway(window);
+            else
+            {
+                // a table left behind takes its half-made plans with it
+                lobbyNext = null; lobbyParty = null; lobbySeats = null;
+                Doorway(window);
+            }
             Show("lobby", window);
         }
 
@@ -285,22 +291,37 @@ namespace Aetherfall.UI
             if (host)
             {
                 var current = meta.scenario;
-                lobbyNext = lobbyNext ?? new TableScenario { roomKey = current.roomKey, level = current.level, encounterTier = current.encounterTier, partyMode = current.partyMode, seed = current.seed };
+                lobbyNext = lobbyNext ?? new TableScenario { roomKey = current.roomKey, level = current.level, encounterTier = current.encounterTier, seed = current.seed };
                 var next = lobbyNext;
                 list.Add(Line("Ally stunts", Choice("lobby-consent", new[] { "ask", "allow", "deny" }, HudModel.Words, meta.prefs.allyConsentDefault, table.SetConsent)));
-                list.Add(Line("Encounter", Choice("lobby-room", Scenarios.Keys, k => k == Scenarios.Tavern ? "The Boar and Bone" : k == Scenarios.Floor ? "Act I floor" : RoomCatalog.Get(k).name, next.roomKey, v => next.roomKey = v)));
+                list.Add(Line("Encounter", Choice("lobby-room", Scenarios.Keys, Scenarios.NameOf, next.roomKey, v => next.roomKey = v)));
                 list.Add(Line("Level", Choice("lobby-level", new[] { "1", "3", "5" }, v => "Level " + v, next.level.ToString(), v => next.level = int.Parse(v))));
                 list.Add(Line("Difficulty", Choice("lobby-tier", new[] { "showcase", "standard", "hard" }, v => v == "showcase" ? "Room" : HudModel.Words(v), next.encounterTier, v => next.encounterTier = v)));
-                list.Add(Line("Party", Choice("lobby-party", new[] { "full_party", "solo_duo" }, v => v == "full_party" ? "4 Heroes" : "Solo + Hireling", next.partyMode, v => next.partyMode = v)));
+                var roster = lobbyParty ?? Party.On(hud.board.State);
+                list.Add(Line("Party", Button("lobby-party", PartyLabel(roster), "btn", () => Roster("Co-op Roster", "Set the party", roster, (draft, seats) =>
+                {
+                    lobbyParty = draft;
+                    lobbySeats = seats;
+                    Lobby();
+                }, true))));
                 list.Add(Button("lobby-start", "Start encounter", "btn_gold", () =>
                 {
                     var seed = next.seed > 0 ? next.seed : 42;
+                    var existing = hud.board.State == null ? null : Campaign.Extract(hud.board.State);
+                    var mustered = Party.Muster(roster, existing);
+                    var party = mustered.party;
+                    next.party = party;
                     var scenario = next.roomKey == Scenarios.Floor
-                        ? Scenarios.Contract(new FloorOptions { seed = seed, level = next.level, tier = next.encounterTier, partyMode = next.partyMode })
-                        : Scenarios.Build(next.roomKey, seed);
+                        ? Scenarios.Contract(new FloorOptions { seed = seed, level = next.level, tier = next.encounterTier, party = party })
+                        : Scenarios.Build(next.roomKey, seed, party, next.level);
+                    if (existing != null && next.roomKey != Scenarios.Tavern) Campaign.Apply(scenario.state, mustered.carry);
+                    var seating = new SMap<string>();
+                    for (var i = 0; i < party.Count && lobbySeats != null && i < lobbySeats.Count; i++) seating[party[i].id] = lobbySeats[i];
                     Close("lobby");
-                    table.Travel(scenario, next);
+                    table.Travel(scenario, next, seating);
                     lobbyNext = null;
+                    lobbyParty = null;
+                    lobbySeats = null;
                 }));
             }
             window.Add(list);
@@ -313,31 +334,46 @@ namespace Aetherfall.UI
         public void Boards()
         {
             var window = hud.Kit.Window("modal narrowwin");
-            window.Add(Heading("pin", "Boards"));
-            var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            list.AddToClassList("board-list");
-            foreach (var key in Scenarios.Keys)
+            window.Add(Heading("pin", hud.solo != null ? "Campaign & Boards" : "Boards"));
+            var coop = hud.coop as CoopTable;
+            bool inCampaign = hud.solo != null || coop?.Seated == true;
+            bool lockedInPlace = hud.Model.tactical || hud.Model.floor || (inCampaign && !hud.Model.tavern);
+            if (lockedInPlace)
             {
-                var board = key;
-                var title = key == Scenarios.Tavern ? "The Boar and Bone" : key == Scenarios.Floor ? "Act I floor" : RoomCatalog.Get(key).name;
-                list.Add(Button("board-" + key, title, "choice", () => hud.Travel(board)));
+                var msg = hud.Model.tactical ? "You cannot leave in the middle of a fight."
+                    : hud.Model.floor ? "There is no teleporting out of the Whispering Cellars. Walk back to the entry stairs to climb out and long rest, or fight through to the Waygate."
+                    : "Out in the country, travel on foot via road signposts and town gates.";
+                var paper = Kit.El("paperbox", Kit.Text(msg, "ink"));
+                hud.Kit.Skin(paper, "paper", 0.45f);
+                window.Add(paper);
             }
-            window.Add(list);
-            var footer = new List<VisualElement>();
-            if (hud.Model.tavern && hud.solo != null)
+            else
             {
-                if (hud.solo.ResumeLabel != null) window.Add(Button("resume-run", hud.solo.ResumeLabel, "btn_gold", () => { Close("boards"); hud.solo.Resume(); }));
+                var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                list.AddToClassList("board-list");
+                foreach (var key in Scenarios.Keys)
+                {
+                    var board = key;
+                    var title = Scenarios.NameOf(key);
+                    list.Add(Button("board-" + key, title, "choice", () => hud.Travel(board)));
+                }
+                window.Add(list);
+            }
+            var footer = new List<VisualElement>();
+            if (hud.solo != null && (hud.coop as CoopTable)?.Seated != true)
+            {
+                if (hud.Model.tavern && hud.solo.ResumeLabel != null) window.Add(Button("resume-run", hud.solo.ResumeLabel, "btn_gold", () => { Close("boards"); hud.solo.Resume(); }));
                 var sure = false;
                 VisualElement clear = null;
-                clear = Button("clear-save", "Clear save", "btn", () =>
+                clear = Button("clear-save", "New campaign", "btn", () =>
                 {
-                    if (!sure) { sure = true; clear.Q<Label>().text = "Really clear it?"; return; }
+                    if (!sure) { sure = true; clear.Q<Label>().text = "Really erase the old one?"; return; }
                     Close("boards");
-                    hud.solo.Clear();
+                    Roster("New Campaign", "Begin", Party.Default().Select(s => { s.id = null; return s; }).ToList(), (draft, _) => hud.solo.NewCampaign(draft));
                 });
                 footer.Add(clear);
             }
-            if (hud.Model.tavern) footer.Add(Button("boards-quest", "Quest Contract", "btn_gold", () => { Close("boards"); Quest(); }));
+            if (hud.Model.tavern) footer.Add(Button("boards-quest", "Quest Board", "btn_gold", () => { Close("boards"); Quest(); }));
             footer.Add(Button("boards-close", "Close", "btn", () => Close("boards")));
             window.Add(Footer(footer.ToArray()));
             Show("boards", window);
@@ -347,27 +383,95 @@ namespace Aetherfall.UI
 
         public void Quest()
         {
+            var solo = hud.solo;
+            bool soloCampaign = solo != null && (hud.coop as CoopTable)?.Seated != true && hud.Model.tavern;
+            if (soloCampaign && solo.Pending != null) UnfinishedRun();
+            else if (soloCampaign) CampaignBriefing();
+            else Contract(null);
+        }
+
+        void CampaignBriefing()
+        {
+            var state = hud.board.State;
+            var lvl = state == null ? 1 : Campaign.PartyLevel(state);
+            var seals = Act1.Seals(hud.solo.World?.Left(Zones.Overworld));
             var window = hud.Kit.Window("modal campaign");
             window.Add(Kit.Text("Boar & Bone · Act I", "eyebrow"));
-            window.Add(Kit.Text("Quest Contract", "modal-title big"));
-            var paper = Kit.El("paperbox", Kit.Text("Last night’s storm broke through the ale cellar. Follow the buried stair and break Vaelen Ashcrown’s hold on the crypt.", "ink"));
+            window.Add(Kit.Text("The Whispering Cellars", "modal-title big"));
+            var boonLine = seals.Count > 0
+                ? "Road seals claimed: " + string.Join(", ", seals.Select(c => c.seal)) + "."
+                : "Click the Cellar Stair to descend directly. You have 2 Short Rests per excursion; climb back to the entry stairs to return here for a Long Rest.";
+            var paper = Kit.El("paperbox",
+                Kit.Text($"Company Level {lvl} → Level 5 · Seed {state?.seed ?? 42}", "ink strong"),
+                Kit.Text(boonLine, "ink"));
             hud.Kit.Skin(paper, "paper", 0.45f);
             window.Add(paper);
-            var seed = Field("contract-seed", UnityEngine.Random.Range(1, 1000000000).ToString(), 10);
-            var level = "1";
-            var tier = "standard";
-            var party = "full_party";
+            window.Add(Footer(
+                Button("descend", "Descend Into the Cellar", "btn_gold", () => { CloseAll(); hud.solo.DescendCellar(); }),
+                Button("custom-skirmish", "Custom Skirmish…", "btn", () => Contract(null, custom: true)),
+                Button("contract-close", "Close", "btn", () => Close("quest"))));
+            Show("quest", window, true);
+        }
+
+        /// <summary>A floor is locked for the run: carry it on, or give it up for a new one.</summary>
+        void UnfinishedRun()
+        {
+            var run = hud.solo.Pending;
+            var window = hud.Kit.Window("modal campaign");
+            window.Add(Kit.Text("Boar & Bone · Act I", "eyebrow"));
+            window.Add(Kit.Text("The Cellar Waits", "modal-title big"));
+            var paper = Kit.El("paperbox", Kit.Text($"Seed {run.seed} · Party Level {Campaign.PartyLevel(run.state)}", "ink strong"),
+                Kit.Text("What you killed, opened and looted stays that way. The company goes back down the entry stair rested.", "ink"));
+            hud.Kit.Skin(paper, "paper", 0.45f);
+            window.Add(paper);
+            window.Add(Line("Practice", Button("custom-skirmish", "Custom Skirmish…", "btn", () => Contract(null, custom: true))));
+            var sure = false;
+            VisualElement abandon = null;
+            abandon = Button("abandon-run", "Abandon Run & Roll New Seed", "btn", () =>
+            {
+                if (!sure) { sure = true; abandon.Q<Label>().text = $"Really give up seed {run.seed}?"; return; }
+                Close("quest");
+                hud.solo.Abandon();
+                CampaignBriefing();
+            });
+            window.Add(Footer(
+                Button("resume-contract", "Return to the Cellar", "btn_gold", () => { CloseAll(); hud.solo.Resume(); }),
+                abandon,
+                Button("contract-close", "Close", "btn", () => Close("quest"))));
+            Show("quest", window, true);
+        }
+
+        /// <summary>The custom skirmish / standalone contract picker, keeping choices when returning from the roster.</summary>
+        void Contract(List<HeroSlot> roster, string seedText = null, string level = null, string tier = "standard", bool custom = false)
+        {
+            var draft = roster ?? Party.On(hud.board.State);
+            level = level ?? Str.Num(hud.board.State == null ? 1 : Math.Max(1, Math.Min(5, Campaign.PartyLevel(hud.board.State))));
+            var levels = new[] { "1", "2", "3", "4", "5" };
+            var window = hud.Kit.Window("modal campaign");
+            window.Add(Kit.Text("Boar & Bone · Act I", "eyebrow"));
+            window.Add(Kit.Text(custom ? "Custom Skirmish" : "Quest Contract", "modal-title big"));
+            var paper = Kit.El("paperbox", Kit.Text("Choose a custom seed, starting level, difficulty and roster for a cellar floor.", "ink"));
+            hud.Kit.Skin(paper, "paper", 0.45f);
+            window.Add(paper);
+            var seed = Field("contract-seed", seedText ?? UnityEngine.Random.Range(1, 1000000000).ToString(), 10);
             window.Add(Line("Contract Seed", seed));
-            window.Add(Line("Starting Level", Choice("contract-level", new[] { "1", "3", "5" }, v => "Level " + v, level, v => level = v)));
+            window.Add(Line("Starting Level", Choice("contract-level", levels, v => "Level " + v, level, v => level = v)));
             window.Add(Line("Difficulty", Choice("contract-tier", new[] { "showcase", "standard", "hard" }, v => v == "showcase" ? "Room" : HudModel.Words(v), tier, v => tier = v)));
-            window.Add(Line("Party", Choice("contract-party", new[] { "full_party", "solo_duo" }, v => v == "full_party" ? "4 Heroes" : "Solo + Hireling", party, v => party = v)));
+            window.Add(Line("Party", Button("contract-party", PartyLabel(draft), "btn", () =>
+            {
+                var chosen = (seed: seed.value, level, tier, custom);
+                Roster("Contract Roster", "Set the party", draft, (next, _) => Contract(next, chosen.seed, chosen.level, chosen.tier, chosen.custom));
+            })));
             window.Add(Footer(
                 Button("descend", "Descend Into the Cellar", "btn_gold", () =>
                 {
                     if (!long.TryParse(seed.value, out var number) || number < 1) { hud.board.Say("The seed must be a number above zero"); return; }
-                    var contract = Scenarios.Contract(new FloorOptions { seed = number, level = int.Parse(level), tier = tier, partyMode = party });
+                    var contract = Scenarios.Contract(new FloorOptions { seed = number, level = int.Parse(level), tier = tier, party = Party.Muster(draft, null).party });
                     CloseAll();
-                    hud.Put(contract);
+                    var coop = hud.coop as CoopTable;
+                    if (coop?.Seated == true) coop.DescendContract(contract, draft);
+                    else if (hud.solo != null) hud.solo.Embark(contract, draft);
+                    else hud.Put(contract);
                 }),
                 Button("contract-close", "Close", "btn", () => Close("quest"))));
             Show("quest", window, true);
@@ -380,16 +484,22 @@ namespace Aetherfall.UI
             var won = run.outcome == "victory";
             var window = hud.Kit.Window("modal campaign");
             window.Add(Kit.Text($"{(won ? "Victory" : "Defeat")} · {run.room}", "eyebrow"));
-            window.Add(Kit.Text(won ? "The Oath-Chains Shatter" : "Ash Claims the Fallen", "modal-title big"));
+            window.Add(Kit.Text(run.actComplete ? "Act I Complete" : won ? "The Oath-Chains Shatter" : "Ash Claims the Fallen", "modal-title big"));
             var paper = Kit.El("paperbox", Kit.Text($"Seed {run.seed} · Party Level {run.level}", "ink strong"),
                 Kit.Text($"{run.rounds} rounds · {run.events} events · {run.foes} {(run.foes == 1 ? "foe" : "foes")} slain · {run.relics} relics", "ink"));
+            if (run.actComplete) paper.Add(Kit.Text("The company passes the waygate. Its gear, talents and supplies are kept for Act II.", "ink"));
             hud.Kit.Skin(paper, "paper", 0.45f);
             window.Add(paper);
             foreach (var (name, status) in run.roster) window.Add(Kit.Layer("ledger-line", Kit.Text(name, "body"), Kit.Text(status, "gold")));
+            var outdoorDefeat = !won && hud.Model != null && hud.Model.outdoor && hud.solo != null && (hud.coop as CoopTable)?.Seated != true;
             window.Add(Footer(
-                Button("return-tavern", "Return to the Boar & Bone", "btn_gold", () => hud.Travel(Scenarios.Tavern)),
-                Button("retry-run", "New Contract", "btn", () => { Close("summary"); dismissedRun = RunKey(run); Quest(); }),
-                Button("summary-close", "Dismiss", "btn", () => { dismissedRun = RunKey(run); Close("summary"); })));
+                outdoorDefeat
+                    ? Button("return-tavern", "Fall Back to Safety", "btn_gold", () => { Close("summary"); dismissedRun = RunKey(run); hud.solo.RegroupOutdoor(); })
+                    : Button("return-tavern", "Return to the Boar & Bone", "btn_gold", () => hud.Travel(Scenarios.Tavern)),
+                outdoorDefeat
+                    ? Button("summary-close", "Dismiss", "btn", () => { dismissedRun = RunKey(run); Close("summary"); })
+                    : Button("retry-run", "New Contract", "btn", () => { Close("summary"); dismissedRun = RunKey(run); Quest(); }),
+                outdoorDefeat ? Kit.El("spacer") : Button("summary-close", "Dismiss", "btn", () => { dismissedRun = RunKey(run); Close("summary"); })));
             Show("summary", window, true);
         }
 
@@ -421,6 +531,7 @@ namespace Aetherfall.UI
 
         public void Tick(float dt)
         {
+            TickRoster();
             if (stack.All(m => m.name != "consent")) return;
             consentLeft -= dt;
             if (consentLeft <= 0) { Close("consent"); consentDecline?.Invoke(); return; }
@@ -472,7 +583,7 @@ namespace Aetherfall.UI
                 var inside = p.participants.Contains(id);
                 var face = Kit.El("circle-face" + (inside ? "" : " far") + (p.lastSpeaker == id ? " speaker" : "") + (h.selected ? " chosen" : ""), kit.Medallion(h.portrait, 30, "ring_bronze"));
                 Kit.Press(face, () => hud.Pick(id));
-                kit.Tip(face, h.name, inside ? "In earshot" : "Move within 8 tiles with line of sight to join this parley");
+                kit.Tip(face, h.name, inside ? "In earshot" : $"Move within {Aetherfall.Engine.Parley.RangeOf(npc)} tiles with line of sight to join this parley");
                 circle.Add(face);
             }
             temper.Add(circle);

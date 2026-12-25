@@ -13,7 +13,7 @@ namespace Aetherfall.View
     /// <summary>An order waiting for its target.</summary>
     public sealed class PendingAction
     {
-        /// <summary>attack, ability or throw</summary>
+        /// <summary>attack, ability, throw, jump or a common action</summary>
         public string kind;
         public string ability, item;
         public readonly List<string> picks = new List<string>();
@@ -23,8 +23,10 @@ namespace Aetherfall.View
     {
         public const float CreatureRadius = 0.55f;
 
-        /// <summary>The quest board or the cellar hatch was clicked.</summary>
+        /// <summary>The quest board was clicked.</summary>
         public event Action ContractRequested;
+        /// <summary>The cellar stair in the tavern was clicked.</summary>
+        public event Action CellarRequested;
 
         public PendingAction Pending { get; private set; }
         /// <summary>One line about what the pointer is on.</summary>
@@ -61,12 +63,18 @@ namespace Aetherfall.View
                 case "attack": case "shove": case "trip": case "interact": case "stabilize": case "heal": case "help":
                     SetPending(new PendingAction { kind = action });
                     break;
+                case "jump":
+                    var why = Jump.Blocked(State, Selected);
+                    if (why != null) Say(char.ToUpperInvariant(why[0]) + why.Substring(1));
+                    else SetPending(new PendingAction { kind = "jump" });
+                    break;
                 case "dash": case "disengage": case "dodge": case "hide":
                     Dispatch(new In.UseBasicAction { entity = Selected, action = action });
                     break;
                 case "group_hide": GroupHide(); break;
                 case "torch":
-                    var bearer = State.entities.Values.FirstOrDefault(x => x.light != null && x.faction == "party");
+                    var sel = State.E(Selected);
+                    var bearer = sel?.light != null && sel.faction == "party" ? sel : State.entities.Values.FirstOrDefault(x => x.light != null && x.faction == "party");
                     if (bearer != null) Dispatch(new In.UseBasicAction { entity = bearer.id, action = "torch" });
                     break;
                 case "delay": Dispatch(new In.DelayTurn()); break;
@@ -76,6 +84,23 @@ namespace Aetherfall.View
                     if (speaker != null) { SetPending(null); Dispatch(new In.StartParley { entity = Selected, target = speaker.id }); }
                     break;
             }
+        }
+
+        static string WaygateHint(Entity hero, Entity gate) =>
+            gate.state == Waygate.Sealed ? $"{gate.name} · The chains hold while the Warden lives"
+            : gate.state == Waygate.Entered ? "The Waygate · The company has passed through"
+            : "The Unsealed Waygate · " + (Combat.DistTo(hero, gate) <= 1 ? "Click to complete Act I" : "Move next to it to pass through");
+
+        static string ServiceHint(Entity hero, Entity prop) =>
+            $"{prop.name} · " + (Combat.DistTo(hero, prop) > 1 ? "Move next to it" : prop.tags.Contains(Services.Mend) ? "Click to have wounds tended" : "Click to stock up");
+
+        static string ExitHint(EngineState s, Entity hero, Entity exit)
+        {
+            bool hunted = s.mode != "free_roam" || s.entities.Values.Any(x => x.faction == "hostile" && !x.dead && x.awareness == "ALERT");
+            if (hunted) return $"{exit.name} · Clear or lose your pursuers first";
+            if (exit.tags.Contains(Aetherfall.Data.FloorBuilder.ExitStairTag))
+                return $"{exit.name} · " + (Combat.DistTo(hero, exit) <= 1 ? "Click to climb out & long rest" : "Walk back to the stairs to leave the cellar");
+            return $"{exit.name} · " + (Combat.DistTo(hero, exit) <= 1 ? "Click to set out" : "Move next to it to set out");
         }
 
         /// <summary>While exploring: douse any lit party torch, then every hero not in plain sight tries to hide.</summary>
@@ -97,6 +122,7 @@ namespace Aetherfall.View
         /// <summary>Start using an ability: self-targeted ones go at once.</summary>
         public void StartAbility(string id)
         {
+            if (id == Jump.Id) { CommonAction(id); return; }
             var def = AbilityDefs.Get(id);
             if (def == null || Selected == null) return;
             var blocked = Abils.Blocked(State, Selected, def);
@@ -109,6 +135,7 @@ namespace Aetherfall.View
         {
             HoverCell = null; HoverAim = null; HoveredEdge = null; HoveredFoe = null; Pending = null; Hint = "";
             hoverRing = null; hoverDirty = false;
+            hasLastHoverRay = false; lastPreviewCell = null; lastPreviewAim = null; lastPreviewEdge = null; lastPreviewCreature = null;
             ClearMarks();
             if (Overlays == null) return;
             Overlays.HidePath(); Overlays.ShowHover(null); Overlays.ShowArea(null); Overlays.ShowBlast(null); Overlays.ShowParley(null);
@@ -117,6 +144,7 @@ namespace Aetherfall.View
         void RefreshOverlays()
         {
             overlaysStale = false;
+            hasLastHoverRay = false;
             if (Overlays == null) return;
             var s = State;
             var e = s.E(Selected);
@@ -136,26 +164,55 @@ namespace Aetherfall.View
 
         // ---------------------------------------------------------------- hover
 
+        Ray lastHoverRay;
+        bool hasLastHoverRay;
+        int lastHoverSeq = -1;
+        Tile? lastPreviewCell, lastPreviewAim;
+        string lastPreviewEdge, lastPreviewCreature;
+
         /// <summary>Point at the board with a world-space ray.</summary>
         public void Hover(Ray ray)
         {
             if (Room == null) return;
+            int seq = State.seq;
+            if (hasLastHoverRay && seq == lastHoverSeq
+                && (ray.origin - lastHoverRay.origin).sqrMagnitude < 1e-6f
+                && (ray.direction - lastHoverRay.direction).sqrMagnitude < 1e-8f)
+                return;
+            lastHoverRay = ray;
+            hasLastHoverRay = true;
+            lastHoverSeq = seq;
+
             var edge = Room.PickEdge(ray, out _);
-            var door = edge != null && State.grid.edges.TryGetValue(edge, out var found) && found.door != null ? edge : null;
+            var door = edge != null && State.grid.edges.TryGetValue(edge, out var found)
+                && (found.door != null || found.breakable != null && (found.secret == null || found.secret.found)) ? edge : null;
             Tile? cell = CellUnder(ray, out var aim);
-            var moved = door != HoveredEdge || cell != HoverCell || aim != null != (HoverAim != null)
-                || aim != null && HoverAim != null && Math.Abs(aim.Value.x - HoverAim.Value.x) + Math.Abs(aim.Value.y - HoverAim.Value.y) > 0.02;
-            if (!moved) return;
             HoveredEdge = door; HoverCell = cell; HoverAim = aim;
+
+            string creatureId = aim != null ? CreatureAt(aim.Value)?.id : null;
+            double threshold = Pending?.kind == "ability" || Pending?.kind == "jump" ? 0.04 : 0.22;
+            var moved = door != lastPreviewEdge || cell != lastPreviewCell || creatureId != lastPreviewCreature || aim != null != (lastPreviewAim != null)
+                || aim != null && lastPreviewAim != null && Math.Abs(aim.Value.x - lastPreviewAim.Value.x) + Math.Abs(aim.Value.y - lastPreviewAim.Value.y) > threshold;
+            if (!moved) return;
+            lastPreviewEdge = door; lastPreviewCell = cell; lastPreviewAim = aim; lastPreviewCreature = creatureId;
             hoverDirty = true;
         }
 
         public void Unhover()
         {
+            hasLastHoverRay = false;
             if (HoverCell == null && HoveredEdge == null && HoverAim == null) return;
             HoverCell = null; HoverAim = null; HoveredEdge = null;
+            lastPreviewCell = null; lastPreviewAim = null; lastPreviewEdge = null; lastPreviewCreature = null;
             hoverDirty = true;
         }
+
+        readonly List<string> interactivePropIds = new List<string>();
+        int interactivePropsSeq = -1;
+
+        static bool IsInteractiveProp(Entity e) =>
+            e.kind == "prop" && (e.tags.Contains("quest_board") || e.tags.Contains("cellar_hatch") || e.tags.Contains(Waygate.Tag)
+            || e.tags.Contains(Exits.Tag) || e.tags.Contains(Services.Tag) || Equipment.ContainerProp(e));
 
         /// <summary>The cell under a ray, and the exact spot; tall things to click on count as their own tile.</summary>
         Tile? CellUnder(Ray ray, out Tile? aim)
@@ -163,20 +220,35 @@ namespace Aetherfall.View
             aim = null;
             var s = State;
             if (Pending == null)
-                foreach (var e in s.entities.Values)
+            {
+                if (interactivePropsSeq != s.seq)
                 {
-                    if (e.kind != "prop" || e.dead || !Seen(e)) continue;
-                    if (!(e.tags.Contains("quest_board") || e.tags.Contains("cellar_hatch") || Equipment.ContainerProp(e) && !(s.looted?.Get(e.id) ?? false))) continue;
+                    interactivePropsSeq = s.seq;
+                    interactivePropIds.Clear();
+                    foreach (var e in s.entities.Values)
+                        if (!e.dead && IsInteractiveProp(e)) interactivePropIds.Add(e.id);
+                }
+                for (int i = 0; i < interactivePropIds.Count; i++)
+                {
+                    var e = s.E(interactivePropIds[i]);
+                    if (e == null || e.dead || !Seen(e)) continue;
+                    if (Equipment.ContainerProp(e) && (s.looted?.Get(e.id) ?? false)
+                        && !(e.tags.Contains("quest_board") || e.tags.Contains("cellar_hatch") || e.tags.Contains(Waygate.Tag) || e.tags.Contains(Exits.Tag) || e.tags.Contains(Services.Tag)))
+                        continue;
                     if (Room.PropBounds(e.id) is Bounds b && b.IntersectRay(ray)) { aim = e.pos; return e.pos.Cell; }
                 }
-            if (ray.direction.y >= -1e-4f) return null;
-            var p = ray.GetPoint(-ray.origin.y / ray.direction.y);
+            }
+            if (!Room.RaycastGround(ray, out var p)) return null;
             var at = Coords.Position(p);
             var cell = at.Cell;
             if (cell.x < 0 || cell.y < 0 || cell.x >= s.grid.w || cell.y >= s.grid.h || Grid.CellAt(s.grid, cell) == CellKind.Void) return null;
             aim = at;
+            // the walks between marker stones were judged stone to stone, so a click on one goes to the stone itself
+            if (Pending == null && MarkerAt(cell) is Entity mark) aim = mark.pos;
             return cell;
         }
+
+        Entity MarkerAt(Tile cell) => State.entities.Values.FirstOrDefault(o => o.kind == "prop" && o.tags.Contains(Trails.Tag) && o.pos.Cell == cell && Seen(o));
 
         void TickPointer(float dt)
         {
@@ -209,7 +281,7 @@ namespace Aetherfall.View
         {
             var seen = provokes.Where(p => State.E(p.by) is Entity o && Seen(o)).ToList();
             Threats = seen.Select(p => p.by).ToList();
-            Overlays.ShowThreats(seen.Select(p => (Spot(p.by), Coords.World(p.at))));
+            Overlays.ShowThreats(seen.Select(p => (Spot(p.by), WorldAt(p.at))));
             return seen.Count == 0 ? "" : "OPPORTUNITY ATTACK from " + string.Join(", ", seen.Select(p => Name(p.by))) + "\n";
         }
 
@@ -284,26 +356,34 @@ namespace Aetherfall.View
             reachable = null;
             Threats = new List<string>();
             Overlays.ShowThreats(null);
-            if (HoveredEdge != null && Pending == null)
+            if (HoveredEdge != null && Pending == null && s.grid.edges.TryGetValue(HoveredEdge, out var edge))
             {
-                var door = s.grid.edges.TryGetValue(HoveredEdge, out var edge) ? edge.door : null;
-                if (door != null)
+                if (edge.door != null)
                 {
+                    var door = edge.door;
                     Hint = door.state == "broken" ? "Broken door" : !InDoorway(HoveredEdge) ? "Door · Move to the doorway first"
                         : door.state == "locked" ? "Locked door · Click to unlock · Shift-click to force" : door.state == "open" ? "Door · Click to close" : "Door · Click to open";
+                    return;
+                }
+                if (edge.breakable != null)
+                {
+                    Hint = !InDoorway(HoveredEdge) ? "Cracked wall · Move next to it first" : "Cracked wall · Click to break through";
                     return;
                 }
             }
             if (HoverCell == null || HoverAim == null || e == null) return;
             Tile cell = HoverCell.Value, aim = HoverAim.Value;
             var near = CreatureAt(aim);
-            var spot = near != null ? Spot(near.id) : Coords.World(cell);
+            var spot = near != null ? Spot(near.id) : WorldAt(cell);
             var prop = PropAt(cell);
-            var interest = Pending == null && near == null && prop != null && (Equipment.ContainerProp(prop) && !(s.looted?.Get(prop.id) ?? false) || prop.tags.Contains("quest_board") || prop.tags.Contains("cellar_hatch"));
+            var interest = Pending == null && near == null && prop != null && (Equipment.ContainerProp(prop) && !(s.looted?.Get(prop.id) ?? false) || prop.tags.Contains("quest_board") || prop.tags.Contains("cellar_hatch") || prop.tags.Contains(Waygate.Tag) || prop.tags.Contains(Exits.Tag) || prop.tags.Contains(Services.Tag));
             if (interest)
             {
                 hoverRing = spot;
-                Hint = $"{prop.name} · " + (prop.tags.Contains("quest_board") ? "View contract" : prop.tags.Contains("cellar_hatch") ? "Descend into the cellar" : Combat.DistTo(e, prop) <= 1 ? "Click to loot" : "Move next to it to loot");
+                if (prop.tags.Contains(Waygate.Tag)) { Hint = WaygateHint(e, prop); return; }
+                if (prop.tags.Contains(Exits.Tag)) { Hint = ExitHint(s, e, prop); return; }
+                if (prop.tags.Contains(Services.Tag)) { Hint = ServiceHint(e, prop); return; }
+                Hint = $"{prop.name} · " + (prop.tags.Contains("quest_board") ? "View contract & custom skirmish" : prop.tags.Contains("cellar_hatch") ? "Descend into the cellar" : Combat.DistTo(e, prop) <= 1 ? "Click to loot" : "Move next to it to loot");
                 return;
             }
             var foe = near != null ? (near.faction == "hostile" || Parley.CanTalk(near) ? near : null) : Breakable(prop) ? prop : null;
@@ -311,7 +391,7 @@ namespace Aetherfall.View
             if (Pending == null && foe != null && Parley.CanTalk(foe) && foe.kind == "npc" && foe.faction == "neutral")
             {
                 hoverRing = spot;
-                Hint = $"{foe.name} · {foe.persona?.role ?? "Traveler"} (Friendly) — " + (Parley.Nearby(s, Selected).Any(n => n.id == foe.id) ? "Click to talk" : "Move closer to talk");
+                Hint = $"{foe.name} · {foe.persona?.role ?? "Traveler"} (Friendly) — " + (Parley.Nearby(s, Selected).Any(n => n.id == foe.id) ? "Click to talk" : "Shift-click to walk over and talk");
                 return;
             }
             if (Pending == null && foe != null && Parley.CanTalk(foe) && foe.awareness != "ALERT" && s.mode == "free_roam" && Parley.Nearby(s, Selected).Any(n => n.id == foe.id))
@@ -333,15 +413,17 @@ namespace Aetherfall.View
                 if (plan != null) { reachable = foe.id; (warning, move) = ShowApproach(e, plan); }
                 var verb = move.Length > 0 ? "attack" : "Attack";
                 var tooFar = s.mode == "tactical" && Strides.CanWalk(Selected) && clickAttacks && !p.ok ? " · no way into range this turn" : "";
-                Hint = warning + watch + (p.ok ? $"{move}{verb} with {p.weapon.label}: {Math.Round(p.chance * 100)}% to hit{(p.adv == "adv" ? " · Advantage" : p.adv == "dis" ? " · Disadvantage" : "")}{(p.cover != "none" ? $" · {p.cover} cover" : "")} — click to attack" : $"can't attack: {p.reason}{tooFar}");
+                var elevTag = p.elevation > 0 ? $" · High ground (+{p.elevation})" : p.elevation < 0 ? $" · Low ground ({p.elevation})" : "";
+                Hint = warning + watch + (p.ok ? $"{move}{verb} with {p.weapon.label}: {Math.Round(p.chance * 100)}% to hit{(p.adv == "adv" ? " · Advantage" : p.adv == "dis" ? " · Disadvantage" : "")}{elevTag}{(p.cover != "none" ? $" · {p.cover} cover" : "")} — click to attack" : $"can't attack: {p.reason}{tooFar}");
                 return;
             }
+            if (Pending?.kind == "jump") { PreviewJump(e, aim); return; }
             if (Pending?.kind == "ability") { PreviewAbility(AbilityDefs.Get(Pending.ability), cell, aim); return; }
             if (Pending?.kind == "throw")
             {
                 var ok = Grid.Span(e.pos, cell) <= Props.ThrowRange(e) && Los.HasLineOfSight(s, e.pos, cell);
                 var names = ok ? SeenHits(null, Pending.item, cell).Select(h => Name(h.id)).ToList() : new List<string>();
-                hoverRing = Coords.World(cell); hoverRingBad = !ok;
+                hoverRing = WorldAt(cell); hoverRingBad = !ok;
                 Overlays.ShowArea(AreaPreview.ThrowTiles(s, Pending.item, cell), 0xff8a3a);
                 Hint = $"Throw {Props.ItemLabel(Pending.item)}{(ok ? names.Count > 0 ? " · catches " + string.Join(", ", names) : "" : " · out of range or sight")} · Esc to cancel";
                 return;
@@ -361,7 +443,7 @@ namespace Aetherfall.View
                 }
                 return;
             }
-            if (Busy || Strides.Walking) { hoverRing = Coords.World(aim); return; }
+            if (Busy || Strides.Walking) { hoverRing = WorldAt(aim); return; }
             PreviewMove(e, aim);
         }
 
@@ -376,7 +458,7 @@ namespace Aetherfall.View
             var p = Stepper.Evaluate(s, Selected, new List<Tile> { goal });
             if (!p.reachable || p.legs.Count == 0 || p.total == 0)
             {
-                hoverRing = Coords.World(aim); hoverRingBad = !p.reachable;
+                hoverRing = WorldAt(aim); hoverRingBad = !p.reachable;
                 Hint = p.reachable ? "" : "No way there (blocked, or a body in the way)";
                 return;
             }
@@ -392,6 +474,21 @@ namespace Aetherfall.View
             var label = mine ? $"{Math.Round(p.total * 5)} / {Math.Round(budget * 5)} ft" : Feet(p.total);
             var text = tactical && !mine ? $"Not {e.name}'s turn" : mine ? $"Move {label}" + (ok ? "" : " — too far" + (stop != null ? $", walks {Feet(budget)} toward it (Esc cancels)" : "")) : $"Move {label} (exploring)";
             Hint = warns + text + Noticed(forecast);
+            if (MarkerAt(aim.Cell) is Entity mark) Hint = mark.name + " · " + Hint;
+        }
+
+        /// <summary>Where a jump aimed here would come down; the preview and the click agree on it.</summary>
+        Tile Landing(Tile aim) => Pathfinding.NearestStand(State, Selected, aim) ?? aim;
+
+        void PreviewJump(Entity e, Tile aim)
+        {
+            var to = Landing(aim);
+            var why = Jump.Check(State, Selected, to);
+            var far = Feet(e.pos.Dist(to));
+            Overlays.ShowArc(e.pos, to, why == null, $"{far} / {Feet(Jump.Range(e))}");
+            var warns = why == null ? Threaten(Stepper.LeapProvocations(State, Selected, to)) : "";
+            var cost = State.mode == "tactical" ? " · Bonus Action and 10 ft of movement" : "";
+            Hint = warns + (why == null ? $"Jump {far}{cost}" : "Can't jump there: " + why) + " · Esc to cancel";
         }
 
         List<AreaHit> SeenHits(string ability, string item, Tile at) =>
@@ -432,7 +529,7 @@ namespace Aetherfall.View
             else if (who != null && who.faction == "party" && def.target == "ally") line += $"{who.name} ({who.hp}/{who.maxHp} HP)";
             else line += def.target == "tile" || def.target == "enemy_or_tile" ? "pick a tile" : def.target == "ally" ? "pick an ally" : "pick an enemy";
             line += inRange ? $" · range {dist * 5}/{range * 5} ft" : $" · OUT OF RANGE ({dist * 5}/{range * 5} ft)";
-            hoverRing = who != null && round == 0 ? Spot(who.id) : Coords.World(at);
+            hoverRing = who != null && round == 0 ? Spot(who.id) : WorldAt(at);
             hoverRingBad = !inRange;
             Hint = line + " · Esc to cancel";
         }
@@ -480,7 +577,8 @@ namespace Aetherfall.View
             if (Pending?.kind == "ability") foreach (var id in Pending.picks) Mark(id, Tone.Hostile);
             if (HoveredEdge != null && Pending == null)
             {
-                if (s.grid.edges.TryGetValue(HoveredEdge, out var edge) && edge.door != null && edge.door.state != "broken" && InDoorway(HoveredEdge)) highlights[HoveredEdge] = Tone.Interact;
+                if (s.grid.edges.TryGetValue(HoveredEdge, out var edge) && InDoorway(HoveredEdge) && (edge.door != null && edge.door.state != "broken" || edge.breakable != null))
+                    highlights[HoveredEdge] = Tone.Interact;
                 return;
             }
             if (HoverAim == null || HoverCell == null) return;
@@ -510,7 +608,7 @@ namespace Aetherfall.View
                     }
                     else if (who.faction == "hostile") Strike(who);
                 }
-                else if (prop != null && (prop.tags.Contains("quest_board") || prop.tags.Contains("cellar_hatch") || Equipment.ContainerProp(prop) && !(s.looted?.Get(prop.id) ?? false) && Near(prop) || prop.tags.Contains("lever") && Near(prop))) Mark(prop.id, Tone.Interact);
+                else if (prop != null && (prop.tags.Contains("quest_board") || prop.tags.Contains("cellar_hatch") || prop.tags.Contains(Waygate.Tag) && prop.state == Waygate.Unsealed || prop.tags.Contains(Exits.Tag) || prop.tags.Contains(Services.Tag) || Equipment.ContainerProp(prop) && !(s.looted?.Get(prop.id) ?? false) && Near(prop) || prop.tags.Contains("lever") && Near(prop))) Mark(prop.id, Tone.Interact);
                 else if (smash != null && !Equipment.ContainerProp(smash)) Strike(smash);
                 return;
             }
@@ -549,6 +647,7 @@ namespace Aetherfall.View
         string PendingHint()
         {
             if (Pending == null) return "";
+            if (Pending.kind == "jump") return $"Jump: pick where to land, up to {Feet(Jump.Range(State.E(Selected)))} · Esc to cancel";
             if (Pending.kind == "attack") return "Weapon Attack: click an enemy (or a barrel) · Esc to cancel";
             if (Pending.kind == "throw") return $"Throw {Props.ItemLabel(Pending.item)}: click a tile · Esc to cancel";
             if (Pending.kind == "shove") return "Shove: click an adjacent creature to push it 1 tile · Esc to cancel";
@@ -558,7 +657,7 @@ namespace Aetherfall.View
             if (Pending.kind == "heal") return "Heal Draught: click yourself or an adjacent ally · Esc to cancel";
             if (Pending.kind == "help") return "Help: click the ally you want to guide · Esc to cancel";
             var d = AbilityDefs.Get(Pending.ability);
-            return d.target == "multi_enemy" ? $"{d.name}: click up to 3 enemies ({Pending.picks.Count} picked) · Esc to cancel" : $"{d.name}: pick a target · Esc to cancel";
+            return d.target == "multi_enemy" ? $"{d.name}: click up to 3 enemies ({Pending.picks.Count} picked){(Pending.picks.Count > 0 ? " · Enter to fire" : "")} · Esc to cancel" : $"{d.name}: pick a target · Esc to cancel";
         }
 
         // ---------------------------------------------------------------- clicking
@@ -576,13 +675,32 @@ namespace Aetherfall.View
             if (Pending != null)
             {
                 var def = Pending.kind == "ability" ? AbilityDefs.Get(Pending.ability) : null;
-                UsePending(def?.shape == "radius" ? aim : cell, who?.id ?? prop?.id);
+                UsePending(Pending.kind == "jump" ? Landing(aim) : def?.shape == "radius" ? aim : cell, who?.id ?? prop?.id);
                 return;
             }
             var actor = s.E(Selected);
             if (prop != null && !shift)
             {
-                if (prop.tags.Contains("quest_board") || prop.tags.Contains("cellar_hatch")) { ContractRequested?.Invoke(); return; }
+                if (prop.tags.Contains("cellar_hatch")) { (CellarRequested ?? ContractRequested)?.Invoke(); return; }
+                if (prop.tags.Contains("quest_board")) { ContractRequested?.Invoke(); return; }
+                if (prop.tags.Contains(Exits.Tag))
+                {
+                    if (State.mode == "free_roam" && Combat.DistTo(actor, prop) <= 1) Dispatch(new In.InteractProp { entity = Selected, prop = prop.id });
+                    else Say(ExitHint(s, actor, prop));
+                    return;
+                }
+                if (prop.tags.Contains(Services.Tag))
+                {
+                    if (State.mode == "free_roam" && Combat.DistTo(actor, prop) <= 1) Dispatch(new In.InteractProp { entity = Selected, prop = prop.id });
+                    else Say(ServiceHint(actor, prop));
+                    return;
+                }
+                if (prop.tags.Contains(Waygate.Tag))
+                {
+                    if (prop.state == Waygate.Unsealed && Combat.DistTo(actor, prop) <= 1) Dispatch(new In.InteractProp { entity = Selected, prop = prop.id });
+                    else Say(WaygateHint(actor, prop));
+                    return;
+                }
                 if (Equipment.ContainerProp(prop) && !(s.looted?.Get(prop.id) ?? false))
                 {
                     if (Combat.DistTo(actor, prop) <= 1) Dispatch(new In.LootContainer { entity = Selected, prop = prop.id });
@@ -597,7 +715,9 @@ namespace Aetherfall.View
                 return;
             }
             if (who != null && who.faction == "party" && !shift) { Sound.Play(SoundId.ui_click); Select(who.id); return; }
-            if (who != null && who.faction == "hostile" && (!shift || Parley.CanTalk(who))) { Engage(new In.Attack { entity = Selected, target = who.id }); return; }
+            // Shift queues the walk and the deed together: an enemy is attacked, a friendly face is talked to
+            if (who != null && shift && who.faction == "neutral" && Parley.CanTalk(who)) { Engage(new In.StartParley { entity = Selected, target = who.id }); return; }
+            if (who != null && who.faction == "hostile") { Engage(new In.Attack { entity = Selected, target = who.id }); return; }
             if (who == null && !shift && Breakable(prop)) { Engage(new In.Attack { entity = Selected, target = prop.id }); return; }
             WalkTo(Pathfinding.NearestStand(s, Selected, aim) ?? aim);
         }
@@ -629,6 +749,7 @@ namespace Aetherfall.View
                 if (target != null) Engage(new In.Attack { entity = id, target = target });
                 else Say("Pick an enemy");
             }
+            else if (p.kind == "jump") Dispatch(new In.Jump { entity = id, to = at });
             else if (p.kind == "throw") Dispatch(new In.ThrowItem { entity = id, item = p.item, at = at });
             else if (p.kind != "ability")
             {
@@ -647,7 +768,7 @@ namespace Aetherfall.View
                     if (creature == null) { SetPending(p); Say("Pick an enemy"); return; }
                     p.picks.Add(creature);
                     if (p.picks.Count < 3) { SetPending(p); return; }
-                    Dispatch(new In.UseAbility { entity = id, ability = def.id, targets = new List<string>(p.picks) });
+                    Dispatch(new In.UseAbility { entity = id, ability = def.id, target = p.picks[0], targets = new List<string>(p.picks) });
                 }
                 else if (def.target == "tile") Dispatch(new In.UseAbility { entity = id, ability = def.id, tile = at });
                 else if (def.target == "enemy_or_tile") Engage(new In.UseAbility { entity = id, ability = def.id, target = creature, tile = creature == null ? at : (Tile?)null });
@@ -662,7 +783,7 @@ namespace Aetherfall.View
             var p = Pending;
             if (p?.kind != "ability" || p.picks.Count == 0) return;
             SetPending(null);
-            Dispatch(new In.UseAbility { entity = Selected, ability = p.ability, targets = new List<string>(p.picks) });
+            Dispatch(new In.UseAbility { entity = Selected, ability = p.ability, target = p.picks[0], targets = new List<string>(p.picks) });
         }
     }
 }

@@ -2,6 +2,7 @@
 // about to be hit, helped or talked to. It moves only when the board tells it to.
 using System;
 using System.Collections.Generic;
+using Aetherfall.Data;
 using Aetherfall.Engine;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -30,10 +31,20 @@ namespace Aetherfall.View
 
         readonly PrefabCatalog catalog;
         readonly TabletopMaterials materials;
+        readonly Func<Tile, float> ground;
         readonly string kind, asset, archetype;
+
+        Vector3 World(Tile p) => Coords.World(p, ground(p));
         Gear gear;
+        /// <summary>a hero's class and chosen look; null for everyone else, whose miniature is one piece</summary>
+        readonly string heroClass, look;
+        SMap<string> equipped;
+        ModularHeroAssembler wardrobe;
+        /// <summary>a hero's roster colour, or null for the class's own</summary>
+        readonly int? trim;
         GameObject body;
         Animator animator;
+        Renderer[] cachedRenderers;
         readonly HashSet<string> parameters = new HashSet<string>();
         readonly Shapes ring = new Shapes(), select = new Shapes();
         readonly GameObject ringObject, selectObject;
@@ -43,7 +54,10 @@ namespace Aetherfall.View
         Action arrive;
         bool visible = true;
 
-        public bool Moving => path.Count > 0;
+        public bool Moving => path.Count > 0 || Leaping;
+        public bool Leaping => leapTime >= 0;
+        float leapTime = -1, leapSeconds, leapHeight;
+        Vector3 leapFrom, leapTo;
         public Vector3 Position => Root.position;
         public float Yaw => Root.eulerAngles.y;
         public Tile LivePosition => Coords.Position(Root.position);
@@ -51,16 +65,18 @@ namespace Aetherfall.View
         public bool Visible => visible;
         public string ModelId { get; private set; }
 
-        public TokenView(Transform parent, PrefabCatalog catalog, TabletopMaterials materials, Entity e)
+        public TokenView(Transform parent, PrefabCatalog catalog, TabletopMaterials materials, Entity e, Func<Tile, float> ground = null)
         {
-            this.catalog = catalog; this.materials = materials;
+            this.catalog = catalog; this.materials = materials; this.ground = ground ?? (_ => 0f);
             Id = e.id; kind = e.kind; asset = e.asset; archetype = e.archetype;
             gear = e.gear?.Copy();
+            trim = e.kind == "pc" ? e.tint : null;
+            if (e.kind == "pc" && e.classKit != null) { heroClass = e.classKit.classId; look = e.look; equipped = e.equipped?.Copy(); }
             Faction = e.faction; Hidden = e.hidden; Disguised = e.disguised; Light = e.light; LightOff = e.lightOff;
             Home = e.pos;
             Root = new GameObject("Token " + e.id).transform;
             Root.SetParent(parent, false);
-            Root.SetPositionAndRotation(Coords.World(e.pos), Quaternion.Euler(0, Coords.Yaw(Entities.Heading(e)), 0));
+            Root.SetPositionAndRotation(World(e.pos), Quaternion.Euler(0, Coords.Yaw(Entities.Heading(e)), 0));
             if (e.scale != null) Root.localScale = Vector3.one * (float)e.scale.Value;
             ringObject = ring.Show("Ring", Root, materials.Overlay);
             selectObject = select.Show("Selection", Root, materials.Overlay, 1);
@@ -91,8 +107,9 @@ namespace Aetherfall.View
         void BuildBody()
         {
             if (body != null) Kill.Object(body);
-            animator = null; parameters.Clear();
+            animator = null; parameters.Clear(); wardrobe = null;
             ModelId = ModelFor(catalog, kind, asset, archetype, Disguised);
+            if (heroClass != null && !Disguised && archetype == null && catalog.TryGet(Appearance.Read(look, heroClass).Body, out var own)) ModelId = own.id;
             if (ModelId == null || !catalog.TryGet(ModelId, out var entry))
             {
                 Debug.LogWarning($"Token {Id}: no prefab for '{ModelId ?? asset}'");
@@ -107,12 +124,47 @@ namespace Aetherfall.View
                 if (animator != null)
                 {
                     animator.applyRootMotion = false;
+                    animator.keepAnimatorStateOnDisable = true;      // or a closed tome forgets the closed hands
+                    animator.cullingMode = visible ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
                     if (animator.runtimeAnimatorController != null) foreach (var p in animator.parameters) parameters.Add(p.name);
                 }
             }
+            wardrobe = body.GetComponent<ModularHeroAssembler>();
+            Wear();
+            Dye();      // before the arms go on, so steel keeps its own colour
             Arm();
+            if (animator != null && animator.runtimeAnimatorController != null) animator.Update(0f);
             Glow = new Glow(body, materials.Rim);
+            cachedRenderers = null;
         }
+
+        /// <summary>Wash the miniature toward its trim colour through a property block: no shared material changes.</summary>
+        void Dye()
+        {
+            if (trim == null) return;
+            // the hue at full brightness, so a trim colours the hero without dimming them
+            Color hue = Coords.Hex(trim.Value);
+            var wash = Color.Lerp(Color.white, hue / Mathf.Max(hue.maxColorComponent, 0.01f), TrimStrength);
+            wash.a = 1;
+            var block = new MaterialPropertyBlock();
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true))
+            {
+                var material = r.sharedMaterial;
+                if (material == null || !material.HasProperty(BaseColor)) continue;
+                block.SetColor(BaseColor, material.GetColor(BaseColor) * wash);
+                r.SetPropertyBlock(block);
+            }
+        }
+
+        void Wear()
+        {
+            if (wardrobe == null) return;
+            var a = Appearance.Read(look, heroClass);
+            wardrobe.Wear(HeroLook.Wearing(equipped, a.hair, a.beard));
+        }
+
+        const float TrimStrength = 0.6f;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         void Arm()
         {
@@ -120,6 +172,16 @@ namespace Aetherfall.View
             if (rig == null || gear == null) return;
             Hang(rig, SocketRig.Right, Hand.Right, gear.right);
             Hang(rig, SocketRig.Left, Hand.Left, gear.left);
+            Grip(AnimParams.GripRight, gear.right);
+            Grip(AnimParams.GripLeft, gear.left);
+        }
+
+        /// <summary>A hand with something in it stays closed, whatever the clip would do with the fingers.</summary>
+        void Grip(string layer, string item)
+        {
+            if (animator == null || animator.runtimeAnimatorController == null) return;
+            var index = animator.GetLayerIndex(layer);
+            if (index >= 0) animator.SetLayerWeight(index, item != null ? 1 : 0);
         }
 
         void Hang(SocketRig rig, string socket, Hand hand, string item)
@@ -131,11 +193,13 @@ namespace Aetherfall.View
             rig.Attach(socket, go, catalog.Grip(hand, entry.grip));
         }
 
-        public void SetGear(Gear value)
+        public void SetGear(Gear value, SMap<string> worn = null)
         {
             gear = value?.Copy() ?? new Gear();
+            if (worn != null && heroClass != null) { equipped = worn.Copy(); Wear(); }
             Arm();
             Glow.Reset();
+            cachedRenderers = null;
         }
 
         int RingColour()
@@ -145,6 +209,7 @@ namespace Aetherfall.View
             if (kind == "summon") return 0xffd46a;
             if (Disguised) return 0xd8c27a;
             if (kind == "npc" && Faction == "neutral") return 0x52cf8c;
+            if (Faction == "party" && trim != null) return trim.Value;
             return Faction == "party" ? 0x4f95ff : Faction == "hostile" ? 0xe0452c : 0xd8c27a;
         }
 
@@ -187,12 +252,20 @@ namespace Aetherfall.View
             path.Clear();
             var length = 0f;
             var at = Root.position;
+            var prev = Coords.Position(at);
             foreach (var t in tiles)
             {
-                var p = Coords.World(t);
-                length += Vector3.Distance(at, p);
-                at = p;
-                path.Enqueue(p);
+                int steps = Mathf.Max(1, Mathf.CeilToInt((float)prev.Dist(t) / 0.35f));
+                for (int k = 1; k <= steps; k++)
+                {
+                    double u = (double)k / steps;
+                    var sub = k == steps ? t : new Tile(prev.x + (t.x - prev.x) * u, prev.y + (t.y - prev.y) * u);
+                    var p = World(sub);
+                    length += Vector3.Distance(at, p);
+                    at = p;
+                    path.Enqueue(p);
+                }
+                prev = t;
             }
             if (tiles.Count > 0) Home = tiles[tiles.Count - 1];
             speed = seconds > 0 ? Mathf.Max(0.5f, length / seconds) : (Hidden ? SneakSpeed : run ? RunSpeed : WalkSpeed) * speedScale;
@@ -210,12 +283,34 @@ namespace Aetherfall.View
             a?.Invoke();
         }
 
+        /// <summary>Bound to a spot along a parabola.</summary>
+        public void Leap(Tile to, double facing, Action onLand = null)
+        {
+            path.Clear();
+            Home = to;
+            leapFrom = Root.position;
+            leapTo = World(to);
+            var across = Vector2.Distance(new Vector2(leapFrom.x, leapFrom.z), new Vector2(leapTo.x, leapTo.z));
+            leapSeconds = 0.3f + across * 0.05f;
+            leapHeight = 0.65f + across * 0.22f + Mathf.Max(0f, leapTo.y - leapFrom.y) * 0.25f;
+            leapTime = 0;
+            if (parameters.Contains(AnimParams.Jump))
+            {
+                animator.SetFloat(AnimParams.LeapRateId, 1f / leapSeconds);      // the clip is a second long
+                animator.SetTrigger(AnimParams.Jump);
+            }
+            var d = leapTo - leapFrom; d.y = 0;
+            if (d.sqrMagnitude > 0.01f) Root.rotation = Quaternion.LookRotation(d);
+            var finalYaw = Coords.Yaw(facing);
+            arrive = () => { Root.rotation = Quaternion.Euler(0, finalYaw, 0); onLand?.Invoke(); };
+        }
+
         /// <summary>Stand somewhere at once: a fresh board, or a replay.</summary>
         public void Place(Tile pos, double facing)
         {
-            path.Clear(); arrive = null; linger = 0;
+            path.Clear(); arrive = null; linger = 0; leapTime = -1;
             Home = pos;
-            Root.SetPositionAndRotation(Coords.World(pos), Quaternion.Euler(0, Coords.Yaw(facing), 0));
+            Root.SetPositionAndRotation(World(pos), Quaternion.Euler(0, Coords.Yaw(facing), 0));
             if (animator != null && parameters.Contains(AnimParams.Speed)) animator.SetFloat(AnimParams.SpeedId, 0);
         }
 
@@ -264,8 +359,11 @@ namespace Aetherfall.View
         {
             if (visible == value) return;
             visible = value;
+            if (animator != null) animator.cullingMode = value ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
             // renderers only: a hidden guard keeps walking his rounds and keeps his animation state
-            foreach (var r in Root.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !value;
+            cachedRenderers ??= Root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < cachedRenderers.Length; i++)
+                if (cachedRenderers[i] != null) cachedRenderers[i].forceRenderingOff = !value;
         }
 
         public void Tick(float dt, float time)
@@ -275,6 +373,14 @@ namespace Aetherfall.View
             var pulse = Active ? 1 + 0.07f * Mathf.Sin(time * 6) : 1;
             ringObject.transform.localScale = new Vector3(pulse, 1, pulse);
 
+            if (Leaping)
+            {
+                leapTime += dt;
+                var k = Mathf.Clamp01(leapTime / leapSeconds);
+                Root.position = Vector3.Lerp(leapFrom, leapTo, k) + Vector3.up * (leapHeight * 4 * k * (1 - k));
+                if (k >= 1) { leapTime = -1; Finish(); }
+                return;
+            }
             var moving = path.Count > 0;
             var travel = speed * dt;
             while (path.Count > 0 && travel > 0)
@@ -282,7 +388,8 @@ namespace Aetherfall.View
                 var next = path.Peek();
                 var to = next - Root.position;
                 var dist = to.magnitude;
-                if (dist > 1e-4f) Root.rotation = Quaternion.LookRotation(new Vector3(to.x, 0, to.z));
+                var flat = new Vector3(to.x, 0, to.z);
+                if (flat.sqrMagnitude > 1e-6f) Root.rotation = Quaternion.LookRotation(flat);
                 if (dist <= travel)
                 {
                     Root.position = next;

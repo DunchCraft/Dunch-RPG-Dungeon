@@ -20,6 +20,52 @@ namespace Aetherfall.Data
         static readonly Dictionary<string, Type> Intents = Named(typeof(In), typeof(Intent), o => ((Intent)o).type);
         static readonly Dictionary<string, Type> Events = Named(typeof(Ev), typeof(EngineEvent), o => ((EngineEvent)o).type);
 
+        readonly struct FieldSpec
+        {
+            public readonly FieldInfo Field;
+            public readonly string Name;
+            public readonly Type FieldType;
+            public readonly bool CanClearToNull;
+            public FieldSpec(FieldInfo f)
+            {
+                Field = f;
+                Name = f.Name;
+                FieldType = f.FieldType;
+                CanClearToNull = !f.FieldType.IsValueType || Nullable.GetUnderlyingType(f.FieldType) != null;
+            }
+        }
+
+        static readonly object FieldGate = new object();
+        static readonly Dictionary<Type, FieldSpec[]> FieldsCache = new Dictionary<Type, FieldSpec[]>();
+        static readonly Dictionary<Type, Type> MapValueCache = new Dictionary<Type, Type>();
+
+        static FieldSpec[] FieldsOf(Type type)
+        {
+            lock (FieldGate)
+            {
+                if (FieldsCache.TryGetValue(type, out var cached)) return cached;
+                var raw = type.GetFields(BindingFlags.Public | BindingFlags.Instance);
+                var specs = new FieldSpec[raw.Length];
+                for (int i = 0; i < raw.Length; i++) specs[i] = new FieldSpec(raw[i]);
+                FieldsCache[type] = specs;
+                return specs;
+            }
+        }
+
+        static CellKind ParseCellKind(JToken t)
+        {
+            if (t.Type != JTokenType.String) throw Bad(typeof(CellKind));
+            switch ((string)t)
+            {
+                case "floor": return CellKind.Floor;
+                case "void": return CellKind.Void;
+                case "chasm": return CellKind.Chasm;
+                case "water": return CellKind.Water;
+                case "difficult": return CellKind.Difficult;
+                default: return (CellKind)Enum.Parse(typeof(CellKind), (string)t, true);
+            }
+        }
+
         static Dictionary<string, Type> Named(Type holder, Type kind, Func<object, string> name)
         {
             var map = new Dictionary<string, Type>(StringComparer.Ordinal);
@@ -62,11 +108,26 @@ namespace Aetherfall.Data
             if (type == typeof(uint)) return (uint)t;
             if (type == typeof(long)) return (long)t;
             if (type == typeof(byte)) return (byte)t;
+            if (type == typeof(CellKind)) return ParseCellKind(t);
             if (type.IsEnum) return Enum.Parse(type, (string)t, true);
 
             if (type == typeof(Intent)) return Typed(t, type, Intents);
             if (type == typeof(EngineEvent)) return Typed(t, type, Events);
 
+            if (type == typeof(CellKind[]))
+            {
+                var items = t as JArray ?? throw Bad(type);
+                var arr = new CellKind[items.Count];
+                for (int i = 0; i < items.Count; i++) arr[i] = ParseCellKind(items[i]);
+                return arr;
+            }
+            if (type == typeof(int[]))
+            {
+                var items = t as JArray ?? throw Bad(type);
+                var arr = new int[items.Count];
+                for (int i = 0; i < items.Count; i++) arr[i] = (int)items[i];
+                return arr;
+            }
             if (type.IsArray)
             {
                 var items = t as JArray ?? throw Bad(type);
@@ -96,8 +157,17 @@ namespace Aetherfall.Data
 
         static Type MapValue(Type type)
         {
-            for (var t = type; t != null; t = t.BaseType)
-                if (t.IsGenericType && t.GetGenericArguments().Length == 2) return t.GetGenericArguments()[1];
+            lock (FieldGate)
+            {
+                if (MapValueCache.TryGetValue(type, out var cached)) return cached;
+                for (var t = type; t != null; t = t.BaseType)
+                    if (t.IsGenericType && t.GetGenericArguments().Length == 2)
+                    {
+                        var found = t.GetGenericArguments()[1];
+                        MapValueCache[type] = found;
+                        return found;
+                    }
+            }
             throw Bad(type);
         }
 
@@ -112,11 +182,13 @@ namespace Aetherfall.Data
         static object Record(JObject obj, Type type)
         {
             var target = Activator.CreateInstance(type);   // runs the field initialisers
-            foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Instance))
+            var fields = FieldsOf(type);
+            for (int i = 0; i < fields.Length; i++)
             {
-                var token = obj[field.Name];
-                if (token != null) field.SetValue(target, Value(token, field.FieldType));
-                else if (!field.FieldType.IsValueType || Nullable.GetUnderlyingType(field.FieldType) != null) field.SetValue(target, null);
+                var spec = fields[i];
+                var token = obj[spec.Name];
+                if (token != null) spec.Field.SetValue(target, Value(token, spec.FieldType));
+                else if (spec.CanClearToNull) spec.Field.SetValue(target, null);
             }
             return target;
         }

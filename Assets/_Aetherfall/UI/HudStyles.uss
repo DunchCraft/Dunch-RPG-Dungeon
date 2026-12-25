@@ -10,7 +10,7 @@
 #hud Label { margin: 0; padding: 0; white-space: normal; flex-shrink: 0; }
 .pic { -unity-background-scale-mode: scale-to-fit; }
 .press { transition-duration: 0.1s; -unity-background-image-tint-color: rgb(228, 228, 228); }
-.press:hover { -unity-background-image-tint-color: rgb(255, 255, 255); cursor: link; }
+.press:hover { -unity-background-image-tint-color: rgb(255, 255, 255); }
 .press.off { opacity: 0.45; }
 .dim { opacity: 0.55; }
 Label.dim { color: rgb(169, 152, 122); opacity: 1; }
@@ -180,6 +180,8 @@ Label.dim { color: rgb(169, 152, 122); opacity: 1; }
 .slot:hover .glyph { -unity-background-image-tint-color: rgb(255, 244, 214); }
 .econ-badge { position: absolute; right: -6px; top: -6px; }
 .slot-key { position: absolute; left: -3px; top: -4px; min-width: 14px; height: 14px; -unity-text-align: middle-center; font-size: 11px; background-color: rgb(11, 13, 17); border-width: 1px; border-color: rgb(140, 109, 66); border-radius: 3px; }
+.cooling { position: absolute; left: 0; top: 0; align-items: center; justify-content: center; background-color: rgba(4, 5, 8, 0.74); border-radius: 6px; }
+.cooling-turns { font-size: 17px; -unity-font-style: bold; color: rgb(255, 232, 190); }
 .count { position: absolute; right: -2px; bottom: -3px; min-width: 15px; height: 15px; -unity-text-align: middle-center; font-size: 11.5px; color: white; background-color: rgb(11, 13, 17); border-width: 1px; border-color: rgb(140, 109, 66); border-radius: 4px; }
 .slot-name { margin-top: 2px; font-size: 11.5px; -unity-text-align: upper-center; color: rgb(236, 224, 196); text-shadow: 0 1px 2px #000; align-self: stretch; max-height: 28px; overflow: hidden; }
 .common { flex-direction: row; flex-wrap: wrap; width: 152px; margin-left: auto; padding-left: 5px; border-left-width: 1px; border-color: rgba(46, 125, 91, 0.35); flex-shrink: 0; }
@@ -231,6 +233,17 @@ Label.dim { color: rgb(169, 152, 122); opacity: 1; }
 .modal.guide { width: 860px; }
 .modal.narrowwin { width: 470px; }
 .modal.campaign { width: 560px; }
+.modal.roster { width: 940px; padding: 22px 24px; }
+.roster-row { flex-direction: row; justify-content: center; align-items: stretch; }
+.roster-slot { width: 212px; margin: 0 4px; padding: 10px 10px 8px 10px; align-items: stretch; }
+.roster-slot .field { flex-grow: 0; margin-bottom: 4px; }
+.roster-slot .button { flex-grow: 0; min-height: 30px; margin-bottom: 3px; }
+.roster-pair { flex-direction: row; }
+.roster-pair .button { flex-grow: 1; flex-basis: 0; margin-left: 1px; margin-right: 1px; padding-left: 2px; padding-right: 2px; }
+.roster-preview { height: 232px; margin-bottom: 4px; -unity-background-scale-mode: scale-to-fit; }
+.roster-swatch { position: absolute; left: 10px; top: 8px; width: 14px; height: 14px; border-radius: 7px; border-width: 1px; border-color: rgb(237, 201, 121); }
+.roster-empty { width: 212px; margin: 0 4px; justify-content: center; align-items: center; border-width: 1px; border-color: rgba(237, 201, 121, 0.3); border-radius: 6px; }
+.trim-gem { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 6px; border-width: 1px; border-color: rgb(255, 236, 190); }
 .bracket { position: absolute; }
 .bracket.tl { left: -17px; top: -17px; }
 .bracket.tr { right: -17px; top: -17px; }
@@ -436,7 +449,9 @@ Label.dim { color: rgb(169, 152, 122); opacity: 1; }
 #hud .t-pill-text { margin-left: 3px; font-size: 12px; color: rgb(205, 187, 146); white-space: nowrap; }
 #hud .t-pill.some .t-pill-text { color: rgb(255, 221, 137); }
 .t-paths { flex-grow: 1; overflow: hidden; }
-.t-ritual { height: 204px; flex-shrink: 0; margin: -4px -8px 4px -8px; background-color: rgb(12, 12, 20); }
+.t-ritual { height: 228px; flex-shrink: 0; margin: 0 -2px 4px -2px; background-color: rgb(12, 12, 20); }
+/* the circle and crest sit above the ribbon, so the ribbon does not cut the circle off */
+.t-ritual > .t-center { bottom: 72px; }
 .t-center { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; }
 .t-banner { position: absolute; left: 0; right: 0; bottom: -4px; height: 92px; align-items: center; justify-content: center; }
 .t-banner-text { position: absolute; left: 0; right: 0; top: 24px; align-items: center; }

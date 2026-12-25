@@ -97,7 +97,8 @@ namespace Aetherfall.AI
                 r.url = "https://api.anthropic.com/v1/messages";
                 r.headers["x-api-key"] = key;
                 r.headers["anthropic-version"] = "2023-06-01";
-                body = new JObject { ["model"] = name, ["max_tokens"] = floor ? 3500 : 180, ["messages"] = new JArray(message) };
+                var msg = json ? new JObject { ["role"] = "user", ["content"] = prompt + " Reply with raw JSON only, no markdown fences." } : message;
+                body = new JObject { ["model"] = name, ["max_tokens"] = floor ? 3500 : 180, ["messages"] = new JArray(msg) };
             }
             r.body = body.ToString(Formatting.None);
             return r;
@@ -142,6 +143,12 @@ namespace Aetherfall.AI
                 // an answer for a session that has since changed, or one that echoes the key, is thrown away
                 if (active != session || value.Contains(active.key)) return null;
                 value = value.Trim();
+                if (json && value.StartsWith("```", StringComparison.Ordinal))
+                {
+                    value = Regex.Replace(value, @"^```(?:json)?\s*", "", RegexOptions.IgnoreCase);
+                    value = Regex.Replace(value, @"\s*```$", "");
+                    value = value.Trim();
+                }
                 var limit = floor ? 12000 : 500;
                 return value.Length > limit ? value.Substring(0, limit) : value;
             }

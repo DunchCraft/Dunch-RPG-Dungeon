@@ -6,6 +6,8 @@
 //   snapshot             full engine state every SnapshotEvery events
 //   events/<seqKey>      { j: JSON of one event, i?: intentId that produced it }
 //   intents/<pushId>     IntentEnvelope from any player; only the host consumes them
+//   claims/<pushId>      SeatClaim from a guest; only the host writes seats, so two claims can never leave seats disagreeing
+//   world/<zone>         outdoor boards as the company left them, so whoever hosts next remembers them
 //   notices/<uid>/<id>   private replies (rejections) for one player
 //   ephemeral/<uid>      planning ghosts and pings
 //   consent/<uid>, consentReplies/<uid>, chronicle/<seqKey>, floorLore, floorVisits, floorNotes
@@ -15,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Aetherfall.Data;
 using Aetherfall.Engine;
 using Unity.Scripting.LifecycleManagement;
 using Tile = Aetherfall.Engine.Tile;
@@ -28,8 +31,8 @@ namespace Aetherfall.Net
         public int level = 1;
         /// <summary>room, standard, hard, boss or showcase</summary>
         public string encounterTier = "standard";
-        /// <summary>full_party or solo_duo</summary>
-        public string partyMode = "full_party";
+        /// <summary>the host's roster, one to four heroes</summary>
+        public List<HeroSlot> party;
         public long seed;
     }
 
@@ -74,6 +77,7 @@ namespace Aetherfall.Net
         public Intent intent;
     }
 
+    public sealed class SeatClaim { public string uid, hero; public bool release; }
     public sealed class Notice { public string intentId, reason; public long at; }
     public sealed class StoredEvent { public string j, i; }
     public sealed class SnapshotRecord { public int seq; public string stateJson, hash; }
@@ -159,13 +163,13 @@ namespace Aetherfall.Net
         {
             "SPEND_TALENT", "RESET_TALENTS", "EQUIP_ITEM", "UNEQUIP_ITEM", "USE_ITEM", "LOOT_CONTAINER", "UNLOCK_DOOR", "START_PARLEY", "PARLEY_ACTION", "REQUEST_PARLEY",
             "REQUEST_STUNT", "MOVE", "COMMIT_PLAN", "ATTACK", "USE_ABILITY", "USE_BASIC_ACTION", "TOGGLE_REACTION", "SHOVE", "INTERACT_PROP", "THROW_ITEM", "STABILIZE",
-            "HEAL", "SPECTRAL_HELP", "STAND_UP", "FACE",
+            "HEAL", "SPECTRAL_HELP", "STAND_UP", "FACE", "JUMP",
         };
         static readonly HashSet<string> TurnIntents = new HashSet<string>(StringComparer.Ordinal) { "END_TURN", "DELAY_TURN" };
         static readonly HashSet<string> WorldIntents = new HashSet<string>(StringComparer.Ordinal) { "TOGGLE_DOOR", "DAMAGE_EDGE", "REVEAL_EDGE" };
         static readonly HashSet<string> TableIntents = new HashSet<string>(StringComparer.Ordinal) { "LEVEL_UP_PARTY", "GRANT_SAMPLE_LOOT", "SHORT_REST", "ADVANCE_WORLD_BEAT", "ENTER_TACTICAL" };
 
-        static string EntityOf(Intent i) => i.GetType().GetField("entity")?.GetValue(i) as string;
+        static string EntityOf(Intent i) => Intent.EntityIdOf(i);
 
         /// <summary>Who drives an entity: a uid, "shared" or the host's uid. Hostiles, props and unseated things belong to the host.</summary>
         public static string OwnerOf(PermissionContext ctx, string entityId)
@@ -176,6 +180,9 @@ namespace Aetherfall.Net
             var seat = ctx.meta.seats.Get(entityId);
             return seat == null || seat == Host || e == null || e.faction != "party" ? ctx.meta.hostUid : seat;
         }
+
+        /// <summary>A seat a guest may claim: nobody's, the host's or the table's.</summary>
+        public static bool HostHeld(RoomMeta meta, string seat) => seat == null || seat == Host || seat == Shared || seat == meta.hostUid;
 
         public static bool IsSeated(RoomMeta meta, string uid) => uid == meta.hostUid || meta.seats.Values.Contains(uid);
 

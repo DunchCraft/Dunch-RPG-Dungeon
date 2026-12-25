@@ -20,7 +20,13 @@ namespace Aetherfall.View
     {
         public const string Tavern = "tavern", Floor = "floor";
 
-        public static IReadOnlyList<string> Keys => new[] { Tavern, Floor }.Concat(RoomCatalog.Ids).ToList();
+        public static IReadOnlyList<string> Keys => new[] { Tavern, Floor }.Concat(Wildlands.Ids).Concat(RoomCatalog.Ids).ToList();
+
+        public static string NameOf(string key) =>
+            key == Tavern ? "The Boar and Bone" : key == Floor ? "Act I floor" : Wildlands.Has(key) ? Wildlands.Get(key).name : RoomCatalog.Get(key).name;
+
+        static RoomTemplate TemplateOf(string id) => Wildlands.Has(id) ? Wildlands.Get(id) : RoomCatalog.Get(id);
+        static RoomDressing DressingOf(string id) => Wildlands.Has(id) ? Wildlands.Dressing(id) : RoomCatalog.Dressing(id);
 
         /// <summary>A whole floor as the quest board offers it.</summary>
         public static Scenario Contract(FloorOptions options)
@@ -42,16 +48,28 @@ namespace Aetherfall.View
                 return new Scenario { key = Floor, title = $"Act I floor, seed {state.seed}", state = state, dressing = layout.dressing, focus = new Rect(start.x, start.y, start.w, start.h) };
             }
             if (id == "t00_boar_and_bone") return new Scenario { key = Tavern, title = "The Boar and Bone", state = state, dressing = RoomCatalog.Dressing(id) };
-            return new Scenario { key = id, title = RoomCatalog.Get(id).name, state = state, dressing = RoomCatalog.Dressing(id) };
+            var outdoor = Wildlands.Has(id) ? new Rect?(Around(state)) : null;
+            return new Scenario { key = id, title = TemplateOf(id).name, state = state, dressing = DressingOf(id), focus = outdoor };
         }
 
-        public static Scenario Build(string key, long seed = 42)
+        public static Scenario Build(string key, long seed = 42, List<HeroSlot> party = null, int? level = null)
         {
             if (key == Tavern)
-                return new Scenario { key = key, title = "The Boar and Bone", state = Encounters.BuildTavernState(seed), dressing = RoomCatalog.Dressing("t00_boar_and_bone") };
-            if (key == Floor) return Contract(new FloorOptions { seed = seed });
-            var room = RoomCatalog.Get(key);
-            return new Scenario { key = key, title = room.name, state = Encounters.BuildEncounter(room, seed), dressing = RoomCatalog.Dressing(key) };
+                return new Scenario { key = key, title = "The Boar and Bone", state = Encounters.BuildTavernState(seed, new EncounterOpts { party = party, level = level }), dressing = RoomCatalog.Dressing("t00_boar_and_bone") };
+            if (key == Floor) return Contract(new FloorOptions { seed = seed, party = party, level = level ?? 1 });
+            var room = TemplateOf(key);
+            var built = Encounters.BuildEncounter(room, seed, new EncounterOpts { party = party, level = level });
+            return new Scenario { key = key, title = room.name, state = built, dressing = DressingOf(key), focus = Wildlands.Has(key) ? new Rect?(Around(built)) : null };
+        }
+
+        /// <summary>A large board opens on the company, not on the whole map.</summary>
+        static Rect Around(EngineState s)
+        {
+            var party = s.entities.Values.Where(e => e.faction == "party" && e.kind == "pc").ToList();
+            float x = 0, y = 0;
+            foreach (var e in party) { x += (float)e.pos.x + 0.5f; y += (float)e.pos.y + 0.5f; }
+            if (party.Count > 0) { x /= party.Count; y /= party.Count; }
+            return new Rect(x - 6, y - 8, 12, 12);
         }
     }
 }

@@ -32,7 +32,15 @@ namespace Aetherfall.Engine
             return set;
         }
 
-        public static string SurfaceAt(EngineState s, Tile t) => s.surfaces.Get(Str.Key(t))?.kind;
+        public static List<Entity> Creatures(EngineState s)
+        {
+            var list = new List<Entity>(24);
+            foreach (var e in s.entities.Values)
+                if (Entities.IsCreature(e)) list.Add(e);
+            return list;
+        }
+
+        public static string SurfaceAt(EngineState s, Tile t) => s.surfaces.Count == 0 ? null : s.surfaces.Get(Str.Key(t))?.kind;
         public static bool Caster(Entity h) => h.classKit?.classId == "wizard" || h.classKit?.classId == "cleric";
         public static int Compare(string a, string b) => string.CompareOrdinal(a, b);
     }
@@ -58,9 +66,11 @@ namespace Aetherfall.Engine
             var e = s.E(id);
             if (e?.archetype != null) return Tactical(s, id);
             if (e == null || s.mode != "tactical" || s.turn.active != id || Conditions.IsOut(e) || Conditions.Has(e, "stunned")) return end;
+            var creatures = TacticsCommon.Creatures(s);
+            var opaque = Los.OpaqueTiles(s);
             var heroes = new List<Entity>();
-            foreach (var h in s.entities.Values)
-                if (Entities.IsCreature(h) && h.faction == "party" && !h.dead && !Conditions.Has(h, "shade") && !h.hidden) heroes.Add(h);
+            foreach (var h in creatures)
+                if (h.faction == "party" && !h.dead && !Conditions.Has(h, "shade") && !h.hidden) heroes.Add(h);
             var awake = heroes.FindAll(h => !Conditions.Has(h, "downed"));
             var pool = awake.Count > 0 ? awake : heroes;
             if (pool.Count == 0) return end;
@@ -71,7 +81,7 @@ namespace Aetherfall.Engine
             });
             if ((s.turn.res.Get(id)?.action ?? 0) >= 1)
                 foreach (var h in byDist)
-                    if (Combat.PreviewAttack(s, id, h.id).ok) return new In.Attack { entity = id, target = h.id };
+                    if (Combat.PreviewAttack(s, id, h.id, null, opaque, creatures).ok) return new In.Attack { entity = id, target = h.id };
             double left = s.turn.moveLeft.Get(id);
             if (left <= 0) return end;
             if (Conditions.Has(e, "prone")) return new In.StandUp { entity = id };
@@ -87,8 +97,8 @@ namespace Aetherfall.Engine
                 double score;
                 if (ranged)
                 {
-                    bool shot = byDist.Exists(h => Grid.Span(t, h.pos) <= (w.range ?? 0) && Los.HasLineOfSight(s, t, h.pos));
-                    score = (shot ? 0 : 100 + near) + (near <= 1 ? 20 : 0) + cost * 0.01;
+                    bool shot = byDist.Exists(h => Grid.Span(t, h.pos) <= (w.range ?? 0) && Los.HasLineOfSight(s, t, h.pos, opaque));
+                    score = (shot ? -Grid.ElevationBonus(s.grid, t, byDist[0].pos) * 3 : 100 + near) + (near <= 1 ? 20 : 0) + cost * 0.01;
                 }
                 else score = (byDist.Exists(h => Combat.Adjacent(s, t, h.pos)) ? 0 : 100 + near) + cost * 0.01;
                 if (best == null || score < bestScore) { best = t; bestScore = score; }
@@ -105,9 +115,11 @@ namespace Aetherfall.Engine
             var e = s.E(id);
             if (e == null || s.mode != "tactical" || s.turn.active != id || Conditions.IsOut(e) || Conditions.Has(e, "stunned") || e.dead) return end;
             var role = e.archetype ?? "bone_thrall";
+            var creatures = TacticsCommon.Creatures(s);
+            var opaque = Los.OpaqueTiles(s);
             var heroesAll = new List<Entity>();
-            foreach (var h in s.entities.Values)
-                if (Entities.IsCreature(h) && h.faction != e.faction && h.faction != "neutral" && !h.dead && !Conditions.Has(h, "shade") && !h.hidden) heroesAll.Add(h);
+            foreach (var h in creatures)
+                if (h.faction != e.faction && h.faction != "neutral" && !h.dead && !Conditions.Has(h, "shade") && !h.hidden) heroesAll.Add(h);
             var awake = heroesAll.FindAll(h => !Conditions.Has(h, "downed"));
             var heroes = awake.Count > 0 ? awake : heroesAll;
             double moveLeft = s.turn.moveLeft.Get(id);
@@ -144,18 +156,40 @@ namespace Aetherfall.Engine
             bool CanUse(string ability) => Abils.Blocked(s, id, AbilityDefs.Get(ability)) == null;
             bool Friendly(HashSet<string> keys)
             {
-                foreach (var o in s.entities.Values)
-                    if (o.faction == e.faction && !o.dead && Entities.IsCreature(o) && keys.Contains(Str.Key(o.pos))) return true;
+                foreach (var o in creatures)
+                    if (o.faction == e.faction && !o.dead && keys.Contains(Str.Key(o.pos))) return true;
                 return false;
             }
             // Cinder-Priest: bless two allies first (bonus action)
             if (role == "cult_cinder_priest" && bonus && CanUse("dark_blessing"))
             {
                 bool friends = false;
-                foreach (var o in s.entities.Values)
-                    if (o.id != id && o.faction == e.faction && Entities.IsCreature(o) && !o.dead && !Conditions.Has(o, "blessed") && Grid.Span(o.pos, e.pos) <= 6) friends = true;
+                foreach (var o in creatures)
+                    if (o.id != id && o.faction == e.faction && !o.dead && !Conditions.Has(o, "blessed") && Grid.Span(o.pos, e.pos) <= 6) friends = true;
                 if (friends && heroes.Exists(h => Grid.Span(h.pos, e.pos) <= 10)) return new In.UseAbility { entity = id, ability = "dark_blessing" };
             }
+            // Orc Raider: surge +3 movement toward distant or wounded foes
+            if (role == "orc_raider" && bonus && CanUse("blood_rush") && !heroes.Exists(h => Combat.Adjacent(s, h.pos, e.pos)))
+            {
+                double nearHero = double.PositiveInfinity;
+                bool woundedInSight = false;
+                foreach (var h in heroes)
+                {
+                    nearHero = Math.Min(nearHero, Grid.Span(h.pos, e.pos));
+                    if ((h.hp ?? 0) < (h.maxHp ?? 0) && Grid.Span(h.pos, e.pos) <= 10) woundedInSight = true;
+                }
+                if (woundedInSight || nearHero > moveLeft + 1) return new In.UseAbility { entity = id, ability = "blood_rush" };
+            }
+            // Road Bandit: throw pocket grit in a nearby hero's eyes before swinging
+            if (role == "road_bandit" && bonus && CanUse("pocket_grit"))
+            {
+                var mark = heroes.Find(h => !Conditions.Has(h, "blinded") && Grid.Span(e.pos, h.pos) <= 2 && Los.HasLineOfSight(s, e.pos, h.pos, opaque));
+                if (mark != null) return new In.UseAbility { entity = id, ability = "pocket_grit", target = mark.id };
+            }
+            // Goblin Skirmisher: disengage as a bonus action after striking (or when bloodied) to slip away cleanly
+            if (role == "goblin_skirmisher" && bonus && CanUse("nimble_escape") && !(res?.disengaged ?? false) && moveLeft >= 2
+                && heroes.Exists(h => Combat.Adjacent(s, h.pos, e.pos)) && (!action || (e.hp ?? 0) <= (e.maxHp ?? 0) / 2))
+                return new In.UseAbility { entity = id, ability = "nimble_escape" };
 
             if (action)
             {
@@ -166,7 +200,7 @@ namespace Aetherfall.Engine
                     if (CanUse("ignite_shroud"))
                         foreach (var h in heroes)
                         {
-                            if (Grid.Span(e.pos, h.pos) > shroud.range || !Los.HasLineOfSight(s, e.pos, h.pos)) continue;
+                            if (Grid.Span(e.pos, h.pos) > shroud.range || !Los.HasLineOfSight(s, e.pos, h.pos, opaque)) continue;
                             var keys = TacticsCommon.Keys(AbilityDefs.AreaTiles(shroud, h.pos));
                             bool oily = false;
                             foreach (var k in keys) oily |= s.surfaces.Get(k)?.kind == "oil";
@@ -175,7 +209,7 @@ namespace Aetherfall.Engine
                         }
                     var bolt = AbilityDefs.Get("cinder_bolt");
                     var flame = new Weapon { label = "Cinder Bolt", bonus = 0, damage = new Dice(2, 6), type = "fire", range = 8, longRange = 8 };
-                    var targets = Sorting.Stable(heroes.FindAll(h => Grid.Span(e.pos, h.pos) <= bolt.range && Combat.PreviewAttack(s, id, h.id, flame).ok), (a, b) =>
+                    var targets = Sorting.Stable(heroes.FindAll(h => Grid.Span(e.pos, h.pos) <= bolt.range && Combat.PreviewAttack(s, id, h.id, flame, opaque, creatures).ok), (a, b) =>
                     {
                         int c = (a.hp ?? 0).CompareTo(b.hp ?? 0);
                         return c != 0 ? c : TacticsCommon.Compare(a.id, b.id);
@@ -185,7 +219,7 @@ namespace Aetherfall.Engine
                 // Vaelen: drag a far-off hero in with the Oath-Chain
                 if (role == "vaelen_ashcrown" && fullAction && CanUse("oath_chain") && !heroes.Exists(h => Grid.Span(h.pos, e.pos) <= 1))
                 {
-                    var far = Sorting.Stable(heroes.FindAll(h => Grid.Span(h.pos, e.pos) >= 2 && Grid.Span(h.pos, e.pos) <= 6 && Los.HasLineOfSight(s, e.pos, h.pos)), (a, b) =>
+                    var far = Sorting.Stable(heroes.FindAll(h => Grid.Span(h.pos, e.pos) >= 2 && Grid.Span(h.pos, e.pos) <= 6 && Los.HasLineOfSight(s, e.pos, h.pos, opaque)), (a, b) =>
                     {
                         int c = Grid.Span(b.pos, e.pos).CompareTo(Grid.Span(a.pos, e.pos));
                         return c != 0 ? c : TacticsCommon.Compare(a.id, b.id);
@@ -199,7 +233,7 @@ namespace Aetherfall.Engine
                     foreach (var h in heroes)
                     {
                         var at = h.pos;
-                        if (Grid.Span(e.pos, at) > def.range || !Los.HasLineOfSight(s, e.pos, at)) continue;
+                        if (Grid.Span(e.pos, at) > def.range || !Los.HasLineOfSight(s, e.pos, at, opaque)) continue;
                         var area = AbilityDefs.AreaTiles(def, at);
                         var keys = TacticsCommon.Keys(area);
                         bool oily = area.Exists(t => TacticsCommon.SurfaceAt(s, t) == "oil") && keys.Contains(Str.Key(h.pos));
@@ -207,8 +241,26 @@ namespace Aetherfall.Engine
                         if (!Friendly(keys) && (oily || caught >= 2)) return new In.UseAbility { entity = id, ability = "cult_fire_flask", tile = at };
                     }
                 }
-                // Shield-Guard: shove a hero into a hazard behind them
-                if (role == "ossuary_shield_guard")
+                // Ogre Brute: sweeping club knockback + knockdown
+                if (role == "ogre_brute" && fullAction && CanUse("sweeping_club"))
+                {
+                    var reachFoes = heroes.FindAll(h => Combat.InReach(s, e, h) && Combat.PreviewAttack(s, id, h.id, null, opaque, creatures).ok);
+                    if (reachFoes.Count > 0)
+                    {
+                        var pick = Sorting.Stable(reachFoes, (a, b) =>
+                        {
+                            var ba = Entities.NextCell(a.pos, Entities.StepDir(e.pos, a.pos));
+                            var bb = Entities.NextCell(b.pos, Entities.StepDir(e.pos, b.pos));
+                            bool ha = !Grid.InBounds(s.grid, ba.x, ba.y) || !Grid.CanStep(s.grid, a.pos, ba) || Grid.IsLedgeDrop(s.grid, a.pos, ba, out _);
+                            bool hb = !Grid.InBounds(s.grid, bb.x, bb.y) || !Grid.CanStep(s.grid, b.pos, bb) || Grid.IsLedgeDrop(s.grid, b.pos, bb, out _);
+                            int c = hb.CompareTo(ha);
+                            return c != 0 ? c : TacticsCommon.Compare(a.id, b.id);
+                        })[0];
+                        return new In.UseAbility { entity = id, ability = "sweeping_club", target = pick.id };
+                    }
+                }
+                // Shield-Guard / Deserter / Watch Guard: shove a hero into a hazard behind them
+                if (role == "ossuary_shield_guard" || role == "army_deserter" || role == "town_guard")
                     foreach (var h in heroes)
                     {
                         if (!Combat.InReach(s, e, h)) continue;
@@ -217,25 +269,27 @@ namespace Aetherfall.Engine
                         bool trapped = false;
                         foreach (var o in s.entities.Values)
                             if (o.trap != null && o.trap.armed && Entities.Footprint(o).Exists(f => f == beyond)) trapped = true;
-                        if (Grid.CellAt(s.grid, beyond) == CellKind.Chasm || HazardAt(s, beyond) >= 20 || trapped)
+                        if (Grid.CellAt(s.grid, beyond) == CellKind.Chasm || HazardAt(s, beyond) >= 20 || trapped
+                            || (!h.flying && !Props.CreatureAtCell(s, beyond, h.id) && Grid.IsLedgeDrop(s.grid, h.pos, beyond, out _)))
                             return new In.Shove { entity = id, target = h.id, mode = "push" };
                     }
-                // Longbowman: pin a melee hero who is closing in
-                if (role == "crypt_longbowman" && CanUse("pinning_arrow"))
+                // Longbowman / Bandit Archer: pin a melee hero who is closing in
+                bool archerRole = role == "crypt_longbowman" || role == "bandit_archer";
+                if (archerRole && CanUse("pinning_arrow"))
                 {
-                    var runner = heroes.Find(h => !Combat.IsRanged(Combat.WeaponOf(h)) && Grid.Span(h.pos, e.pos) <= 6 && Grid.Span(h.pos, e.pos) > 1 && Combat.PreviewAttack(s, id, h.id).ok);
+                    var runner = heroes.Find(h => !Combat.IsRanged(Combat.WeaponOf(h)) && Grid.Span(h.pos, e.pos) <= 6 && Grid.Span(h.pos, e.pos) > 1 && Combat.PreviewAttack(s, id, h.id, null, opaque, creatures).ok);
                     if (runner != null) return new In.UseAbility { entity = id, ability = "pinning_arrow", target = runner.id };
                 }
                 // ordinary attack on the best target in reach
                 var scored = new List<(string id, double score)>();
                 foreach (var h in heroes)
-                    if (Combat.PreviewAttack(s, id, h.id).ok) scored.Add((h.id, TargetScore(s, e, h, role)));
+                    if (Combat.PreviewAttack(s, id, h.id, null, opaque, creatures).ok) scored.Add((h.id, TargetScore(s, e, h, role, opaque, creatures)));
                 var ranked = Sorting.Stable(scored, (a, b) =>
                 {
                     int c = b.score.CompareTo(a.score);
                     return c != 0 ? c : TacticsCommon.Compare(a.id, b.id);
                 });
-                bool archerInFace = role == "crypt_longbowman" && !moved && moveLeft > 0 && heroes.Exists(h => Combat.Adjacent(s, h.pos, e.pos));
+                bool archerInFace = archerRole && !moved && moveLeft > 0 && (e.hp ?? 0) > 10 && heroes.Exists(h => Combat.Adjacent(s, h.pos, e.pos));
                 if (ranked.Count > 0 && !archerInFace) return new In.Attack { entity = id, target = ranked[0].id };
             }
             if (moved || moveLeft <= 0) return FaceEnd(s, e, end);
@@ -245,33 +299,52 @@ namespace Aetherfall.Engine
             var weapon = Combat.WeaponOf(e);
             bool isRanged = Combat.IsRanged(weapon) || caster;
             double range = caster ? 8 : weapon.range ?? 0;
+            bool goblinSkirmishOut = role == "goblin_skirmisher" && !action && (res?.disengaged ?? false);
+            var oaThreats = new List<Entity>();
+            if (!e.hidden && !(res?.disengaged ?? false))
+                foreach (var h in heroes)
+                    if (!Combat.IsRanged(Combat.WeaponOf(h)) && (s.turn.res.Get(h.id)?.reaction ?? 1) >= 1
+                        && e.pos.Dist(h.pos) <= Stepper.Melee && !Grid.IsCliff(s.grid, e.pos, h.pos) && Los.CanReach(s, e.pos, h.pos))
+                        oaThreats.Add(h);
+            double oaWeight = (e.hp ?? 0) <= 10 ? 70 : isRanged ? 16 : 26;
             double Goal(Tile t)
             {
                 double near = double.PositiveInfinity;
                 foreach (var h in heroes) near = Math.Min(near, Grid.Span(t, h.pos));
                 double sc = HazardAt(s, t);
+                if (oaThreats.Count > 0)
+                    foreach (var th in oaThreats)
+                        if (t.Dist(th.pos) > Stepper.Melee) sc += oaWeight;
+                if (goblinSkirmishOut)
+                {
+                    sc += near <= 1 ? 60 : Math.Abs(near - 3) * 4;
+                    return sc;
+                }
                 if (isRanged)
                 {
-                    bool shot = heroes.Exists(h => Grid.Span(t, h.pos) <= range && Los.HasLineOfSight(s, t, h.pos) && Combat.CoverBetween(s, t, h.pos, id, h.id) != "full");
+                    bool shot = heroes.Exists(h => Grid.Span(t, h.pos) <= range && Los.HasLineOfSight(s, t, h.pos, opaque) && Combat.CoverBetween(s, t, h.pos, id, h.id) != "full");
                     sc += (shot ? 0 : 200 + near) + (near <= 1 ? 60 : near <= 2 ? 15 : 0);
                     var nearest = heroes[0];
                     foreach (var h in heroes) if (Grid.Span(t, h.pos) < Grid.Span(t, nearest.pos)) nearest = h;
-                    // cover only counts where you can shoot from
+                    // cover and high ground only count where you can shoot from
                     if (shot && Combat.CoverBetween(s, nearest.pos, t, id, nearest.id) == "half") sc -= 8;
+                    if (shot && s.grid.heights != null) sc -= Grid.ElevationBonus(s.grid, t, nearest.pos) * 4;
                 }
                 else
                 {
                     var adjacent = heroes.FindAll(h => Combat.Adjacent(s, t, h.pos));
                     sc += adjacent.Count > 0 ? 0 : 200 + near;
-                    if (role == "bone_thrall")
-                        foreach (var h in adjacent) sc -= 3 * PackAround(s, id, e.faction, h);
+                    if (role == "bone_thrall" || role == "goblin_skirmisher")
+                        foreach (var h in adjacent) sc -= 3 * PackAround(creatures, id, e.faction, h, role == "bone_thrall");
+                    if (role == "orc_raider")
+                        foreach (var h in adjacent) sc -= (h.hp ?? 0) < (h.maxHp ?? 0) ? 5 : 0;
                     if (role == "poltergeist_blade_swarm")
                         foreach (var h in adjacent) sc -= TacticsCommon.Caster(h) ? 6 : 0;
-                    if (role == "cult_initiate")
+                    if (role == "cult_initiate" || role == "road_bandit")
                         foreach (var h in adjacent) { sc -= (h.hp ?? 0) < (h.maxHp ?? 0) ? 4 : 0; sc -= TacticsCommon.Caster(h) ? 3 : 0; }
-                    if (role == "ossuary_shield_guard")
-                        foreach (var f in s.entities.Values)
-                            if (f.faction == e.faction && !f.dead && (f.archetype == "crypt_longbowman" || f.archetype == "cult_initiate"))
+                    if (role == "ossuary_shield_guard" || role == "army_deserter")
+                        foreach (var f in creatures)
+                            if (f.faction == e.faction && !f.dead && (f.archetype == "crypt_longbowman" || f.archetype == "bandit_archer" || f.archetype == "cult_initiate"))
                                 sc -= Grid.Span(t, f.pos) <= 2 ? 2 : 0;
                 }
                 return sc;
@@ -307,24 +380,24 @@ namespace Aetherfall.Engine
             return cut.Count > 0 && Pathfinding.PathCost(s, from, cut) > 0.05 ? cut[cut.Count - 1] : (Tile?)null;
         }
 
-        private static int PackAround(EngineState s, string id, string faction, Entity hero)
+        private static int PackAround(IReadOnlyList<Entity> creatures, string id, string faction, Entity hero, bool undeadOnly = true)
         {
             int n = 0;
-            foreach (var o in s.entities.Values)
-                if (o.id != id && o.undead && !o.dead && o.faction == faction && Grid.Span(o.pos, hero.pos) <= 1) n++;
+            foreach (var o in creatures)
+                if (o.id != id && (!undeadOnly || o.undead) && !o.dead && o.faction == faction && Grid.Span(o.pos, hero.pos) <= 1) n++;
             return n;
         }
 
-        private static double TargetScore(EngineState s, Entity e, Entity h, string role)
+        private static double TargetScore(EngineState s, Entity e, Entity h, string role, Blockers opaque, IReadOnlyList<Entity> creatures)
         {
-            double sc = Combat.PreviewAttack(s, e.id, h.id).chance * 10;
+            double sc = Combat.PreviewAttack(s, e.id, h.id, null, opaque, creatures).chance * 10;
             if (Conditions.Has(h, "downed")) sc -= 6;
-            if ((h.hp ?? 0) <= (h.maxHp ?? 0) / 2.0) sc += 3;
+            if ((h.hp ?? 0) <= (h.maxHp ?? 0) / 2.0) sc += role == "orc_raider" ? 6 : 3;
             bool caster = TacticsCommon.Caster(h);
-            if (role == "cult_initiate" && caster) sc += 3;
+            if ((role == "cult_initiate" || role == "road_bandit") && caster) sc += 3;
             // fliers and shooters hunt the back line
-            if ((role == "poltergeist_blade_swarm" || role == "gloom_wisp_lantern" || role == "crypt_longbowman" || role == "cult_cinder_priest") && caster) sc += 4;
-            if (role == "bone_thrall") sc += PackAround(s, e.id, e.faction, h);
+            if ((role == "poltergeist_blade_swarm" || role == "gloom_wisp_lantern" || role == "crypt_longbowman" || role == "bandit_archer" || role == "cult_cinder_priest") && caster) sc += 4;
+            if (role == "bone_thrall" || role == "goblin_skirmisher") sc += PackAround(creatures, e.id, e.faction, h, role == "bone_thrall");
             return sc;
         }
 
@@ -355,10 +428,10 @@ namespace Aetherfall.Engine
             return best;
         }
 
-        /// <summary>The Shield-Guard squares its shield toward the nearest hero before ending its turn.</summary>
+        /// <summary>A Shield-Wall bearer squares its shield toward the nearest hero before ending its turn.</summary>
         private static Intent FaceEnd(EngineState s, Entity e, Intent end)
         {
-            if (e.archetype != "ossuary_shield_guard") return end;
+            if (e.classKit == null || !e.classKit.abilities.Contains("shield_wall")) return end;
             Entity nearest = null;
             foreach (var h in s.entities.Values)
                 if (h.faction == "party" && Entities.IsCreature(h) && !h.dead && !Conditions.Has(h, "shade")

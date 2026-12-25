@@ -36,8 +36,11 @@ namespace Aetherfall.EditorTools
         public static AnimatorController BuildHero(ArtCatalog catalog)
         {
             var clips = catalog.assets.Values.Where(a => a.kind == "animation").ToDictionary(a => a.clip, a => ClipsIn(a.fbx).Single(c => c.name == a.clip));
+            var jump = JumpClipBuilder.Build(catalog, clips["idle"], clips["sneak"]);
+            var grip = HandGripBuilder.Build();
             var c = Fresh(HeroPath);
-            Param(c, AnimatorControllerParameterType.Float, P.Speed);
+            Param(c, AnimatorControllerParameterType.Float, P.Speed, P.LeapRate);
+            Param(c, AnimatorControllerParameterType.Trigger, P.Jump);
             Param(c, AnimatorControllerParameterType.Bool, P.Combat, P.Sneak, P.Downed, P.Dead);
             Param(c, AnimatorControllerParameterType.Trigger, P.Slash, P.SlashHeavy, P.SlashTwoHanded, P.Shoot, P.CastOneHanded, P.CastTwoHanded, P.CastBuff, P.Dodge, P.Hit);
             var sm = c.layers[0].stateMachine;
@@ -78,6 +81,24 @@ namespace Aetherfall.EditorTools
                 var s = State(sm, trigger, clips[clip], 2, row++);
                 Any(sm, s, 0.08f, (trigger, null), (P.Dead, false), (P.Downed, false));
                 Settle(s, idle, ready, 0.2f, true, null);
+            }
+            var leap = State(sm, P.Jump, jump, 2, row++);
+            leap.speedParameterActive = true; leap.speedParameter = P.LeapRate;
+            Any(sm, leap, 0.06f, (P.Jump, null), (P.Dead, false), (P.Downed, false));
+            Settle(leap, idle, ready, 0.12f, true, null);
+            var rates = c.parameters;
+            foreach (var p in rates) if (p.name == P.LeapRate) p.defaultFloat = 1;
+            c.parameters = rates;
+            foreach (var left in new[] { false, true })
+            {
+                var layer = new AnimatorControllerLayer
+                {
+                    name = left ? P.GripLeft : P.GripRight, avatarMask = HandGripBuilder.Mask(left), defaultWeight = 0,
+                    stateMachine = new AnimatorStateMachine { name = left ? P.GripLeft : P.GripRight, hideFlags = HideFlags.HideInHierarchy },
+                };
+                AssetDatabase.AddObjectToAsset(layer.stateMachine, c);
+                layer.stateMachine.defaultState = State(layer.stateMachine, "Fist", grip, 0, 0);
+                c.AddLayer(layer);
             }
             EditorUtility.SetDirty(c);
             return c;

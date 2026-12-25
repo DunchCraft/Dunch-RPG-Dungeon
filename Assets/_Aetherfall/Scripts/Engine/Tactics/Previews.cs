@@ -42,8 +42,10 @@ namespace Aetherfall.Engine
             var watchers = new List<Entity>();
             foreach (var o in s.entities.Values) if (Awareness.IsWatcher(o) && o.awareness != "ALERT") watchers.Add(o);
             if (watchers.Count == 0) return result;
-            bool carriesLight = hero.light != null && !hero.lightOff;
-            var fixedContext = carriesLight ? null : Awareness.Context(s);
+            bool carriesLight = hero.light != null && !hero.lightOff && (s.ambient ?? "dark") != "bright";
+            var sharedOpaque = Los.OpaqueTiles(s);
+            var sharedFoliage = SightCtx.CollectFoliage(s);
+            var fixedContext = carriesLight ? null : Awareness.Context(s, sharedOpaque, sharedFoliage);
             double walked = 0;
             var prev = hero.pos;
             for (int i = 0; i < path.Count; i++)
@@ -52,11 +54,15 @@ namespace Aetherfall.Engine
                     bool entered = prev.Cell != t.Cell;
                     walked += Math.Sqrt((t.x - prev.x) * (t.x - prev.x) + (t.y - prev.y) * (t.y - prev.y));
                     prev = t;
-                    var view = s.With(hero.At(t));
-                    var context = fixedContext ?? Awareness.Context(view); // a carried torch moves the light with the hero
+                    var view = carriesLight ? s.With(hero.At(t)) : s;
+                    var context = fixedContext ?? Awareness.Context(view, sharedOpaque, sharedFoliage); // a carried torch moves the light with the hero
                     StealthForecast worst = null;
                     foreach (var o in watchers)
                     {
+                        var v = o.vision;
+                        double maxR = Conditions.Has(o, "blinded") ? 1 : v != null ? Math.Max(v.brightRange, v.dimRange) : 24;
+                        double dx = t.x - o.pos.x, dy = t.y - o.pos.y;
+                        if (dx * dx + dy * dy > maxR * maxR + 1e-9) continue;
                         var d = Awareness.Detail(view, o, t, context);
                         if (d.sight == "none") continue;
                         result.watched = true;
@@ -94,7 +100,8 @@ namespace Aetherfall.Engine
                         return worst;
                     }
                     // footsteps: unhidden heroes exploring can be heard within 3 (walls cost extra)
-                    if (entered && !hero.hidden && s.mode == "free_roam")
+                    if (entered && !hero.hidden && s.mode == "free_roam"
+                        && watchers.Exists(o => (o.awareness ?? "UNAWARE") == "UNAWARE" && Math.Abs(o.pos.x - t.x) + Math.Abs(o.pos.y - t.y) <= Footstep + 2))
                     {
                         var field = Awareness.SoundField(view, t, Footstep);
                         var ear = watchers.Find(o => (o.awareness ?? "UNAWARE") == "UNAWARE" && field.ContainsKey(Str.Key(o.pos)));

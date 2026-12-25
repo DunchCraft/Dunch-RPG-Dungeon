@@ -35,12 +35,17 @@ namespace Aetherfall.Engine
             foreach (var p in s.entities.Values)
                 if (p.faction == "party" && Entities.IsCreature(p) && !p.dead)
                     foreach (var k in Rooms.FloodFill(s.grid, p.pos, null, doorsBlock: true).Ordered) region.Add(k);
+            // out of doors there are no doors to shut a camp away: a band joins only if the fight has reached it
+            var reached = Bands.Reached(sim);
             var ids = new List<string>();
             foreach (var id in s.entities.Keys)
             {
                 var e = s.entities[id];
-                if (id != s.parley?.npcId && Entities.IsCreature(e) && Alive(s, id) && (e.faction == "party" || e.awareness == "ALERT" || region.Contains(Str.Key(e.pos)))) ids.Add(id);
+                if (id == s.parley?.npcId || !Entities.IsCreature(e) || !Alive(s, id)) continue;
+                var band = Bands.Of(e);
+                if (e.faction == "party" || e.awareness == "ALERT" || (band == null ? region.Contains(Str.Key(e.pos)) : reached.Contains(band))) ids.Add(id);
             }
+            if (!ids.Exists(id => s.entities[id].faction == "hostile")) return;
             var surprised = new List<string>();
             foreach (var id in ids)
             {
@@ -102,6 +107,8 @@ namespace Aetherfall.Engine
                     entity = id, move = pinned ? 0 : Math.Max(1, Stats.EffectiveMove(e) - slow),
                     skipped = e.surprised || Conditions.Has(e, "stunned") || Conditions.Has(e, "downed"),
                 });
+                var kit = s.entities[id].classKit;
+                if (kit != null && (e.faction == "party" || (kit.cooldowns?.Count ?? 0) > 0) && kit.tickedRound != s.round) sim.Emit(new Ev.CooldownsTicked { entity = id });
                 Auras.TurnStart(sim, id);
                 if (s.mode != "tactical") return;
                 bool cannotAct = Conditions.OnTurnStart(sim, id);
@@ -133,6 +140,8 @@ namespace Aetherfall.Engine
             int idx = s.initiative.FindIndex(i => i.id == active);
             sim.Emit(new Ev.TurnEnded { entity = active });
             JoinLateComers(sim);
+            Combat.CheckCombatOver(sim);
+            if (s.mode != "tactical") return;
             BeginTurnAt(sim, idx + 1, depth);
         }
 

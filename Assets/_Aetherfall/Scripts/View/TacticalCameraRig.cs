@@ -29,6 +29,11 @@ namespace Aetherfall.View
         public bool UseInsets = true;
         /// <summary>Screen pixels the HUD covers on each side; the board centres in what is left.</summary>
         public float InsetLeft, InsetRight = 260, InsetBottom = 90;
+        public System.Func<float, float, float> GroundAt;
+        public delegate bool Raycaster(Ray ray, out Vector3 hit);
+        public Raycaster RaycastFloor;
+
+        float Ground(float x, float z) => GroundAt != null ? GroundAt(x, z) : 0f;
 
         Camera cam;
         float yawVelocity, yawLeft;
@@ -63,9 +68,16 @@ namespace Aetherfall.View
         /// <summary>One eighth of a turn, eased.</summary>
         public void Rotate(int direction) => yawLeft += direction * Mathf.PI / 4;
 
-        public void Focus(Vector3 point) => goal = new Vector3(point.x, 0, point.z);
+        public void Focus(Vector3 point) => goal = new Vector3(point.x, Ground(point.x, point.z), point.z);
 
-        public void Look(Vector3 point) { Target = new Vector3(point.x, 0, point.z); goal = null; Clamp(); Place(); }
+        public void Look(Vector3 point)
+        {
+            Target = new Vector3(point.x, Ground(point.x, point.z), point.z);
+            goal = null;
+            Clamp();
+            Target.y = Ground(Target.x, Target.z);
+            Place();
+        }
 
         /// <summary>Left-drag, in pixels (x right, y down).</summary>
         public void PanPixels(float dx, float dy)
@@ -74,6 +86,7 @@ namespace Aetherfall.View
             Target += Right * (-dx * k) + Forward * (dy * k / Mathf.Sin(Pitch));
             goal = null;
             Clamp();
+            Target.y = Mathf.Lerp(Target.y, Ground(Target.x, Target.z), 0.35f);
         }
 
         void Clamp()
@@ -103,6 +116,7 @@ namespace Aetherfall.View
                 if (Vector3.Distance(Target, goal.Value) < 0.01f) goal = null;
                 Clamp();
             }
+            else if (GroundAt != null) Target.y = Mathf.Lerp(Target.y, Ground(Target.x, Target.z), Mathf.Min(1, dt * 10));
             Place();
         }
 
@@ -129,6 +143,7 @@ namespace Aetherfall.View
         public bool Floor(Vector2 screen, out Vector3 point)
         {
             var ray = Camera.ScreenPointToRay(screen);
+            if (RaycastFloor != null) return RaycastFloor(ray, out point);
             point = default;
             if (ray.direction.y >= -1e-4f) return false;
             point = ray.GetPoint(-ray.origin.y / ray.direction.y);

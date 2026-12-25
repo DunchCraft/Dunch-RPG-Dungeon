@@ -47,7 +47,7 @@ namespace Aetherfall.Tests.EditMode
             foreach (var room in new[] { "T06 Crypt", "Boar & Bone Tavern" }) Assert.That(scene.GetRootGameObjects().Any(g => g.name == room), room);
             var here = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).Select(t => t.name).ToHashSet();
             var forged = ArtCatalog.Load().assets.Values.Where(a => a.category == "generated").Select(a => a.archetype ?? a.id).ToArray();
-            Assert.That(forged.Length, Is.EqualTo(9)); Assert.That(forged.Except(here), Is.Empty, "forged models missing from the scene");
+            Assert.That(forged.Length, Is.EqualTo(18)); Assert.That(forged.Except(here), Is.Empty, "forged models missing from the scene");
         }
 
         [Test]

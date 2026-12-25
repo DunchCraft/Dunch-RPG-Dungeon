@@ -6,7 +6,13 @@ namespace Aetherfall.Engine
 {
     public static class Equipment
     {
-        public static Gear GearFor(SMap<string> eq) => new Gear { left = Items.Get(eq.Get("off_hand"))?.mesh, right = Items.Get(eq.Get("main_hand"))?.mesh };
+        public static Gear GearFor(SMap<string> eq)
+        {
+            var main = Items.Get(eq?.Get("main_hand"))?.mesh;
+            var off = Items.Get(eq?.Get("off_hand"))?.mesh;
+            bool leftBow = main != null && (main.StartsWith("w_bow", StringComparison.Ordinal) || main.StartsWith("w_longbow", StringComparison.Ordinal));
+            return leftBow ? new Gear { left = main, right = null } : new Gear { left = off, right = main };
+        }
 
         public static List<Item> Worn(Entity e)
         {
@@ -112,7 +118,7 @@ namespace Aetherfall.Engine
                 if (effect == null || t == null || t.faction != "party" || (t.kind != "pc" && t.kind != "npc") || t.dead || Conditions.Has(t, "shade")) { Reject("Invalid item or target"); return; }
                 Pay();
                 sim.Emit(new Ev.StashChanged { stash = stash, note = Items.Get(use.item).name });
-                if (effect == "heal") Combat.Heal(sim, t.id, Stats.RollDice(sim.rng, new Dice(2, 4, 2)), use.item);
+                if (effect == "heal") Combat.Draught(sim, t.id, Stats.RollDice(sim.rng, new Dice(2, 4, 2)), use.item);
                 if (effect == "clarity")
                     foreach (var c in new[] { "blinded", "frightened", "poisoned" }) Conditions.Remove(sim, t.id, c);
                 if (effect == "mend") sim.Emit(new Ev.TempHp { entity = t.id, amount = 8, source = use.item });

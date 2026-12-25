@@ -12,9 +12,12 @@ namespace Aetherfall.Engine
         {
             public EngineState s;
             public Entity e;
-            public List<Entity> foes, allies;
+            public List<Entity> foes, allies, creatures;
+            public Blockers opaque;
             public bool action, strike, bonus, moved;
             public double moveLeft;
+            private SMap<double> reachMap;
+            public SMap<double> ReachMap => reachMap ?? (reachMap = Pathfinding.ReachableTiles(s, e.id, moveLeft));
         }
 
         private static double Hazard(EngineState s, Tile t)
@@ -35,11 +38,11 @@ namespace Aetherfall.Engine
             var e = s.E(id);
             if (e == null || s.mode != "tactical" || s.turn.active != id || Conditions.IsOut(e) || e.dead || Conditions.Has(e, "stunned")) return end;
             var r = s.turn.res.Get(id);
+            var creatures = TacticsCommon.Creatures(s);
             var foes = new List<Entity>();
             var allies = new List<Entity>();
-            foreach (var f in s.entities.Values)
+            foreach (var f in creatures)
             {
-                if (!Entities.IsCreature(f)) continue;
                 if (f.faction == "hostile" && !f.dead && !Conditions.IsOut(f) && !f.disguised) foes.Add(f);
                 if (f.faction == e.faction && !f.dead && !Conditions.Has(f, "shade")) allies.Add(f);
             }
@@ -47,7 +50,8 @@ namespace Aetherfall.Engine
             double moveLeft = s.turn.moveLeft.Get(id);
             var c = new Ctx
             {
-                s = s, e = e, foes = foes, allies = allies, action = (r?.action ?? 0) >= 1, strike = (r?.extraStrikes ?? 0) > 0,
+                s = s, e = e, foes = foes, allies = allies, creatures = creatures, opaque = Los.OpaqueTiles(s),
+                action = (r?.action ?? 0) >= 1, strike = (r?.extraStrikes ?? 0) > 0,
                 bonus = (r?.bonus ?? 0) >= 1, moveLeft = moveLeft, moved = moveLeft < Stats.EffectiveMove(e) - 2,
             };
             if (Conditions.Has(e, "prone") && moveLeft >= Math.Ceiling(Stats.EffectiveMove(e) / 2.0)) return new In.StandUp { entity = id };
@@ -63,7 +67,7 @@ namespace Aetherfall.Engine
             return d != null && c.e.classKit != null && c.e.classKit.abilities.Contains(id) && Abils.Blocked(c.s, c.e.id, d) == null;
         }
         private static int PoolLeft(Ctx c, string p) => c.e.classKit?.pools.Get(p)?.cur ?? 0;
-        private static bool Sees(Ctx c, Tile t) => Los.HasLineOfSight(c.s, c.e.pos, t);
+        private static bool Sees(Ctx c, Tile t) => Los.HasLineOfSight(c.s, c.e.pos, t, c.opaque);
         private static bool SpellAttack(string id) =>
             id == "fire_bolt" || id == "ray_of_frost" || id == "guiding_bolt" || id == "shocking_grasp" || id == "cinder_bolt";
 
@@ -79,13 +83,15 @@ namespace Aetherfall.Engine
             var w = new Weapon { label = d.name, bonus = 0, damage = new Dice(1, 4) };
             if (d.range > 1) { w.range = d.range; w.longRange = d.range; }
             else w.reach = 1;
-            return Combat.PreviewAttack(c.s, c.e.id, t.id, w).ok;
+            return Combat.PreviewAttack(c.s, c.e.id, t.id, w, c.opaque, c.creatures).ok;
         }
 
         private static In.UseAbility Use(Ctx c, string ability, string target = null, Tile? tile = null, List<string> targets = null) =>
             new In.UseAbility { entity = c.e.id, ability = ability, target = target, tile = tile, targets = targets };
         private static List<Entity> AdjacentFoes(Ctx c) => c.foes.FindAll(f => Combat.Adjacent(c.s, f.pos, c.e.pos));
         private static double HpFrac(Entity a) => (a.hp ?? 0) / (double)Math.Max(1, a.maxHp ?? 1);
+        /// <summary>Hit points healing could still give back, under the Trauma ceiling.</summary>
+        private static int Room(Entity a) => Trauma.Ceiling(a) - (a.hp ?? 0);
         private static bool Tough(Entity f) => f.rank == "elite" || f.rank == "boss";
         private static bool Has(List<string> list, string value) => list != null && list.Contains(value);
 
@@ -111,7 +117,7 @@ namespace Aetherfall.Engine
             var scored = new List<(Entity f, double score)>();
             foreach (var f in c.foes)
             {
-                var p = Combat.PreviewAttack(c.s, c.e.id, f.id);
+                var p = Combat.PreviewAttack(c.s, c.e.id, f.id, null, c.opaque, c.creatures);
                 if (!p.ok) continue;
                 var type = p.weapon.type ?? "slashing";
                 double score = p.chance * 10 + (p.flanked ? 2 : 0) + (Has(f.vulnerable, type) ? 4 : 0) - HpFrac(f) * 3 + (Has(f.resist, type) ? -3 : 0);
@@ -144,7 +150,7 @@ namespace Aetherfall.Engine
         private static Intent Attack(Ctx c)
         {
             if (!c.action && !c.strike) return null;
-            var brazier = WardBraziers(c).Find(b => Combat.PreviewAttack(c.s, c.e.id, b.id).ok && !AdjacentFoes(c).Exists(f => f.rank == "boss"));
+            var brazier = WardBraziers(c).Find(b => Combat.PreviewAttack(c.s, c.e.id, b.id, null, c.opaque, c.creatures).ok && !AdjacentFoes(c).Exists(f => f.rank == "boss"));
             if (brazier != null) return new In.Attack { entity = c.e.id, target = brazier.id };
             var t = WeaponTarget(c);
             return t != null ? new In.Attack { entity = c.e.id, target = t.id } : null;
@@ -170,9 +176,8 @@ namespace Aetherfall.Engine
                         if (caught.Count < minFoes || (friends > 0 && double.IsPositiveInfinity(allyCost))) continue;
                         double sc = 0;
                         foreach (var o in caught) sc += Tough(o) ? 1.6 : 1;
-                        // As in the reference: with an infinite ally cost and no friends this is NaN, so those spells
-                        // (Shatter, Grease) are never picked. The balance numbers were tuned with that behaviour.
-                        sc -= friends * allyCost;
+                        if (friends > 0) sc -= friends * allyCost; // never 0 × infinity, which is NaN
+
                         if (best == null || sc > bestScore) { best = t; bestScore = sc; }
                     }
             return best != null && bestScore >= minFoes - 0.01 ? best : null;
@@ -187,7 +192,8 @@ namespace Aetherfall.Engine
             if (downed != null && Ok(c, "healing_word")) return Use(c, "healing_word", downed.id);
             var hurt = First(c.allies.FindAll(a => !Conditions.IsOut(a) && HpFrac(a) <= 0.35 && Grid.Span(a.pos, e.pos) <= 8 && Sees(c, a.pos)),
                 (a, b) => HpFrac(a).CompareTo(HpFrac(b)));
-            if (hurt != null && Ok(c, "healing_word") && PoolLeft(c, "slots_1") >= 2) return Use(c, "healing_word", hurt.id);
+            if (hurt != null && Room(hurt) < 3) hurt = null; // Trauma leaves nothing to heal into
+            if (hurt != null && Ok(c, "healing_word")) return Use(c, "healing_word", hurt.id);
             if (c.bonus && Ok(c, "spiritual_weapon") && s.E("spiritual_weapon_" + e.id) == null)
             {
                 var near = First(c.foes.FindAll(f => Grid.Span(f.pos, e.pos) <= 8), (a, b) => Grid.Span(a.pos, e.pos).CompareTo(Grid.Span(b.pos, e.pos)));
@@ -202,11 +208,11 @@ namespace Aetherfall.Engine
             var near3 = c.foes.FindAll(f => Grid.Span(f.pos, e.pos) <= 3);
             if (Ok(c, "spirit_guardians") && e.concentratingOn == null && near3.Count > 0) return Use(c, "spirit_guardians");
             if (Ok(c, "cd_rebuke") && near3.FindAll(f => f.undead).Count >= 2) return Use(c, "cd_rebuke");
-            int lowAround = c.allies.FindAll(a => !Conditions.IsOut(a) && HpFrac(a) < 0.5 && Grid.Span(a.pos, e.pos) <= 3).Count;
+            int lowAround = c.allies.FindAll(a => !Conditions.IsOut(a) && HpFrac(a) < 0.5 && Room(a) >= 3 && Grid.Span(a.pos, e.pos) <= 3).Count;
             if (Ok(c, "cd_radiance") && lowAround >= 2) return Use(c, "cd_radiance");
             if (Ok(c, "aid") && c.allies.FindAll(a => !Conditions.IsOut(a) && HpFrac(a) < 0.6 && Grid.Span(a.pos, e.pos) <= 3).Count >= 2) return Use(c, "aid");
             var elite = c.foes.Find(f => Tough(f) && InRange(c, "guiding_bolt", f));
-            if (elite != null && Ok(c, "guiding_bolt") && PoolLeft(c, "slots_1") >= 2) return Use(c, "guiding_bolt", elite.id);
+            if (elite != null && Ok(c, "guiding_bolt")) return Use(c, "guiding_bolt", elite.id);
             var adj = Sorting.Stable(AdjacentFoes(c).FindAll(f => Combat.PreviewAttack(s, e.id, f.id).ok), (a, b) =>
             {
                 int n = Has(b.vulnerable, "bludgeoning").CompareTo(Has(a.vulnerable, "bludgeoning"));
@@ -232,18 +238,18 @@ namespace Aetherfall.Engine
                 var spot = Retreat(c, 6, true);
                 if (spot != null) return Use(c, "misty_step", tile: spot);
             }
-            if (c.bonus && Ok(c, "arcane_recovery") && PoolLeft(c, "slots_1") == 0) return Use(c, "arcane_recovery");
+            if (c.bonus && Ok(c, "arcane_recovery") && (e.classKit.cooldowns?.Count ?? 0) >= 2) return Use(c, "arcane_recovery");
             if (!c.action) return null;
             if (Ok(c, "fireball")) { var t = BestArea(c, "fireball", 2, 0.6); if (t != null) return Use(c, "fireball", tile: t); }
             if (Ok(c, "shatter")) { var t = BestArea(c, "shatter", 2, double.PositiveInfinity); if (t != null) return Use(c, "shatter", tile: t); }
-            if (Ok(c, "grease") && PoolLeft(c, "slots_1") >= 2) { var t = BestArea(c, "grease", 3, double.PositiveInfinity); if (t != null) return Use(c, "grease", tile: t); }
+            if (Ok(c, "grease")) { var t = BestArea(c, "grease", 3, double.PositiveInfinity); if (t != null) return Use(c, "grease", tile: t); }
             var br = WardBraziers(c).Find(b => Grid.Span(b.pos, e.pos) <= 10 && Sees(c, b.pos));
             if (br != null && Ok(c, "fire_bolt")) return Use(c, "fire_bolt", br.id);
             var oily = c.foes.Find(f => TacticsCommon.SurfaceAt(s, f.pos) == "oil" && InRange(c, "fire_bolt", f) && !c.allies.Exists(a => Grid.Span(a.pos, f.pos) <= 1));
             if (oily != null && Ok(c, "fire_bolt")) return Use(c, "fire_bolt", oily.id);
             var missile = First(c.foes.FindAll(f => InRange(c, "magic_missile", f) && !Conditions.Has(f, "shielded") && ((f.hp ?? 0) <= 7 || Has(f.vulnerable, "force"))),
                 (a, b) => (a.hp ?? 0).CompareTo(b.hp ?? 0));
-            if (missile != null && Ok(c, "magic_missile") && PoolLeft(c, "slots_1") >= 1)
+            if (missile != null && Ok(c, "magic_missile"))
                 return Use(c, "magic_missile", missile.id, targets: new List<string> { missile.id, missile.id, missile.id });
             if (adj.Count > 0 && Ok(c, "shocking_grasp"))
             {
@@ -268,13 +274,22 @@ namespace Aetherfall.Engine
             var s = c.s;
             var e = c.e;
             var res = s.turn.res.Get(e.id);
+            bool bow = Combat.IsRanged(Combat.WeaponOf(e));
+            if (bow && AdjacentFoes(c).Count > 0 && c.bonus && Ok(c, "cunning_disengage") && !(res?.disengaged ?? false) && c.moveLeft >= 2)
+                return Use(c, "cunning_disengage");
+            if (bow && (res?.disengaged ?? false) && AdjacentFoes(c).Count > 0 && c.moveLeft > 0 && !c.moved)
+            {
+                var stepBack = Retreat(c, Math.Min(6, c.moveLeft), false);
+                if (stepBack != null && c.ReachMap.ContainsKey(Str.Key(stepBack.Value))) return new In.Move { entity = e.id, to = stepBack.Value };
+            }
             if (c.bonus && Ok(c, "shadowstep") && AdjacentFoes(c).Count == 0)
             {
                 var light = Lighting.Map(s);
+                var sightCtx = Awareness.Context(s, c.opaque);
                 var spots = new List<(Tile t, Entity f)>();
                 foreach (var f in c.foes)
                     foreach (var t in Neighbours(f.pos))
-                        if (Grid.Span(t, e.pos) <= 5 && FreeTile(s, t, e.id) && Sees(c, t) && (light.At(t.CellX, t.CellY) != "bright" || s.clouds.Get(Str.Key(t)) > 0))
+                        if (Grid.Span(t, e.pos) <= 5 && FreeTile(s, t, e.id) && Sees(c, t) && (light.At(t.CellX, t.CellY) != "bright" || s.clouds.Get(Str.Key(t)) > 0 || sightCtx.Foliage(t)))
                             spots.Add((t, f));
                 var sorted = Sorting.Stable(spots, (a, b) =>
                 {
@@ -298,13 +313,30 @@ namespace Aetherfall.Engine
                 });
                 if (t != null) return Use(c, "ruthless_gouge", t.id);
             }
+            // Feinting Strike (1 Guile, melee or ranged): self-setup Advantage when Sneak Attack isn't already online
+            if ((c.action || c.strike) && Ok(c, "feinting_strike") && PoolLeft(c, "guile") >= 1 && !(res?.sneakUsed ?? false))
+            {
+                int range = Abils.Range(e, "feinting_strike");
+                var open = c.foes.FindAll(f =>
+                {
+                    if (Combat.DistTo(e, f) > range) return false;
+                    var p = Combat.PreviewAttack(s, e.id, f.id);
+                    return p.ok && p.adv != "adv" && !p.flanked && p.advState.dis.Count == 0;
+                });
+                var t = First(open, (a, b) =>
+                {
+                    int n = Tough(b).CompareTo(Tough(a));
+                    return n != 0 ? n : HpFrac(a).CompareTo(HpFrac(b));
+                });
+                if (t != null) return Use(c, "feinting_strike", t.id);
+            }
             var attack = Attack(c);
             if (attack != null) return attack;
             if (c.bonus && AdjacentFoes(c).Count > 0 && Ok(c, "cunning_disengage") && HpFrac(e) < 0.4 && !(res?.disengaged ?? false)) return Use(c, "cunning_disengage");
             if ((res?.disengaged ?? false) && HpFrac(e) < 0.4 && c.moveLeft > 0 && !c.moved)
             {
                 var t = Retreat(c, Math.Min(6, c.moveLeft), false);
-                if (t != null && Pathfinding.ReachableTiles(s, e.id, c.moveLeft).ContainsKey(Str.Key(t.Value))) return new In.Move { entity = e.id, to = t.Value };
+                if (t != null && c.ReachMap.ContainsKey(Str.Key(t.Value))) return new In.Move { entity = e.id, to = t.Value };
             }
             return null;
         }
@@ -313,18 +345,18 @@ namespace Aetherfall.Engine
         {
             var s = c.s;
             var e = c.e;
-            if (c.bonus && Ok(c, "second_wind") && HpFrac(e) <= 0.5) return Use(c, "second_wind");
+            if (c.bonus && Ok(c, "second_wind") && HpFrac(e) <= 0.5 && Room(e) >= 3) return Use(c, "second_wind");
             if (!c.action && !c.strike && Ok(c, "action_surge") && s.round <= 2 && AdjacentFoes(c).Count > 0) return Use(c, "action_surge");
             if (!c.action && !c.strike) return null;
             foreach (var f in AdjacentFoes(c))
             {
                 if (!Combat.PreviewAttack(s, e.id, f.id).ok) continue;
                 var beyond = Entities.NextCell(f.pos, Entities.StepDir(e.pos, f.pos));
-                bool bad = Grid.InBounds(s.grid, beyond.x, beyond.y) && (Grid.CellAt(s.grid, beyond) == CellKind.Chasm || Hazard(s, beyond) >= 20);
+                bool bad = Grid.InBounds(s.grid, beyond.x, beyond.y) && (Grid.CellAt(s.grid, beyond) == CellKind.Chasm || Hazard(s, beyond) >= 20 || Grid.IsLedgeDrop(s.grid, f.pos, beyond, out _));
                 if (bad && Ok(c, "maneuver_push") && !f.tags.Contains("anchored") && !f.flying && f.rank != "boss") return Use(c, "maneuver_push", f.id);
             }
             var elite = AdjacentFoes(c).Find(f => Tough(f) && !Conditions.Has(f, "prone") && Combat.PreviewAttack(s, e.id, f.id).ok);
-            if (elite != null && Ok(c, "maneuver_trip") && PoolLeft(c, "maneuver_dice") >= 2) return Use(c, "maneuver_trip", elite.id);
+            if (elite != null && Ok(c, "maneuver_trip")) return Use(c, "maneuver_trip", elite.id);
             return Attack(c);
         }
 
@@ -357,10 +389,20 @@ namespace Aetherfall.Engine
                     double near = double.PositiveInfinity;
                     foreach (var f in c.foes) near = Math.Min(near, Grid.Span(f.pos, t));
                     if (near < 3) continue;
-                    double sc = Math.Min(near, 6) * 3 + (c.foes.Exists(f => Grid.Span(f.pos, t) <= 8 && Los.HasLineOfSight(c.s, t, f.pos)) ? 10 : 0) - Hazard(c.s, t);
+                    double sc = Math.Min(near, 6) * 3 + (c.foes.Exists(f => Grid.Span(f.pos, t) <= 8 && Los.HasLineOfSight(c.s, t, f.pos, c.opaque)) ? 10 : 0) - Hazard(c.s, t);
                     if (best == null || sc > bestScore) { best = t; bestScore = sc; }
                 }
             return best;
+        }
+
+        /// <summary>A spot beside a foe that a jump reaches when walking cannot: over a gap, or just further.</summary>
+        private static Tile? Leap(Ctx c)
+        {
+            if (!c.bonus || !c.action || Jump.Blocked(c.s, c.e.id) != null) return null;
+            foreach (var f in c.foes)
+                foreach (var t in Neighbours(f.pos))
+                    if (Combat.Adjacent(c.s, f.pos, t) && Jump.Check(c.s, c.e.id, t) == null && Hazard(c.s, t) < 20) return t;
+            return null;
         }
 
         private static Intent Walk(Ctx c, string cls)
@@ -369,27 +411,37 @@ namespace Aetherfall.Engine
             var e = c.e;
             if (Conditions.Has(e, "restrained") || Conditions.Has(e, "prone")) return null;
             if (c.moveLeft <= 0 || (c.moved && !(c.action || c.strike) && AdjacentFoes(c).Count > 0)) return null;
-            var reach = TacticsCommon.Reach(s, e.id, c.moveLeft);
+            var wpn = Combat.WeaponOf(e);
+            bool bow = Combat.IsRanged(wpn);
+            var reach = new List<(Tile at, double cost)>(c.ReachMap.Count);
+            foreach (var kv in c.ReachMap) reach.Add((Str.ParseKey(kv.Key), kv.Value));
+            reach.Sort((a, b) => { int cmp = a.at.y.CompareTo(b.at.y); return cmp != 0 ? cmp : a.at.x.CompareTo(b.at.x); });
             // melee heroes who can't reach anyone this turn dash (the Rogue's Cunning Dash first, it only costs the bonus action)
-            if ((cls == "fighter" || cls == "rogue") && AdjacentFoes(c).Count == 0)
+            if (!bow && (cls == "fighter" || cls == "rogue") && AdjacentFoes(c).Count == 0)
             {
                 bool canReach = reach.Exists(x => c.foes.Exists(f => Combat.Adjacent(s, f.pos, x.at)));
+                if (!canReach && Leap(c) is Tile landing) return new In.Jump { entity = e.id, to = landing };
                 if (!canReach && !(s.turn.res.Get(e.id)?.dashed ?? false))
                 {
                     if (c.bonus && Ok(c, "cunning_dash")) return Use(c, "cunning_dash");
                     if (c.action && cls == "fighter") return new In.UseBasicAction { entity = e.id, action = "dash" };
                 }
             }
-            bool ranged = cls == "wizard" || (cls == "cleric" && !AdjacentFoes(c).Exists(f => Has(f.vulnerable, "bludgeoning")));
+            bool ranged = bow || cls == "wizard" || (cls == "cleric" && !AdjacentFoes(c).Exists(f => Has(f.vulnerable, "bludgeoning")));
             bool Shot(Tile t, double range) =>
-                c.foes.Exists(f => Grid.Span(f.pos, t) <= range && Los.HasLineOfSight(s, t, f.pos) && Combat.CoverBetween(s, t, f.pos, e.id, f.id) != "full");
+                c.foes.Exists(f => Grid.Span(f.pos, t) <= range && Los.HasLineOfSight(s, t, f.pos, c.opaque) && Combat.CoverBetween(s, t, f.pos, e.id, f.id) != "full");
             double Score(Tile t, double cost)
             {
                 double near = double.PositiveInfinity;
                 foreach (var f in c.foes) near = Math.Min(near, Grid.Span(f.pos, t));
                 double v = Hazard(s, t) + cost * 0.05;
-                if (cls == "wizard") v += (near < 3 ? 40 - near * 8 : 0) + (Shot(t, 10) ? 0 : 30 + near * 2) + Math.Abs(near - 5);
-                else if (ranged && cls == "cleric") v += (near > 1 && !Shot(t, 8) ? 30 + near * 2 : 0) + near * 0.5;
+                if (bow)
+                {
+                    double r = wpn.range ?? 10;
+                    v += (near < 3 ? 36 - near * 10 : 0) + (Shot(t, r) ? -Grid.HeightAt(s.grid, t) * 1.8 : 30 + near * 2) + Math.Abs(near - Math.Min(6, r - 2));
+                }
+                else if (cls == "wizard") v += (near < 3 ? 40 - near * 8 : 0) + (Shot(t, 10) ? -Grid.HeightAt(s.grid, t) * 1.5 : 30 + near * 2) + Math.Abs(near - 5);
+                else if (ranged && cls == "cleric") v += (near > 1 && !Shot(t, 8) ? 30 + near * 2 : -Grid.HeightAt(s.grid, t) * 1.2) + near * 0.5;
                 else
                 {
                     var adjacent = c.foes.FindAll(f => Combat.Adjacent(s, f.pos, t));

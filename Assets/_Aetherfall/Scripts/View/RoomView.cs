@@ -30,15 +30,17 @@ namespace Aetherfall.View
         public const float OpenAngle = 90;
 
         sealed class SideView { public Transform full, cut; public bool down; public float up = 1; }
-        sealed class DoorView { public InteriorEdge plan; public Transform pivot; public GameObject leaf; public float angle, goal; public string state; public Glow glow; }
-        sealed class BreakView { public InteriorEdge plan; public GameObject group; public bool revealed, broken; public Glow glow; }
+        sealed class DoorView { public InteriorEdge plan; public Transform pivot; public GameObject leaf; public float angle, goal; public string state; public Glow glow; public Bounds? cachedBounds; public bool boundsValid; }
+        sealed class BreakView { public InteriorEdge plan; public GameObject group; public bool revealed, broken; public Glow glow; public Bounds? cachedBounds; public bool boundsValid; }
         sealed class PropView
         {
             public Transform root, model;
             public Glow glow;
-            public bool trap, revealed, disarmed, broken;
+            public bool trap, revealed, disarmed, broken, unsealed;
             public List<Tile> tiles;
             public string state;
+            public Bounds? cachedBounds;
+            public bool boundsValid;
         }
         sealed class Mote { public Transform t; public Vector3 velocity; public float age; }
 
@@ -57,7 +59,108 @@ namespace Aetherfall.View
         readonly List<Mote> dust = new List<Mote>();
         readonly GameObject gridLines;
         readonly bool timber;
-        Mesh moteMesh, gridMesh;
+        Mesh moteMesh, gridMesh, terrainMesh, waterMesh;
+        Material terrainSplatMat;
+
+        public bool HasTerrain => grid?.heights != null && grid.heights.Length >= grid.w * grid.h;
+
+        // FastNoiseLite-style 2D gradient/ridged noise for organic cliff crags and rolling outer country
+        static float GradNoise(float x, float y)
+        {
+            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
+            float fx = x - ix, fy = y - iy;
+            float u = fx * fx * (3f - 2f * fx), v = fy * fy * (3f - 2f * fy);
+            float n00 = Hash(ix, iy, 91) * 2f - 1f, n10 = Hash(ix + 1, iy, 91) * 2f - 1f;
+            float n01 = Hash(ix, iy + 1, 91) * 2f - 1f, n11 = Hash(ix + 1, iy + 1, 91) * 2f - 1f;
+            return Mathf.Lerp(Mathf.Lerp(n00, n10, u), Mathf.Lerp(n01, n11, u), v);
+        }
+
+        static float FbmNoise(float x, float y) =>
+            GradNoise(x, y) * 0.58f + GradNoise(x * 2.07f + 13.1f, y * 2.07f - 7.3f) * 0.29f + GradNoise(x * 4.19f - 5.7f, y * 4.19f + 19.4f) * 0.13f;
+
+        static float RidgedNoise(float x, float y)
+        {
+            float r0 = 1f - Mathf.Abs(GradNoise(x, y));
+            float r1 = 1f - Mathf.Abs(GradNoise(x * 2.13f + 9.2f, y * 2.13f + 4.8f));
+            return (r0 * r0 * 0.68f + r1 * r1 * 0.32f) * 2f - 1f;
+        }
+
+        public float GroundBoard(double bx, double by)
+        {
+            if (!HasTerrain) return 0f;
+            float baseH = (float)Grid.HeightAt(grid, bx, by);
+            float fx = (float)bx, fy = (float)by;
+            double dx = bx < 0 ? -bx : bx > grid.w - 1 ? bx - (grid.w - 1) : 0;
+            double dy = by < 0 ? -by : by > grid.h - 1 ? by - (grid.h - 1) : 0;
+            if (dx == 0 && dy == 0)
+            {
+                // Subtle craggy rock micro-relief on steep slopes so cliffs don't look like flat geometric planes
+                float gx = (float)(Grid.HeightAt(grid, Math.Min(grid.w - 1, bx + 0.5), by) - Grid.HeightAt(grid, Math.Max(0, bx - 0.5), by));
+                float gy = (float)(Grid.HeightAt(grid, bx, Math.Min(grid.h - 1, by + 0.5)) - Grid.HeightAt(grid, bx, Math.Max(0, by - 0.5)));
+                float slope = Mathf.Sqrt(gx * gx + gy * gy);
+                float crag = Mathf.Clamp01((slope - 0.35f) * 0.85f) * RidgedNoise(fx * 0.85f, fy * 0.85f) * 0.11f;
+                return baseH + crag;
+            }
+            float outDist = (float)Math.Sqrt(dx * dx + dy * dy);
+            float fade = Mathf.Clamp01(outDist / 3.5f);
+            fade = fade * fade * (3f - 2f * fade);
+            float hills = FbmNoise(fx * 0.11f + 3.7f, fy * 0.11f - 2.1f) * 1.15f
+                + Mathf.Max(0f, RidgedNoise(fx * 0.075f - 8.4f, fy * 0.075f + 5.2f)) * 0.95f
+                + Mathf.Min(outDist * 0.11f, 1.85f);
+            return baseH + fade * hills;
+        }
+
+        public float GroundTile(Tile p) => GroundBoard(p.x, p.y);
+        public float GroundCorner(float cx, float cy) => GroundBoard(cx - 0.5, cy - 0.5);
+        public float GroundWorld(float wx, float wz) => GroundBoard(wx / Coords.Tile - 0.5, -wz / Coords.Tile - 0.5);
+        public Vector3 WorldAt(Tile p, float lift = 0) => Coords.World(p, GroundTile(p) + lift);
+
+        /// <summary>Intersects a world-space ray with the 3D terrain surface (or y = 0 on flat indoor boards).</summary>
+        public bool RaycastGround(Ray ray, out Vector3 hit)
+        {
+            hit = default;
+            if (!HasTerrain)
+            {
+                if (ray.direction.y >= -1e-4f) return false;
+                hit = ray.GetPoint(-ray.origin.y / ray.direction.y);
+                return true;
+            }
+            const float minY = -3.0f, maxY = 7.5f;
+            float tMin = 0f, tMax = 500f;
+            if (Mathf.Abs(ray.direction.y) > 1e-5f)
+            {
+                float t1 = (minY - ray.origin.y) / ray.direction.y;
+                float t2 = (maxY - ray.origin.y) / ray.direction.y;
+                tMin = Mathf.Max(0f, Mathf.Min(t1, t2));
+                tMax = Mathf.Min(500f, Mathf.Max(t1, t2));
+            }
+            else if (ray.origin.y < minY || ray.origin.y > maxY) return false;
+            if (tMax < tMin) return false;
+
+            const float step = 0.45f;
+            float prevT = tMin;
+            for (float t = tMin; ; t = Mathf.Min(tMax, t + step))
+            {
+                var p = ray.GetPoint(t);
+                if (p.y <= GroundWorld(p.x, p.z))
+                {
+                    float lo = prevT, hi = t;
+                    for (int k = 0; k < 10; k++)
+                    {
+                        float mid = (lo + hi) * 0.5f;
+                        var mp = ray.GetPoint(mid);
+                        if (mp.y <= GroundWorld(mp.x, mp.z)) hi = mid; else lo = mid;
+                    }
+                    hit = ray.GetPoint((lo + hi) * 0.5f);
+                    return true;
+                }
+                if (t >= tMax) break;
+                prevT = t;
+            }
+            if (ray.direction.y >= -1e-4f) return false;
+            hit = ray.GetPoint(-ray.origin.y / ray.direction.y);
+            return true;
+        }
 
         static float Hash(int x, int y, int k)
         {
@@ -73,35 +176,44 @@ namespace Aetherfall.View
         {
             this.catalog = catalog; this.materials = materials; this.grid = grid;
             Root = new GameObject("Room").transform; Root.SetParent(parent, false);
-            Plan = RoomPlan.Of(grid);
+            var propList = propEntities as IList<Entity> ?? propEntities.ToList();
+            var hatch = propList.FirstOrDefault(p => p.tags != null && p.tags.Contains("cellar_hatch"));
+            Plan = RoomPlan.Of(grid, !dressing.Outdoors && hatch != null ? ((int)hatch.pos.CellX, (int)hatch.pos.CellY) : ((int, int)?)null);
             timber = dressing.theme == "tavern";
             var floor = Group("Floor", Root);
             var kit = timber ? "int" : "dng";
 
-            foreach (var s in Plan.slabs) Place(floor, kit + "_floor_4x4", s.x, s.y, 0, 0, new Vector3(s.size / 2f, 1, s.size / 2f));
-            foreach (var (x, y) in Plan.rough)
+            var outdoor = dressing.Outdoors;
+            if (outdoor) Country(floor, dressing);
+            else
+            {
+                foreach (var s in Plan.slabs) Place(floor, kit + "_floor_4x4", s.x, s.y, 0, 0, new Vector3(s.size / 2f, 1, s.size / 2f));
+                if (Plan.hole != null && catalog.TryGet(kit + "_floor_hole", out _))
+                    Spawn(floor, kit + "_floor_hole").transform.position = Coords.Corner(Plan.hole.Value.x + 0.5f, Plan.hole.Value.y + 0.5f);
+            }
+            foreach (var (x, y) in outdoor ? Enumerable.Empty<(int, int)>() : Plan.rough)
                 for (var i = 0; i < 3; i++)
                     Place(floor, i == 2 ? "dirtpile" : "rubble", x + 0.2f + 0.6f * Hash(x, y, i), y + 0.2f + 0.6f * Hash(y, x, i + 7), (int)(Hash(x, y, i + 3) * 4), 0, Vector3.one * 1.1f);
 
             // ---- boundary walls by side (full height + base trim, or trim only when cut) ----
             foreach (Side s in new[] { Side.N, Side.S, Side.E, Side.W })
                 sides[s] = new SideView { full = Group("Wall " + s, Root), cut = Group("Trim " + s, Root) };
-            foreach (var w in Plan.walls)
+            foreach (var w in outdoor ? Enumerable.Empty<WallRun>() : Plan.walls)
             {
                 var (x, y, r) = Face(w.side, w.x, w.y, w.len);
                 var scale = new Vector3(w.len / 2f, 1, 1);
                 var full = sides[w.side].full;
-                Place(full, kit + "_wall_4", x, y, r, 0, scale);
+                Place(full, kit + (w.low ? "_wall_4_low" : "_wall_4"), x, y, r, 0, scale);
                 Place(full, kit + "_walltrim_4", x, y, r, 0, scale);
                 if (timber && w.len == 2) Place(full, (w.x + w.y) % 4 != 0 ? "int_wall_beams_a" : "int_wall_beams_b", x, y, r, 0, Vector3.one);
                 Place(sides[w.side].cut, kit + "_walltrim_4", x, y, r, 0, scale);
             }
             // corner posts: full on a back corner, a stub when every wall meeting there is cut
-            foreach (var c in Plan.corners)
+            foreach (var c in outdoor ? Enumerable.Empty<CornerPost>() : Plan.corners)
             {
                 var back = c.sides.Where(s => s == Side.N || s == Side.W).Cast<Side?>().FirstOrDefault() ?? c.sides[0];
                 if (timber) { Place(sides[back].full, "int_wall_corner_post", c.x, c.y, 0, 0, Vector3.one); continue; }
-                Place(sides[back].full, "dng_column", c.x, c.y, 0, 0, new Vector3(0.42f, 1.02f, 0.42f));
+                Place(sides[back].full, "dng_column", c.x, c.y, 0, 0, new Vector3(0.42f, c.low ? 0.52f : 1.02f, 0.42f));
                 Place(sides[c.sides[0]].cut, "dng_column_base", c.x, c.y, 0, 0, new Vector3(0.42f, 0.55f, 0.42f));
             }
 
@@ -120,14 +232,18 @@ namespace Aetherfall.View
             var dress = Group("Dressing", Root);
             foreach (var d in dressing.items)
             {
+                if (HasTerrain && (d.asset == "ground_dirt_2x2" || d.asset == "water_2x2")) continue;
                 var into = d.wall != null ? sides[RoomPlan.Parse(d.wall)].full : dress;
-                var go = Place(into, d.asset, (float)d.x, (float)d.y, d.r, (float)d.h, Vector3.one * (float)(d.s ?? 1));
+                var dh = (float)d.h + (HasTerrain && d.wall == null ? GroundCorner((float)d.x, (float)d.y) : 0f);
+                var go = Place(into, d.asset, (float)d.x, (float)d.y, d.r, dh, Vector3.one * (float)(d.s ?? 1));
+                Canopy(go);
                 // a lamp must not throw its own shadow across the light that stands in for its flame
                 if (go != null && IsLamp(d.asset)) NoShadows(go);
             }
             foreach (var l in dressing.lights)
             {
-                var at = Coords.Corner((float)l.x, (float)l.y, (float)l.h);
+                var lh = (float)l.h + (HasTerrain && l.wall == null ? GroundCorner((float)l.x, (float)l.y) : 0f);
+                var at = Coords.Corner((float)l.x, (float)l.y, lh);
                 Side? wall = l.wall != null ? RoomPlan.Parse(l.wall) : (Side?)null;
                 Lights.Add(new RoomLight
                 {
@@ -140,14 +256,244 @@ namespace Aetherfall.View
             }
 
             // ---- props (from engine entities) ----
-            var furniture = Group("Props", Root);
-            foreach (var e in propEntities) AddProp(furniture, e);
+            furnishings = Group("Props", Root);
+            foreach (var e in propList) AddProp(furnishings, e);
 
             // ---- doors and breakable walls ----
             foreach (var d in Plan.doors) AddDoor(d);
             foreach (var b in Plan.breakables) AddBreakable(b);
             gridLines = BuildGrid();
             SetCutaway(new Vector3(1, 0, -1).normalized, true, true);
+        }
+
+        /// <summary>How far the country runs on past the edge of an outdoor board, in tiles.</summary>
+        const int Beyond = 16;
+
+        /// <summary>A tree on the board is drawn this much smaller than the artist made it, or it dwarfs the heroes.</summary>
+        const float TreeScale = 0.36f;
+
+        readonly List<(Renderer[] parts, Bounds crown)> trees = new List<(Renderer[], Bounds)>();
+        readonly List<Vector3> lastWatched = new List<Vector3>();
+        Vector3 lastToCamera;
+        bool[] hidden;
+
+        void Canopy(GameObject go)
+        {
+            if (go == null || !go.name.StartsWith("wld_tree", StringComparison.Ordinal)) return;
+            var parts = go.GetComponentsInChildren<Renderer>();
+            if (parts.Length == 0) return;
+            var box = parts[0].bounds;
+            foreach (var r in parts) box.Encapsulate(r.bounds);
+            box.size = Vector3.Scale(box.size, new Vector3(0.8f, 1, 0.8f));
+            trees.Add((parts, box));
+        }
+
+        /// <summary>Any tree standing between the camera and something worth seeing leaves only its shadow.</summary>
+        public void ClearTheView(List<Vector3> watched, Vector3 toCamera)
+        {
+            if (trees.Count == 0) return;
+            bool same = watched.Count == lastWatched.Count && (toCamera - lastToCamera).sqrMagnitude < 0.0004f;
+            for (int i = 0; same && i < watched.Count; i++)
+                if ((watched[i] - lastWatched[i]).sqrMagnitude > 0.0064f) same = false;
+            if (same && hidden != null && hidden.Length == trees.Count) return;
+            lastToCamera = toCamera;
+            lastWatched.Clear();
+            for (int i = 0; i < watched.Count; i++) lastWatched.Add(watched[i]);
+            if (hidden == null || hidden.Length != trees.Count) hidden = new bool[trees.Count];
+            for (var i = 0; i < trees.Count; i++)
+            {
+                var hide = false;
+                for (int w = 0; w < watched.Count; w++)
+                    if (trees[i].crown.IntersectRay(new Ray(watched[w], toCamera))) { hide = true; break; }
+                if (hide == hidden[i]) continue;
+                hidden[i] = hide;
+                foreach (var r in trees[i].parts) r.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            }
+        }
+
+        /// <summary>How many trees are out of the way just now.</summary>
+        public int Cleared => hidden == null ? 0 : hidden.Count(h => h);
+
+        Material ExtractMaterial(string prefabId, Material fallback) =>
+            catalog.TryGet(prefabId, out var entry) && entry.prefab != null
+                ? entry.prefab.GetComponentInChildren<Renderer>(true)?.sharedMaterial ?? fallback
+                : fallback;
+
+        /// <summary>Grass under the whole board and well past it, with woods standing where the board stops.</summary>
+        void Country(Transform parent, RoomDressing dressing)
+        {
+            if (HasTerrain) BuildTerrain(parent, dressing);
+            for (var y = -Beyond; y < grid.h + Beyond; y += 2)
+                for (var x = -Beyond; x < grid.w + Beyond; x += 2)
+                {
+                    if (!HasTerrain) Place(parent, "ground_grass_4x4", x + 1, y + 1, 0, 0, Vector3.one);
+                    if (x >= -1 && y >= -1 && x < grid.w && y < grid.h || Hash(x, y, 31) > 0.45f) continue;
+                    var kind = Hash(x, y, 32) < 0.6f ? "wld_tree_pine_a" : "wld_tree_birch_a";
+                    float tx = x + 2 * Hash(x, y, 33), ty = y + 2 * Hash(x, y, 34);
+                    float th = HasTerrain ? GroundCorner(tx, ty) - 0.04f : 0f;
+                    var tree = Place(parent, kind, tx, ty, (int)(Hash(x, y, 35) * 4), th, Vector3.one * (0.3f + 0.14f * Hash(x, y, 36)));
+                    if (tx >= -3f && ty >= -3f && tx <= grid.w + 3f && ty <= grid.h + 3f) Canopy(tree);
+                }
+        }
+
+        void BuildTerrain(Transform parent, RoomDressing dressing)
+        {
+            var dirtCells = new HashSet<(int, int)>();
+            var waterCells = new List<(int x, int y)>();
+            foreach (var d in dressing.items)
+            {
+                if (d.asset == "ground_dirt_2x2") dirtCells.Add((Mathf.FloorToInt((float)d.x), Mathf.FloorToInt((float)d.y)));
+                else if (d.asset == "water_2x2") waterCells.Add((Mathf.FloorToInt((float)d.x), Mathf.FloorToInt((float)d.y)));
+            }
+
+            bool isRoad = grid.roomId == Wildlands.Road;
+            bool IsDirtCell(int cx, int cy) =>
+                dirtCells.Contains((cx, cy)) || (isRoad && cx >= 52 && cx <= 60 && cy >= 14 && cy <= 21);
+
+            // Smooth distance-weighted dirt mask so roads, camp clearings, and quarry floors feather into grass without grid seams
+            float SampleDirtWeight(float cx, float cy)
+            {
+                int x0 = Mathf.FloorToInt(cx - 1.25f), x1 = Mathf.FloorToInt(cx + 1.25f);
+                int y0 = Mathf.FloorToInt(cy - 1.25f), y1 = Mathf.FloorToInt(cy + 1.25f);
+                float sum = 0f, total = 0f;
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float dx = cx - (x + 0.5f), dy = cy - (y + 0.5f);
+                        float w = Mathf.Max(0f, 1.35f - Mathf.Sqrt(dx * dx + dy * dy));
+                        if (w <= 0f) continue;
+                        total += w;
+                        if (IsDirtCell(x, y)) sum += w;
+                    }
+                return total > 0f ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sum / total * 1.32f - 0.14f)) : 0f;
+            }
+
+            int nx = (grid.w + Beyond * 2) * 2, ny = (grid.h + Beyond * 2) * 2;
+            int vxCount = nx + 1, vyCount = ny + 1;
+            var verts = new Vector3[vxCount * vyCount];
+            var uvs = new Vector2[vxCount * vyCount];
+            var splats = new Color[vxCount * vyCount];
+            for (int iy = 0; iy < vyCount; iy++)
+            {
+                float cy = -Beyond + iy * 0.5f;
+                for (int ix = 0; ix < vxCount; ix++)
+                {
+                    float cx = -Beyond + ix * 0.5f;
+                    var p = Coords.Corner(cx, cy, GroundCorner(cx, cy));
+                    int idx = iy * vxCount + ix;
+                    verts[idx] = p;
+                    uvs[idx] = new Vector2((p.x + p.y * 0.38f) * 0.25f, (p.z + p.y * 0.38f) * 0.25f);
+                    float dirtW = SampleDirtWeight(cx, cy);
+                    float bankW = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((-p.y - 0.02f) / 0.44f));
+                    float macroW = Mathf.Clamp01(0.5f + 0.5f * FbmNoise(cx * 0.09f + 4.2f, cy * 0.09f - 6.1f));
+                    splats[idx] = new Color(dirtW, bankW, macroW, 1f);
+                }
+            }
+
+            var grassMat = ExtractMaterial("ground_grass_4x4", materials.Overlay);
+            var dirtMat = ExtractMaterial("ground_dirt_2x2", grassMat);
+
+            terrainMesh = new Mesh { name = "OutdoorTerrain", indexFormat = IndexFormat.UInt32 };
+            terrainMesh.SetVertices(verts);
+            terrainMesh.SetUVs(0, uvs);
+            terrainMesh.SetColors(splats);
+
+            var go = new GameObject("Terrain", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.receiveShadows = true;
+
+            if (materials.TerrainShader != null)
+            {
+                var tris = new int[nx * ny * 6];
+                int ti = 0;
+                for (int iy = 0; iy < ny; iy++)
+                    for (int ix = 0; ix < nx; ix++)
+                    {
+                        int i00 = iy * vxCount + ix, i10 = i00 + 1, i01 = i00 + vxCount, i11 = i01 + 1;
+                        tris[ti++] = i00; tris[ti++] = i10; tris[ti++] = i11;
+                        tris[ti++] = i00; tris[ti++] = i11; tris[ti++] = i01;
+                    }
+                terrainMesh.SetTriangles(tris, 0);
+                terrainSplatMat = new Material(materials.TerrainShader) { name = "OutdoorTerrainSplat" };
+                CopyLayerTextures(grassMat, terrainSplatMat, "_GrassMap", "_GrassNormal", "_GrassMask");
+                CopyLayerTextures(dirtMat, terrainSplatMat, "_DirtMap", "_DirtNormal", "_DirtMask");
+                mr.sharedMaterial = terrainSplatMat;
+            }
+            else
+            {
+                var grassTris = new List<int>(nx * ny * 6);
+                var dirtTris = new List<int>(2048);
+                for (int iy = 0; iy < ny; iy++)
+                    for (int ix = 0; ix < nx; ix++)
+                    {
+                        int i00 = iy * vxCount + ix, i10 = i00 + 1, i01 = i00 + vxCount, i11 = i01 + 1;
+                        float dw = (splats[i00].r + splats[i10].r + splats[i01].r + splats[i11].r) * 0.25f;
+                        float bw = (splats[i00].g + splats[i10].g + splats[i01].g + splats[i11].g) * 0.25f;
+                        var dst = dw >= 0.45f || bw >= 0.45f ? dirtTris : grassTris;
+                        dst.Add(i00); dst.Add(i10); dst.Add(i11);
+                        dst.Add(i00); dst.Add(i11); dst.Add(i01);
+                    }
+                terrainMesh.subMeshCount = 2;
+                terrainMesh.SetTriangles(grassTris, 0);
+                terrainMesh.SetTriangles(dirtTris, 1);
+                mr.sharedMaterials = new[] { grassMat, dirtMat };
+            }
+
+            terrainMesh.RecalculateNormals();
+            terrainMesh.RecalculateTangents();
+            terrainMesh.RecalculateBounds();
+            go.GetComponent<MeshFilter>().sharedMesh = terrainMesh;
+
+            if (waterCells.Count > 0)
+            {
+                var wVerts = new List<Vector3>(waterCells.Count * 4);
+                var wUvs = new List<Vector2>(waterCells.Count * 4);
+                var wTris = new List<int>(waterCells.Count * 6);
+                const float waterY = -0.28f;
+                foreach (var (wx, wy) in waterCells)
+                {
+                    int baseIdx = wVerts.Count;
+                    var a = Coords.Corner(wx - 0.18f, wy - 0.06f, waterY);
+                    var b = Coords.Corner(wx + 1.18f, wy - 0.06f, waterY);
+                    var c = Coords.Corner(wx + 1.18f, wy + 1.06f, waterY);
+                    var d = Coords.Corner(wx - 0.18f, wy + 1.06f, waterY);
+                    wVerts.Add(a); wVerts.Add(b); wVerts.Add(c); wVerts.Add(d);
+                    wUvs.Add(new Vector2(a.x * 0.25f, a.z * 0.25f));
+                    wUvs.Add(new Vector2(b.x * 0.25f, b.z * 0.25f));
+                    wUvs.Add(new Vector2(c.x * 0.25f, c.z * 0.25f));
+                    wUvs.Add(new Vector2(d.x * 0.25f, d.z * 0.25f));
+                    wTris.Add(baseIdx); wTris.Add(baseIdx + 1); wTris.Add(baseIdx + 2);
+                    wTris.Add(baseIdx); wTris.Add(baseIdx + 2); wTris.Add(baseIdx + 3);
+                }
+                waterMesh = new Mesh { name = "OutdoorWater", indexFormat = IndexFormat.UInt32 };
+                waterMesh.SetVertices(wVerts);
+                waterMesh.SetUVs(0, wUvs);
+                waterMesh.SetTriangles(wTris, 0);
+                waterMesh.RecalculateNormals();
+                waterMesh.RecalculateTangents();
+                waterMesh.RecalculateBounds();
+
+                var wGo = new GameObject("Water", typeof(MeshFilter), typeof(MeshRenderer));
+                wGo.transform.SetParent(parent, false);
+                wGo.GetComponent<MeshFilter>().sharedMesh = waterMesh;
+                var wMr = wGo.GetComponent<MeshRenderer>();
+                wMr.sharedMaterial = ExtractMaterial("water_2x2", grassMat);
+                wMr.shadowCastingMode = ShadowCastingMode.Off;
+                wMr.receiveShadows = true;
+            }
+        }
+
+        static void CopyLayerTextures(Material src, Material dst, string albedoProp, string normalProp, string maskProp)
+        {
+            if (src == null || dst == null) return;
+            Texture albedo = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : src.HasProperty("_MainTex") ? src.GetTexture("_MainTex") : null;
+            Texture normal = src.HasProperty("_BumpMap") ? src.GetTexture("_BumpMap") : null;
+            Texture mask = src.HasProperty("_MetallicGlossMap") ? src.GetTexture("_MetallicGlossMap") : src.HasProperty("_OcclusionMap") ? src.GetTexture("_OcclusionMap") : null;
+            if (albedo != null) dst.SetTexture(albedoProp, albedo);
+            if (normal != null) dst.SetTexture(normalProp, normal);
+            if (mask != null) dst.SetTexture(maskProp, mask);
         }
 
         static Transform Group(string name, Transform parent)
@@ -205,9 +551,11 @@ namespace Aetherfall.View
 
         void AddProp(Transform parent, Entity e)
         {
-            if (string.IsNullOrEmpty(e.asset) || e.asset == "dng_door_iron") return;
+            if (string.IsNullOrEmpty(e.asset) || e.asset == "dng_door_iron" && !e.tags.Contains("cellar_hatch")) return;
             var w = e.size.w; var h = e.size.h;
-            var centre = Coords.Corner((float)e.pos.x + w / 2f, (float)e.pos.y + h / 2f);
+            float cx = (float)e.pos.x + w / 2f, cy = (float)e.pos.y + h / 2f;
+            float ground = HasTerrain ? GroundCorner(cx, cy) - (e.blocks && !e.tags.Contains("container") ? 0.04f : 0f) : 0f;
+            var centre = Coords.Corner(cx, cy, ground);
             var root = Group("Prop " + e.id, parent);
             root.position = centre;
             var view = new PropView { root = root, state = e.state };
@@ -220,6 +568,7 @@ namespace Aetherfall.View
                 view.model = root;
             }
             else if (e.tags.Contains("quest_board")) view.model = QuestBoard(root);
+            else if (e.tags.Contains(FloorBuilder.ExitStairTag)) view.model = ExitStair(root);
             else
             {
                 var id = e.tags.Contains("cellar_hatch") && catalog.TryGet("prop_cellar_stairwell", out _) ? "prop_cellar_stairwell" : e.asset;
@@ -229,7 +578,10 @@ namespace Aetherfall.View
                 var size = entry.bounds.size;
                 var turn = w != h && (w > h) != (size.x > size.z);
                 go.transform.localPosition = Vector3.zero;
+                if (e.tags.Contains("tree")) go.transform.localScale *= TreeScale;
+                if (e.tags.Contains(Trails.Tag)) go.transform.localScale *= 0.85f;
                 go.transform.localRotation = Quaternion.Euler(0, turn ? 90 : w == 1 && h == 1 ? 180 + e.facing * 45 : 180, 0);
+                Canopy(go);
                 if (e.tags.Contains("rug"))
                 {
                     go.transform.localPosition = Vector3.up * 0.012f;
@@ -239,6 +591,13 @@ namespace Aetherfall.View
                 if (e.tags.Contains("hanging")) go.transform.localPosition = Vector3.up * (3.5f - (entry.bounds.center.y - entry.bounds.extents.y));
                 if (IsLamp(e.asset)) NoShadows(go);
                 view.model = go.transform;
+                // a marker is stacked by hand: a second, smaller stone on the first is what says so
+                if (e.tags.Contains(Trails.Tag) && Spawn(root, id) is GameObject top)
+                {
+                    top.transform.localScale *= 0.5f;
+                    top.transform.SetLocalPositionAndRotation(Vector3.up * 0.2f, Quaternion.Euler(0, e.facing * 45 + 65, 0));
+                    Spawn(root, id)?.transform.SetLocalPositionAndRotation(new Vector3(0.45f, 0, 0.3f), Quaternion.Euler(0, 140, 0));
+                }
             }
 
             if (e.trap != null)
@@ -248,9 +607,18 @@ namespace Aetherfall.View
                 root.gameObject.SetActive(view.revealed);
             }
             view.glow = new Glow(root.gameObject, materials.Rim);
+            if (e.tags.Contains(Trails.Tag)) view.glow.Rest(Tone.Interact, 0.3f);
             props[e.id] = view;
-            if (e.state != null && (e.state == "flipped" || e.state == "pulled" || e.state == "broken" || e.state == "exploded" || e.state == "burning"))
+            if (e.state != null && (e.state == "flipped" || e.state == "pulled" || e.state == "broken" || e.state == "exploded" || e.state == "burning" || e.state == Waygate.Unsealed || e.state == Waygate.Entered))
                 SetPropState(e.id, e.state, null, e.facing, true);
+        }
+
+        Transform furnishings;
+
+        /// <summary>A thing that turned up after the board was built.</summary>
+        public void Add(Entity e)
+        {
+            if (!props.ContainsKey(e.id)) AddProp(furnishings, e);
         }
 
         /// <summary>A notice board on its own two posts, so hiding the north wall never hides it.</summary>
@@ -277,9 +645,37 @@ namespace Aetherfall.View
             return board;
         }
 
+        /// <summary>Stone steps climbing through an archway back up to the Boar &amp; Bone.</summary>
+        Transform ExitStair(Transform root)
+        {
+            var stair = Group("exit_stair", root);
+            if (catalog.TryGet("dng_arch", out var archEntry))
+            {
+                var arch = Spawn(stair, "dng_arch");
+                if (arch != null)
+                {
+                    arch.transform.localScale = new Vector3(0.42f, 0.72f, 0.55f);
+                    arch.transform.SetLocalPositionAndRotation(new Vector3(-archEntry.sourcePivot.x * 0.42f, 0f, 0.78f), Quaternion.identity);
+                }
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                var step = Spawn(stair, "dng_floor_stone");
+                if (step == null) continue;
+                step.transform.localScale = new Vector3(1.35f, 1.4f + i * 0.7f, 0.62f);
+                step.transform.SetLocalPositionAndRotation(new Vector3(0f, i * 0.28f, -0.45f + i * 0.36f), Quaternion.identity);
+            }
+            return stair;
+        }
+
         public bool HasProp(string id) => id != null && props.ContainsKey(id);
         public IEnumerable<string> PropIds => props.Keys;
-        public Bounds? PropBounds(string id) => props.TryGetValue(id, out var p) && p.root.gameObject.activeSelf ? BoundsOf(p.root) : null;
+        public Bounds? PropBounds(string id)
+        {
+            if (!props.TryGetValue(id, out var p) || !p.root.gameObject.activeSelf) return null;
+            if (!p.boundsValid) { p.cachedBounds = BoundsOf(p.root); p.boundsValid = true; }
+            return p.cachedBounds;
+        }
         public Glow PropGlow(string id) => props.TryGetValue(id, out var p) ? p.glow : null;
 
         public static Bounds? BoundsOf(Transform t)
@@ -296,7 +692,7 @@ namespace Aetherfall.View
         public void RevealTrap(string id)
         {
             if (!props.TryGetValue(id, out var p)) return;
-            p.revealed = true; p.root.gameObject.SetActive(true);
+            p.revealed = true; p.boundsValid = false; p.root.gameObject.SetActive(true);
         }
 
         public void DisarmTrap(string id)
@@ -307,12 +703,52 @@ namespace Aetherfall.View
 
         public IEnumerable<Tile> RevealedTrapTiles() => props.Values.Where(p => p.trap && p.revealed && !p.disarmed).SelectMany(p => p.tiles);
 
+        static readonly int Emission = Shader.PropertyToID("_EmissionColor");
+
+        /// <summary>The chains give way to the portal, and it throws emerald and gold across the floor before it.</summary>
+        void Unseal(PropView p)
+        {
+            if (p.unsealed) return;
+            p.unsealed = true;
+            var states = p.model != null ? p.model.GetComponentInChildren<PropStates>(true) : null;
+            if (states != null)
+            {
+                states.Show(Waygate.Unsealed);
+                var block = new MaterialPropertyBlock();
+                foreach (var shown in states.States.Where(x => x.name == Waygate.Unsealed))
+                    foreach (var r in shown.objects.SelectMany(o => o.GetComponentsInChildren<Renderer>(true)))
+                    {
+                        var m = r.sharedMaterial;
+                        if (m == null || !m.HasProperty(Emission)) continue;
+                        var c = m.GetColor(Emission);
+                        r.GetPropertyBlock(block);
+                        // the painted swirl is teal and violet: this turns it to emerald arms over deep gold, and holds it low
+                        // enough to keep the colour while the arms still clear the bloom threshold
+                        block.SetColor(Emission, new Color(c.r * 0.42f, c.g * 0.45f, c.b * 0.1f, c.a));
+                        r.SetPropertyBlock(block);
+                    }
+            }
+            foreach (var (colour, across) in new[] { (0x3ddc84, -1.3f), (0xffc857, 1.3f) })
+            {
+                var light = new GameObject("Waygate glow").AddComponent<Light>();
+                light.transform.SetParent(p.root, false);
+                light.transform.localPosition = new Vector3(across, 2.2f, 1.1f);
+                light.type = LightType.Point; light.color = Coords.Hex(colour); light.intensity = 16; light.range = 10; light.shadows = LightShadows.None;
+            }
+        }
+
         /// <summary>Flipped tables tip onto an edge, broken things turn to debris, levers pull. Returns how long it takes.</summary>
         public float SetPropState(string id, string state, Tile? pos, double facing, bool instant = false)
         {
             if (!props.TryGetValue(id, out var p)) return 0;
-            if (pos != null) p.root.position += new Vector3((float)(pos.Value.x - Math.Floor(p.root.position.x / Coords.Tile)) * Coords.Tile, 0, -(float)(pos.Value.y - Math.Floor(-p.root.position.z / Coords.Tile)) * Coords.Tile);
+            p.boundsValid = false;
+            if (pos != null)
+            {
+                p.root.position += new Vector3((float)(pos.Value.x - Math.Floor(p.root.position.x / Coords.Tile)) * Coords.Tile, 0, -(float)(pos.Value.y - Math.Floor(-p.root.position.z / Coords.Tile)) * Coords.Tile);
+                if (HasTerrain) p.root.position = new Vector3(p.root.position.x, GroundWorld(p.root.position.x, p.root.position.z), p.root.position.z);
+            }
             p.state = state;
+            if (state == Waygate.Unsealed || state == Waygate.Entered) { Unseal(p); return instant ? 0 : 1.2f; }
             if (state == "flipped" && p.model != null)
             {
                 var a = (float)facing * Mathf.PI / 4;
@@ -341,7 +777,8 @@ namespace Aetherfall.View
                     {
                         var go = Spawn(rubble, i % 2 != 0 ? "rubble" : "dirtpile");
                         if (go == null) continue;
-                        go.transform.SetPositionAndRotation(new Vector3(c.x + (Hash(i, 7, 2) - 0.5f) * 1.2f, 0, c.z + (Hash(i, 3, 9) - 0.5f) * 1.2f), Quaternion.Euler(0, i * 115, 0));
+                        float rx = c.x + (Hash(i, 7, 2) - 0.5f) * 1.2f, rz = c.z + (Hash(i, 3, 9) - 0.5f) * 1.2f;
+                        go.transform.SetPositionAndRotation(new Vector3(rx, HasTerrain ? GroundWorld(rx, rz) : 0f, rz), Quaternion.Euler(0, i * 115, 0));
                         go.transform.localScale = Vector3.one * 0.6f;
                     }
                 }
@@ -379,6 +816,7 @@ namespace Aetherfall.View
             v.leaf.SetActive(v.state != "broken");
             v.glow.Rest(v.state == "locked" ? Tone.Locked : Tone.None, 0.6f);
             v.pivot.localRotation = Quaternion.Euler(0, v.angle, 0);
+            v.boundsValid = false;
         }
 
         /// <summary>Swing to the new state. Returns how long the swing takes.</summary>
@@ -413,7 +851,7 @@ namespace Aetherfall.View
         public float BreakEdge(string key, bool instant = false)
         {
             if (!breakables.TryGetValue(key, out var v) || v.broken) return 0;
-            v.broken = true; v.group.SetActive(false);
+            v.broken = true; v.boundsValid = false; v.group.SetActive(false);
             var b = v.plan;
             var c = b.dir == "E" ? Coords.Corner(b.x + 1, b.y + 0.5f) : Coords.Corner(b.x + 0.5f, b.y + 1);
             var rubble = Group("Debris " + key, Root);
@@ -432,17 +870,23 @@ namespace Aetherfall.View
         public string PickEdge(Ray ray, out float distance)
         {
             string best = null;
-            distance = float.PositiveInfinity;
+            nearest = float.PositiveInfinity;
             foreach (var kv in doors)
-                if (kv.Value.state != "broken") Try(kv.Key, kv.Value.leaf.transform);
+                if (kv.Value.state != "broken")
+                {
+                    var v = kv.Value;
+                    if (!v.boundsValid) { v.cachedBounds = BoundsOf(v.leaf.transform); v.boundsValid = true; }
+                    if (v.cachedBounds is Bounds b && b.IntersectRay(ray, out var d) && d < nearest) { nearest = d; best = kv.Key; }
+                }
             foreach (var kv in breakables)
-                if (!kv.Value.broken && kv.Value.revealed) Try(kv.Key, kv.Value.group.transform);
+                if (!kv.Value.broken && kv.Value.revealed)
+                {
+                    var v = kv.Value;
+                    if (!v.boundsValid) { v.cachedBounds = BoundsOf(v.group.transform); v.boundsValid = true; }
+                    if (v.cachedBounds is Bounds b && b.IntersectRay(ray, out var d) && d < nearest) { nearest = d; best = kv.Key; }
+                }
+            distance = nearest;
             return best;
-
-            void Try(string key, Transform t)
-            {
-                if (BoundsOf(t) is Bounds b && b.IntersectRay(ray, out var d) && d < nearest) { nearest = d; best = key; }
-            }
         }
         float nearest;
 
@@ -487,7 +931,17 @@ namespace Aetherfall.View
         GameObject BuildGrid()
         {
             var points = new List<Vector3>();
-            void Line(float ax, float ay, float bx, float by) { points.Add(Coords.Corner(ax, ay, 0.02f)); points.Add(Coords.Corner(bx, by, 0.02f)); }
+            void Seg(float ax, float ay, float bx, float by)
+            {
+                points.Add(Coords.Corner(ax, ay, GroundCorner(ax, ay) + 0.03f));
+                points.Add(Coords.Corner(bx, by, GroundCorner(bx, by) + 0.03f));
+            }
+            void Line(float ax, float ay, float bx, float by)
+            {
+                if (!HasTerrain) { Seg(ax, ay, bx, by); return; }
+                float mx = (ax + bx) * 0.5f, my = (ay + by) * 0.5f;
+                Seg(ax, ay, mx, my); Seg(mx, my, bx, by);
+            }
             bool Open(int x, int y) => Grid.CellAt(grid, x, y) != CellKind.Void;
             for (var y = 0; y < grid.h; y++) for (var x = 0; x < grid.w; x++)
             {
@@ -532,7 +986,7 @@ namespace Aetherfall.View
 
         public void Tick(float dt, float time)
         {
-            foreach (var p in props.Values) p.glow.Tick(time);
+            foreach (var p in props.Values) if (p.glow.Current != Tone.None) p.glow.Tick(time);
             foreach (var v in sides.Values)
             {
                 var goal = v.down ? 0 : 1;
@@ -569,6 +1023,9 @@ namespace Aetherfall.View
             Kill.Object(Root.gameObject);
             Kill.Object(moteMesh);
             Kill.Object(gridMesh);
+            Kill.Object(terrainMesh);
+            Kill.Object(waterMesh);
+            Kill.Object(terrainSplatMat);
         }
     }
 }

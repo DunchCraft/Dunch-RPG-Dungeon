@@ -16,7 +16,8 @@ namespace Aetherfall.UI
 {
     public sealed class CoopTable : MonoBehaviour, ICoopTable, ITableSeat
     {
-        public const float JoinSeconds = 10;
+        /// <summary>how long to wait for a table that answers nothing, one that is still sending the room, and a lost one</summary>
+        public const float JoinSeconds = 10, SlowJoinSeconds = 40, ReconnectSeconds = 120;
 
         TabletopBoard board;
         HudController hud;
@@ -28,7 +29,8 @@ namespace Aetherfall.UI
         readonly SortedDictionary<string, string> seenPings = new SortedDictionary<string, string>(StringComparer.Ordinal);
         readonly List<DmEntry> chronicle = new List<DmEntry>();
         string consentAsked;
-        bool connecting, guest;
+        bool connecting, guest, reconnecting;
+        float faultedAt = -1;
 
         public string Status { get; private set; } = "";
         public bool Seated => session?.Mirror != null;
@@ -38,6 +40,8 @@ namespace Aetherfall.UI
         public string Uid => db?.Uid;
         public bool IsHost => session != null && session.IsHost;
         public ClientSession Session => session;
+        public ITableTransport Transport => db;
+        public bool Reconnecting => reconnecting;
         public int Unacked => session?.Unacked ?? 0;
         public IReadOnlyList<PlayerPresence> Players =>
             session == null ? new List<PlayerPresence>() : session.Presence.Where(p => p.online).OrderBy(p => p.joinedAt).ThenBy(p => p.uid, StringComparer.Ordinal).ToList();
@@ -78,7 +82,7 @@ namespace Aetherfall.UI
                 }
                 await HostOn(transport, name, code);
             }
-            catch (Exception e) { Failed("Could not open a table", e); }
+            catch (Exception e) { Failed(online ? "Could not open an online table. Has online play been set up?" : "Could not open a table", e); }
             finally { connecting = false; Changed(); }
         }
 
@@ -93,7 +97,7 @@ namespace Aetherfall.UI
                 if (transport == null) { Failed("No table answers to that code", null); return; }
                 await JoinOn(transport, name);
             }
-            catch (Exception e) { Failed("Could not join that table", e); }
+            catch (Exception e) { Failed(online ? "Could not join that online table" : "Could not join that table", e); }
             finally { connecting = false; Changed(); }
         }
 
@@ -111,6 +115,10 @@ namespace Aetherfall.UI
                 seats = Protocol.DefaultSeats(heroes, new[] { db.Uid }, db.Uid),
             };
             await session.HostNew(new Store(state), meta);
+            // the table starts out knowing the country as the host's own campaign left it (read only: nothing is written back)
+            if (hud.solo != null)
+                foreach (var kept in hud.solo.KeptZones)
+                    if (kept.Key != Zones.ZoneOf(state.grid.roomId)) await db.Set("world/" + kept.Key, Codec.Write(kept.Value));
             Changed("Table open. Share the code " + code);
         }
 
@@ -120,10 +128,12 @@ namespace Aetherfall.UI
             guest = true;
             if (transport is ReplicaTransport replica)
             {
-                var until = Time.realtimeSinceStartup + JoinSeconds;
+                var asked = Time.realtimeSinceStartup;
                 while (!replica.Ready)
                 {
-                    if (replica.Alone || replica.Fault != null || Time.realtimeSinceStartup > until) throw new InvalidOperationException("nobody is at that table");
+                    var waited = Time.realtimeSinceStartup - asked;
+                    if (replica.Alone || replica.Fault != null || waited > (replica.Heard ? SlowJoinSeconds : JoinSeconds))
+                        throw new InvalidOperationException("nobody is at that table");
                     await Task.Yield();
                     replica.Tick();
                 }
@@ -178,6 +188,7 @@ namespace Aetherfall.UI
             if (session != null) session.Leave();
             else db?.Close();
             session = null; db = null; ephemeral = null; watch = null;
+            moving = false; reconnecting = false; faultedAt = -1;
             others.Clear();
             chronicle.Clear();
             board.Overlays?.ShowGhosts(null);
@@ -209,6 +220,7 @@ namespace Aetherfall.UI
 
         void OnLoaded()
         {
+            moving = false;
             if (!Seated) return;
             foreach (var e in chronicle) hud.Codex.Write(e);
             ShowOthers();
@@ -265,34 +277,17 @@ namespace Aetherfall.UI
             return Players.FirstOrDefault(p => p.uid == uid)?.name ?? (uid == Meta?.hostUid ? "Host" : "Away");
         }
 
-        bool HostHeld(RoomMeta m, string seat) => seat == null || seat == Protocol.Host || seat == Protocol.Shared || seat == m.hostUid;
-
         /// <summary>Take a hero the host or the table holds.</summary>
-        public void Claim(string hero) => Transact(m =>
-        {
-            if (!HostHeld(m, m.seats.Get(hero))) return false;
-            m.seats[hero] = Uid;
-            return true;
-        });
+        public void Claim(string hero) => Ask(hero, false);
 
-        public void Release(string hero) => Transact(m =>
-        {
-            if (m.seats.Get(hero) != Uid) return false;
-            m.seats[hero] = Protocol.Host;
-            return true;
-        });
+        public void Release(string hero) => Ask(hero, true);
 
-        public async void Transact(Func<RoomMeta, bool> change)
+        /// <summary>Seats are written by the host alone: a guest asks.</summary>
+        async void Ask(string hero, bool release)
         {
             if (db == null) return;
-            try
-            {
-                await db.Transaction("meta", t =>
-                {
-                    var m = t.As<RoomMeta>();
-                    return m != null && change(m) ? TableTransport.Token(m) : null;
-                });
-            }
+            try { await db.Push("claims", TableTransport.Token(new SeatClaim { uid = Uid, hero = hero, release = release })); }
+            catch (TaskCanceledException) { /* the connection closed */ }
             catch (Exception e) { Debug.LogWarning("Table: " + e.GetType().Name); }
         }
 
@@ -329,8 +324,72 @@ namespace Aetherfall.UI
 
         // ---------------------------------------------------------------- a new encounter
 
+        /// <summary>Descend into a contract floor at a co-op table, keeping party gear, talents and any camp boons earned above.</summary>
+        public async void DescendContract(Scenario contract, IReadOnlyList<HeroSlot> draft)
+        {
+            if (!Seated || !IsHost) return;
+            try
+            {
+                if (board.State != null)
+                    Campaign.Apply(contract.state, Party.Muster(draft, Campaign.Extract(board.State)).carry);
+                EngineState overworld = board.State != null && Zones.ZoneOf(board.State.grid.roomId) == Zones.Overworld ? board.State : null;
+                if (overworld == null && db != null && await db.Get("world/" + Zones.Overworld) is Newtonsoft.Json.Linq.JValue v && v.Type == Newtonsoft.Json.Linq.JTokenType.String)
+                    overworld = Codec.Read<EngineState>((string)v.Value);
+                if (db != null) await db.Remove("world/" + Zones.Dungeon);
+                Act1.Boons(contract.state, overworld);
+                Travel(contract);
+            }
+            catch (Exception e) { Debug.LogWarning("Table: could not descend (" + e.GetType().Name + " " + e.Message + ")"); }
+        }
+
+        /// <summary>Step directly down the cellar stair at a co-op table (resuming a locked floor if one was climbed out of, else descending at party level).</summary>
+        public async void DescendCellar()
+        {
+            if (!Seated) return;
+            if (!IsHost) { board.Say("Only the host can lead the company down the stair"); return; }
+            var cur = board.State;
+            if (cur == null || cur.mode == "tactical") return;
+            try
+            {
+                var (roster, carry) = Party.Muster(Party.On(cur), Campaign.Extract(cur));
+                var level = Math.Max(1, Math.Min(5, Campaign.PartyLevel(cur)));
+                if (db != null && await db.Get("world/" + Zones.Dungeon) is Newtonsoft.Json.Linq.JValue lockedVal && lockedVal.Type == Newtonsoft.Json.Linq.JTokenType.String)
+                {
+                    var locked = Codec.Read<EngineState>((string)lockedVal.Value);
+                    if (locked != null && HudModel.Build(locked, null, "", null, null).summary == null)
+                    {
+                        Travel(Scenarios.For(Encounters.ReenterFloor(locked, roster, carry, Math.Max(level, Campaign.PartyLevel(locked)))));
+                        return;
+                    }
+                }
+                var contract = Scenarios.Contract(new FloorOptions { seed = cur.seed, level = level, tier = "standard", party = roster });
+                DescendContract(contract, roster);
+            }
+            catch (Exception e) { Debug.LogWarning("Table: could not descend (" + e.GetType().Name + " " + e.Message + ")"); }
+        }
+
+        /// <summary>Step out of the tavern into Highcairn at a co-op table, keeping the town and party as they were.</summary>
+        public async void LeaveTavern()
+        {
+            if (moving || reconnecting || !Seated || !IsHost || board.Store == null || board.Busy) return;
+            moving = true;
+            var state = board.State.Copy();
+            try
+            {
+                var world = new WorldCampaignState();
+                if (await db.Get("world") is Newtonsoft.Json.Linq.JObject kept)
+                    foreach (var zone in kept.Properties()) world.zones[zone.Name] = Codec.Read<EngineState>((string)zone.Value);
+                if (!IsHost) return;
+                var next = world.Arrive(Zones.LargeTown, state);
+                Travel(Scenarios.For(next));
+            }
+            catch (TaskCanceledException) { }
+            catch (Exception e) { Debug.LogWarning("Table: could not set out (" + e.GetType().Name + " " + e.Message + ")"); }
+            finally { moving = false; }
+        }
+
         /// <summary>The host put another board on the table: everyone moves to it.</summary>
-        public async void Travel(Scenario scenario, TableScenario chosen = null)
+        public async void Travel(Scenario scenario, TableScenario chosen = null, SMap<string> seats = null)
         {
             if (!Seated) return;
             if (!IsHost) { board.Say("Only the host can change the encounter (co-op table)"); return; }
@@ -340,8 +399,9 @@ namespace Aetherfall.UI
                 {
                     m.scenario = chosen ?? new TableScenario { roomKey = scenario.key, seed = scenario.state.seed, level = Campaign.PartyLevel(scenario.state) };
                     var heroes = Heroes(scenario.state);
+                    foreach (var gone in m.seats.Keys.Where(k => !heroes.Contains(k)).ToList()) m.seats.Remove(gone);
                     foreach (var h in heroes)
-                        if (!m.seats.ContainsKey(h)) m.seats[h] = Protocol.Host;
+                        m.seats[h] = seats?.Get(h) ?? m.seats.Get(h) ?? Protocol.Host;
                 });
             }
             catch (Exception e) { Debug.LogWarning("Table: " + e.GetType().Name + " " + e.Message); }
@@ -416,11 +476,109 @@ namespace Aetherfall.UI
             ephemeral.SetPlan(hero, plan, area);
         }
 
+        bool moving;
+
+        /// <summary>
+        /// A hero took a road out: the host carries the whole table to where it leads. What was left behind is kept in the
+        /// room itself, so whoever hosts after a failover finds the country as it was.
+        /// </summary>
+        int lastExitCheckSeq = -1;
+
+        async void FollowRoads()
+        {
+            if (moving || reconnecting || !Seated || !IsHost || board.Store == null || board.Busy) return;
+            if (board.State.seq == lastExitCheckSeq) return;
+            lastExitCheckSeq = board.State.seq;
+            if (board.State.mode != "free_roam" || !(Exits.Destination(board.State) is string to)) return;
+            moving = true;
+            var state = board.State.Copy();
+            try
+            {
+                var world = new WorldCampaignState();
+                if (await db.Get("world") is Newtonsoft.Json.Linq.JObject kept)
+                    foreach (var zone in kept.Properties()) world.zones[zone.Name] = Codec.Read<EngineState>((string)zone.Value);
+                if (!IsHost) { moving = false; return; }
+                var origin = Zones.ZoneOf(state.grid.roomId);
+                var next = Zones.Outdoor(to) ? world.Arrive(to, state) : null;
+                if (next == null) world.Keep(state);
+                if (origin == Zones.Dungeon && db != null)
+                    await db.Set("world/" + Zones.Dungeon, Codec.Write(Encounters.StandDown(state)));
+                else if (origin != null && world.zones.TryGetValue(origin, out var left))
+                    await db.Set("world/" + origin, Codec.Write(left));
+                if (next != null) { Travel(Scenarios.For(next)); return; }
+                var (roster, carry) = Party.Muster(Party.On(state), Campaign.Extract(state));
+                var town = Scenarios.Build(Scenarios.Tavern, state.seed, roster, Campaign.PartyLevel(state));
+                Campaign.Apply(town.state, carry);
+                Travel(town);
+            }
+            catch (TaskCanceledException) { moving = false; }
+            catch (Exception e) { moving = false; Debug.LogWarning("Table: could not travel (" + e.GetType().Name + " " + e.Message + ")"); }
+        }
+
+        // ---------------------------------------------------------------- a lost connection
+
+        /// <summary>A link that stays broken is replaced: the same player joins the same table again and catches up.</summary>
+        void Mind()
+        {
+            if (reconnecting || !(db is ReplicaTransport replica) || !(db is IRejoinable again)) return;
+            if (replica.Fault == null || !Seated) { faultedAt = -1; return; }
+            if (faultedAt < 0) faultedAt = Time.realtimeSinceStartup;
+            if (Time.realtimeSinceStartup - faultedAt >= again.Patience) Rejoin(again);
+        }
+
+        async void Rejoin(IRejoinable again)
+        {
+            reconnecting = true;
+            var seat = session;
+            var until = Time.realtimeSinceStartup + ReconnectSeconds;
+            Changed("Connection lost. Reconnecting…");
+            board.Say("Connection lost. Reconnecting…");
+            watch?.Dispose();
+            ephemeral?.Dispose();
+            db.Close();
+            // "session != seat" means the player left the table while we were trying
+            while (session == seat && Time.realtimeSinceStartup < until)
+            {
+                ITableTransport next = null;
+                try
+                {
+                    next = await again.Rejoin();
+                    if (session != seat) { next?.Close(); return; }
+                    if (next != null)
+                    {
+                        db = next;
+                        ephemeral = new EphemeralSync(db);
+                        watch = ephemeral.Watch(all => { others = all; ShowOthers(); });
+                        var back = seat.Reconnect(next);
+                        while (!back.IsCompleted && session == seat && Time.realtimeSinceStartup < until && !(next is ReplicaTransport r && r.Fault != null))
+                            await Task.Yield();
+                        if (session != seat) return;
+                        if (back.IsCompleted && !back.IsFaulted && !back.IsCanceled)
+                        {
+                            reconnecting = false;
+                            faultedAt = -1;
+                            Changed("Back at the table");
+                            board.Say("Back at the table");
+                            return;
+                        }
+                        if (back.IsFaulted) Debug.LogWarning("Table: rejoin failed (" + back.Exception.GetBaseException().Message + ")");
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("Table: rejoin failed (" + e.GetType().Name + ")"); }
+                next?.Close();
+                var retry = Time.realtimeSinceStartup + 2;
+                while (session == seat && Time.realtimeSinceStartup < retry) await Task.Yield();
+            }
+            if (session == seat) Failed("Lost the table", null);
+        }
+
         void Update()
         {
+            FollowRoads();
             if (db == null) return;
             db.Tick();
-            if (Seated && ephemeral != null && board.State != null) SharePlan();
+            Mind();
+            if (Seated && !reconnecting && ephemeral != null && board.State != null) SharePlan();
         }
     }
 }

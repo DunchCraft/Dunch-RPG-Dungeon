@@ -1,5 +1,6 @@
 // Put this in an empty scene, press Play, and there is a game to play: the board, the HUD, the Dungeon Master, the co-op
 // table and, on the launch scene, the save.
+using Aetherfall.Data;
 using Aetherfall.View;
 using UnityEngine;
 
@@ -38,6 +39,7 @@ namespace Aetherfall.UI
             Table.Setup(Board, Hud);
             Hud.coop = Table;
             Board.ContractRequested += () => Hud.Modals.Quest();
+            Board.CellarRequested += DescendCellar;
             Hud.load = Load;
             Hud.put = Put;
             if (inspector) gameObject.AddComponent<DevInspector>().Setup(Board);
@@ -46,6 +48,14 @@ namespace Aetherfall.UI
             Solo.Setup(Board, Hud, Dm, Table, SaveFolder());
             Hud.solo = Solo;
             Solo.Launch(seed);
+            if (TableProbe.Asked) gameObject.AddComponent<TableProbe>().game = this;
+        }
+
+        void DescendCellar()
+        {
+            if (Table != null && Table.Seated) Table.DescendCellar();
+            else if (Solo != null) Solo.DescendCellar();
+            else Hud.Modals.Quest();
         }
 
         /// <summary>"-aetherfall-saves folder" on the command line keeps a trial run away from the real save.</summary>
@@ -60,7 +70,11 @@ namespace Aetherfall.UI
         {
             board = key;
             if (Solo != null && !Table.Seated) Solo.Travel(key, seed);
-            else Put(Scenarios.Build(key, seed));
+            else
+            {
+                var state = Board.Store?.state;
+                Put(Scenarios.Build(key, seed, state == null ? null : Party.Muster(Party.On(state), null).party));
+            }
         }
 
         public void Put(Scenario scenario)

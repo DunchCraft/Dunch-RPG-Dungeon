@@ -48,6 +48,8 @@ namespace Aetherfall.View
         public Func<double> Length = () => Stride;
         Walk asked;
         float waited;
+        Tile? cachedShownGoal;
+        bool shownGoalDirty = true;
 
         public bool Walking => walks.Count > 0;
         public string Hero => walks.Count > 0 ? walks[0].id : null;
@@ -83,10 +85,12 @@ namespace Aetherfall.View
             get
             {
                 if (walks.Count == 0) return null;
+                if (!shownGoalDirty) return cachedShownGoal;
+                shownGoalDirty = false;
                 var w = walks[0];
                 var p = Stepper.Evaluate(state(), w.id, w.goals);
                 var stop = p.fitsBudget ? null : PartialStop(w.id, p.legs.SelectMany(l => l.path), p.budget);
-                return stop ?? w.goals[w.goals.Count - 1];
+                return cachedShownGoal = stop ?? w.goals[w.goals.Count - 1];
             }
         }
 
@@ -100,6 +104,7 @@ namespace Aetherfall.View
             if (p == null || !p.reachable || !p.fitsBudget && left <= 0.05) { dispatch(new In.Move { entity = id, to = to }); return; }
             var goals = new List<Tile> { to };
             var run = Math.Min(p.total, p.budget) > 3;
+            shownGoalDirty = true;
             var now = walks.FirstOrDefault(w => w.id == id);
             if (now != null) { now.goals = goals; now.run |= run; now.then = then; now.talk = Talk(s); return; }      // already under way: only the destination changes
             if (s.mode == "tactical") walks.Clear();
@@ -116,12 +121,14 @@ namespace Aetherfall.View
             if (!events.Any(e => e is Ev.Moved m && m.entity == id || e is Ev.MoveRejected r && r.entity == id || e is Ev.Rejected)) return;
             var w = asked;
             asked = null;
+            shownGoalDirty = true;
             if (Halted(events, id, w.then != null)) End(w);
         }
 
         void End(Walk w)
         {
             if (asked == w) asked = null;
+            shownGoalDirty = true;
             if (walks.Remove(w)) Ended?.Invoke();
         }
 
@@ -139,7 +146,7 @@ namespace Aetherfall.View
         public void Override(Intent intent)
         {
             if (walks.Count == 0 || intent is In.AdvanceWorldBeat || intent is In.Roll) return;
-            var who = intent.GetType().GetField("entity")?.GetValue(intent) as string;
+            var who = Intent.EntityIdOf(intent);
             foreach (var w in walks.Where(w => who == null || w.id == who || w.mode == "tactical").ToList()) End(w);
         }
 
@@ -179,6 +186,7 @@ namespace Aetherfall.View
             }
             var cut = Pathfinding.NextStride(s, w.id, route, Length());
             w.started = true;
+            shownGoalDirty = true;
             if (Remote()) { asked = w; waited = 0; dispatch(new In.Move { entity = w.id, to = cut[cut.Count - 1], stride = w.strides++ }); return; }
             var events = dispatch(new In.Move { entity = w.id, to = cut[cut.Count - 1], stride = w.strides++ });
             if (Halted(events, w.id, w.then != null)) End(w);

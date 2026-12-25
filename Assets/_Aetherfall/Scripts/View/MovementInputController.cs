@@ -42,10 +42,11 @@ namespace Aetherfall.View
             rig.Pan = new Vector2(Axis(k.aKey.isPressed || k.leftArrowKey.isPressed, k.dKey.isPressed || k.rightArrowKey.isPressed),
                 Axis(k.sKey.isPressed || k.downArrowKey.isPressed, k.wKey.isPressed || k.upArrowKey.isPressed));
             if (k.escapeKey.wasPressedThisFrame) board.Cancel();
-            if (k.f3Key.wasPressedThisFrame && !k.shiftKey.isPressed) board.Room.ShowGrid(!board.Room.GridVisible);
+            if (k.gKey.wasPressedThisFrame || k.f3Key.wasPressedThisFrame && k.shiftKey.isPressed) board.Room.ShowGrid(!board.Room.GridVisible);
             if (k.spaceKey.wasPressedThisFrame) board.EndTurn();
             if (k.vKey.wasPressedThisFrame) board.ShowCones = !board.ShowCones;
             if (k.hKey.wasPressedThisFrame) board.CommonAction(k.shiftKey.isPressed ? "group_hide" : "hide");
+            if (k.jKey.wasPressedThisFrame) board.CommonAction("jump");
             if (k.fKey.wasPressedThisFrame && board.Token(board.Selected) is TokenView t) rig.Focus(t.Position);
             if (k.enterKey.wasPressedThisFrame) board.FirePicks();
         }

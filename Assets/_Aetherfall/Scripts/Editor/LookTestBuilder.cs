@@ -34,6 +34,7 @@ namespace Aetherfall.EditorTools
             var crypt = Crypt();
             var tavern = Tavern();
             Shots(crypt, tavern);
+            Yard();
             AssetFiles.EnsureFolder(ScenePath);
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("LookTest.unity could not be saved");
         }
@@ -119,6 +120,18 @@ namespace Aetherfall.EditorTools
             r.Token("chr_npc_m_blacksmith", 1.7f, 6.7f, 2, "Idle", 0.35f); r.Token("chr_npc_f_commoner", 9.9f, 5.7f, 5, "Idle", 0.65f);
             var die = r.Put("ui_tabletop_d20", 8.32f, 6.62f, h: 0.89f + 0.075f, s: 0.16f); die.transform.rotation *= Quaternion.Euler(20, 35, 0);
             return r;
+        }
+
+        /// <summary>The forged buildings and camp pieces of the outdoor boards, stood in a row off to one side.</summary>
+        static void Yard()
+        {
+            var r = new Room("Wildlands Yard", new Vector3(160, 0, 0), "int", "SW", Enumerable.Repeat("..............................", 8).ToArray());
+            var x = 1f;
+            foreach (var id in new[] { "wld_palisade_wall", "wld_palisade_gate", "wld_watchtower", "wld_cottage", "wld_townhouse", "wld_stone_hall", "wld_market_stall", "wld_supply_wagon", "wld_banner" })
+            {
+                r.Put(id, x, 4);
+                x += 3.2f;
+            }
         }
 
         // ---------------------------------------------------------------- mood and cameras

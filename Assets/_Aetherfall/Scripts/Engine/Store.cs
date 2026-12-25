@@ -54,7 +54,8 @@ namespace Aetherfall.Engine
     public sealed class Store
     {
         public const int SnapshotEvery = 50;
-        private const int SnapshotsKept = 80;
+        private const int SnapshotsKept = 16;
+        private const int MaxLogEntries = 8192;
 
         public EngineState state;
         public readonly List<EngineEvent> log = new List<EngineEvent>();
@@ -207,6 +208,7 @@ namespace Aetherfall.Engine
                 case In.UseAbility i: Abils.Use(sim, i.entity, i.ability, i.target, i.tile, i.targets); break;
                 case In.ToggleReaction i: Abils.ToggleReaction(sim, i.entity, i.reaction, i.armed); break;
                 case In.ShortRest _: Abils.ShortRest(sim); break;
+                case In.Jump i: Jump.Use(sim, i.entity, i.to); break;
                 case In.Face i: Abils.Face(sim, i.entity, i.facing); break;
                 case In.MakeNoise i:
                 {
@@ -215,9 +217,19 @@ namespace Aetherfall.Engine
                     break;
                 }
             }
-            if (s.mode == "free_roam" && sim.events.Exists(e => e is Ev.ParleyEnded p && p.outcome == "interrupted"))
-                Turns.StartCombat(sim, "parley interrupted");
+            if (sim.events.Find(e => e is Ev.ParleyEnded p && p.outcome == "interrupted") is Ev.ParleyEnded brokenParley)
+            {
+                var speaker = s.E(brokenParley.npcId);
+                if (speaker != null && !speaker.dead && speaker.faction == "neutral" && s.grid.roomId != "t00_boar_and_bone")
+                {
+                    sim.Emit(new Ev.FactionChanged { entity = brokenParley.npcId, faction = "hostile" });
+                    sim.Emit(new Ev.AwarenessChanged { entity = brokenParley.npcId, awareness = "ALERT", cause = "parley interrupted" });
+                }
+                if (s.mode == "free_roam") Turns.StartCombat(sim, "parley interrupted");
+                else Turns.JoinLateComers(sim);
+            }
             Parley.BreakTruce(sim);
+            Waygate.Sync(sim);
             if (s.parley != null) Parley.Sync(sim);
             return new Decision { events = sim.events, rng = sim.rng };
         }
@@ -355,6 +367,8 @@ namespace Aetherfall.Engine
             if (a == null || t == null || Conditions.IsOut(a) || Conditions.Has(a, "stunned")) { reject("cannot help now"); return; }
             if (!Combat.Adjacent(s, a.pos, t.pos)) { reject("get next to them first"); return; }
             if (stabilize && (!Conditions.Has(t, "downed") || Conditions.Has(t, "stabilized"))) { reject($"{t.name} doesn't need stabilizing"); return; }
+            if (!stabilize && (t.dead || Conditions.Has(t, "shade"))) { reject("cannot heal now"); return; }
+            if (!stabilize && s.stash.Get("healing_draught_item") < 1) { reject("no Healing Draught left"); return; }
             if (s.mode == "tactical")
             {
                 if (s.turn.active != a.id) { reject("not your turn"); return; }
@@ -373,7 +387,14 @@ namespace Aetherfall.Engine
                 if (Conditions.Has(a, "inspired_help")) Conditions.Remove(sim, a.id, "inspired_help");
                 if (c.Passed) Conditions.Add(sim, t.id, "stabilized");
             }
-            else Combat.Heal(sim, t.id, Stats.RollDice(sim.rng, new Dice(1, 4, 2)), $"{a.name}'s healing draught");
+            else
+            {
+                var stash = s.stash.Copy();
+                stash["healing_draught_item"] = stash.Get("healing_draught_item") - 1;
+                if (stash["healing_draught_item"] <= 0) stash.Remove("healing_draught_item");
+                sim.Emit(new Ev.StashChanged { stash = stash, note = "Healing Draught" });
+                Combat.Draught(sim, t.id, Stats.RollDice(sim.rng, new Dice(2, 4, 2)), $"{a.name}'s healing draught");
+            }
         }
 
         /// <summary>Host: validate an intent, append its events, apply them. Returns the events produced.</summary>
@@ -394,11 +415,30 @@ namespace Aetherfall.Engine
                     snapshots[ev.seq] = state.Copy();
                     if (snapshots.Count > SnapshotsKept)
                     {
-                        // live patrols never stop: keep the first and the recent ones
-                        int n = 0, second = 0;
-                        foreach (var k in snapshots.Keys)
-                            if (n++ == 1) { second = k; break; }
-                        snapshots.Remove(second);
+                        if (log.Count > MaxLogEntries)
+                        {
+                            int first = -1, next = -1;
+                            foreach (var k in snapshots.Keys)
+                            {
+                                if (first < 0) first = k;
+                                else { next = k; break; }
+                            }
+                            if (first >= 0 && next >= 0)
+                            {
+                                snapshots.Remove(first);
+                                int cut = 0;
+                                while (cut < log.Count && log[cut].seq <= next) cut++;
+                                if (cut > 0) log.RemoveRange(0, cut);
+                            }
+                        }
+                        else
+                        {
+                            // live patrols never stop: keep the first and the recent ones
+                            int n = 0, second = 0;
+                            foreach (var k in snapshots.Keys)
+                                if (n++ == 1) { second = k; break; }
+                            snapshots.Remove(second);
+                        }
                     }
                 }
             }

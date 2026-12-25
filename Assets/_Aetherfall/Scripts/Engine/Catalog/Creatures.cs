@@ -60,7 +60,7 @@ namespace Aetherfall.Engine
                     break;
                 case "cleric":
                     e = Base(id, "Cleric", "pc_cleric", pos);
-                    e.hp = 10; e.maxHp = 10; e.ac = 18; e.darkvision = 12; e.stats = new Abilities(14, 10, 14, 10, 16, 12); e.saves = L("WIS", "CHA");
+                    e.hp = 10; e.maxHp = 10; e.ac = 16; e.darkvision = 12; e.stats = new Abilities(14, 10, 14, 10, 16, 12); e.saves = L("WIS", "CHA");
                     e.skills = Skills("persuasion", "prof", "insight", "prof", "medicine", "prof");
                     e.attack = new Weapon { label = "Mace", bonus = 4, damage = new Dice(1, 6, 2), type = "bludgeoning" };
                     break;
@@ -131,6 +131,12 @@ namespace Aetherfall.Engine
             "cistern_ooze", "treasure_mimic", "poltergeist_blade_swarm", "gloom_wisp_lantern", "vaelen_ashcrown",
         };
 
+        /// <summary>What walks the roads and camps above ground. The cellar's tuned rosters draw only on the list above.</summary>
+        public static readonly string[] Overland =
+        {
+            "goblin_skirmisher", "orc_raider", "hill_troll", "ogre_brute", "road_bandit", "bandit_archer", "army_deserter", "town_guard",
+        };
+
         public static string ArchetypeName(string kind)
         {
             switch (kind)
@@ -145,6 +151,14 @@ namespace Aetherfall.Engine
                 case "poltergeist_blade_swarm": return "Poltergeist Blade-Swarm";
                 case "gloom_wisp_lantern": return "Gloom-Wisp Lantern";
                 case "vaelen_ashcrown": return "Vaelen Ashcrown, the Oath-Chained";
+                case "goblin_skirmisher": return "Goblin Skirmisher";
+                case "orc_raider": return "Orc Raider";
+                case "hill_troll": return "Hill Troll";
+                case "ogre_brute": return "Ogre Brute";
+                case "road_bandit": return "Road Bandit";
+                case "bandit_archer": return "Bandit Archer";
+                case "army_deserter": return "Army Deserter";
+                case "town_guard": return "Town Guard";
                 default: throw new ArgumentException("unknown archetype " + kind);
             }
         }
@@ -219,6 +233,71 @@ namespace Aetherfall.Engine
                     e.attack = new Weapon { label = "Ashwood staff", bonus = 3, damage = new Dice(1, 6, 0), type = "bludgeoning" };
                     e.vision = new Vision(120, 8, 6);
                     e.classKit = MonsterKit(new[] { "cinder_bolt", "ignite_shroud", "dark_blessing" }, ("ignite_shroud", 1), ("dark_blessing", 2));
+                    break;
+                case "goblin_skirmisher":
+                    Body("en_goblin", 7, 13, "minion", new Abilities(8, 14, 10, 10, 8, 8));
+                    e.darkvision = 12; e.skills = Skills("stealth", "prof");
+                    e.attack = new Weapon { label = "Knotted club", bonus = 4, damage = new Dice(1, 6, 2), type = "bludgeoning" };
+                    e.vision = new Vision(120, 10, 8); e.classKit = MonsterKit(new[] { "pack_tactics", "nimble_escape" });
+                    break;
+                case "orc_raider":
+                    Body("en_orc", 16, 13, "minion", new Abilities(16, 12, 16, 7, 11, 10));
+                    e.darkvision = 12; e.skills = Skills("intimidation", "prof");
+                    e.attack = new Weapon { label = "Notched cleaver", bonus = 5, damage = new Dice(1, 10, 3), type = "slashing" };
+                    e.vision = new Vision(120, 10, 8); e.classKit = MonsterKit(new[] { "blood_rush" });
+                    break;
+                case "hill_troll":
+                    Body("en_troll", 52, 13, "elite", new Abilities(18, 10, 18, 7, 9, 7));
+                    e.darkvision = 12;
+                    e.attack = new Weapon { label = "Rending claws", bonus = 6, damage = new Dice(2, 6, 4), type = "slashing" };
+                    e.vision = new Vision(120, 8, 6); e.classKit = MonsterKit(new[] { "troll_regen" });
+                    break;
+                case "ogre_brute":
+                    Body("en_ogre", 42, 11, "elite", new Abilities(19, 8, 16, 5, 7, 7));
+                    e.darkvision = 12;
+                    e.attack = new Weapon { label = "Great club", bonus = 6, damage = new Dice(2, 8, 4), type = "bludgeoning" };
+                    e.vision = new Vision(120, 8, 6); e.classKit = MonsterKit(new[] { "sweeping_club" });
+                    break;
+                case "road_bandit":
+                    Body("en_bandit", 11, 12, "minion", new Abilities(12, 13, 12, 10, 10, 10));
+                    e.tags = L("canParley");
+                    e.persona = new Persona
+                    {
+                        role = "Toll-taker of the frontier road", disposition = "wary", patience = 2, maxPatience = 2,
+                        motive = "Wants coin without a fight he might lose", bestApproach = "intimidate",
+                        secret = "The camp behind the palisade sleeps in turns, and the gate is never barred.",
+                    };
+                    e.attack = new Weapon { label = "Hand axe", bonus = 3, damage = new Dice(1, 6, 1), type = "slashing" };
+                    e.vision = new Vision(120, 10, 8); e.classKit = MonsterKit(new[] { "pocket_grit" }, ("pocket_grit", 1));
+                    break;
+                case "bandit_archer":
+                    Body("en_bandit_archer", 11, 12, "minion", new Abilities(11, 14, 12, 10, 11, 10));
+                    e.attack = new Weapon { label = "Hunting bow", bonus = 4, damage = new Dice(1, 6, 2), type = "piercing", range = 12, longRange = 48 };
+                    e.vision = new Vision(90, 12, 10); e.classKit = MonsterKit(new[] { "pinning_arrow" }, ("pinning_arrow", 1));
+                    break;
+                case "army_deserter":
+                    Body("en_deserter", 16, 14, "minion", new Abilities(14, 12, 13, 10, 11, 9));
+                    e.tags = L("canParley");
+                    e.persona = new Persona
+                    {
+                        role = "Soldier who walked away from the border war", disposition = "wary", patience = 3, maxPatience = 3,
+                        motive = "Fears being dragged back to the gallows more than any sword", bestApproach = "persuade",
+                        secret = "The watch in the tower looks north; the south side of the camp is blind at dusk.",
+                    };
+                    e.attack = new Weapon { label = "Campaign blade", bonus = 4, damage = new Dice(1, 6, 2), type = "piercing" };
+                    e.vision = new Vision(120, 10, 8); e.classKit = MonsterKit(new[] { "shield_wall" });
+                    break;
+                case "town_guard":
+                    Body("npc_guard_m", 16, 15, "minion", new Abilities(14, 12, 13, 10, 12, 10));
+                    e.tags = L("canParley"); e.skills = Skills("perception", "prof");
+                    e.persona = new Persona
+                    {
+                        role = "Watch on the town gate", disposition = "neutral", patience = 3, maxPatience = 3,
+                        motive = "Wants a quiet shift and no trouble inside the walls", bestApproach = "persuade",
+                        secret = "Strangers with a sealed writ are waved through without questions.",
+                    };
+                    e.attack = new Weapon { label = "Watch spear", bonus = 4, damage = new Dice(1, 6, 2), type = "piercing" };
+                    e.vision = new Vision(120, 10, 8); e.classKit = MonsterKit(new[] { "shield_wall" });
                     break;
                 case "cistern_ooze":
                     Body("ooze", 34, 8, "elite", new Abilities(16, 6, 16, 1, 6, 1));

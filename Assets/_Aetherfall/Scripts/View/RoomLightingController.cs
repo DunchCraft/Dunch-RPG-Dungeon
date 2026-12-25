@@ -67,7 +67,8 @@ namespace Aetherfall.View
             return pixels[j * width + i] / 255f;
         }
 
-        public void Setup(EngineState state, IEnumerable<RoomLight> roomLights, PrefabCatalog prefabs)
+        /// <param name="daylight">how much of the board's colour survives where no lamp reaches; null to go by the ambient level</param>
+        public void Setup(EngineState state, IEnumerable<RoomLight> roomLights, PrefabCatalog prefabs, float? daylight = null)
         {
             grid = state.grid; catalog = prefabs;
             width = grid.w * Subtexels; height = grid.h * Subtexels;
@@ -101,13 +102,16 @@ namespace Aetherfall.View
             map = new Texture2D(width, height, TextureFormat.R8, false, true) { name = "Room light", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             pixels = new byte[width * height]; total = new float[width * height];
             ReadWalls(state);
-            foreach (var l in lamps) Paint(l, null);
+            if (lamps.Count > 1)
+                System.Threading.Tasks.Parallel.For(0, lamps.Count, idx => Paint(lamps[idx], null));
+            else if (lamps.Count == 1)
+                Paint(lamps[0], null);
             Gather(0, 0, width, height);
             var bright = state.ambient != "dark";
             Shader.SetGlobalTexture(MapId, map);
             Shader.SetGlobalFloat(OnId, 1);
             var board = Shader.GetGlobalVector(BoardId);
-            board.z = bright ? 0.85f : 0.55f;
+            board.z = daylight ?? (bright ? 0.85f : 0.55f);
             Shader.SetGlobalVector(BoardId, board);
         }
 
@@ -314,7 +318,7 @@ namespace Aetherfall.View
             fires.Clear();
             foreach (var (x, y) in cells)
             {
-                var at = Coords.Corner(x + 0.5f, y + 0.5f);
+                var at = Coords.Corner(x + 0.5f, y + 0.5f, (float)Grid.HeightAt(grid, x, y));
                 if (!flameCards.ContainsKey((x, y))) flameCards[(x, y)] = FlameAt(at, 1.1f);
                 fires.Add(new Torch { at = at + Vector3.up * 0.9f, seed = x * 17 + y * 31 });
             }

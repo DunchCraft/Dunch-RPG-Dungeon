@@ -45,28 +45,73 @@ namespace Aetherfall.Engine
             return list;
         }
 
+        private static ulong Mix(ulong h, ulong v) => unchecked((h ^ v) * 1099511628211UL);
+        private static ulong MixStr(ulong h, string s)
+        {
+            if (s == null) return Mix(h, 0);
+            for (int i = 0; i < s.Length; i++) h = unchecked((h ^ s[i]) * 1099511628211UL);
+            return Mix(h, 0xff);
+        }
+
         /// <summary>
         /// The light map. It is asked for on every step of every walk and depends only on the room, the ambient level, the
-        /// sources, fires, opaque blockers and doors, so results are memoised on that signature.
+        /// sources, fires, opaque blockers and doors, so results are memoised on a zero-allocation 64-bit FNV-1a signature.
         /// </summary>
         public static LightGrid Map(EngineState s)
         {
-            var opaque = Los.OpaqueTiles(s);
-            var sig = new StringBuilder();
-            sig.Append(s.ambient).Append('|');
-            foreach (var l in All(s)) sig.Append(Str.Num(l.pos.x)).Append(',').Append(Str.Num(l.pos.y)).Append(',').Append(Str.Num(l.bright)).Append(',').Append(Str.Num(l.dim)).Append(';');
-            sig.Append('|');
-            foreach (var k in opaque.Sorted()) sig.Append(k).Append(';');
-            sig.Append('|');
-            foreach (var p in opaque.posts) sig.Append(Str.Num(p.x)).Append(',').Append(Str.Num(p.y)).Append(';');
-            sig.Append('|');
-            foreach (var kv in s.grid.edges) sig.Append(kv.Key).Append(kv.Value.kind[0]).Append(kv.Value.door?.state?[0] ?? '-').Append(kv.Value.secret != null && kv.Value.secret.found ? 'f' : '-');
-            var key = sig.ToString();
-            var bucket = s.grid.Cache.light;
-            if (bucket.TryGetValue(key, out var hit)) return hit;
-            var res = Compute(s, opaque);
+            if ((s.ambient ?? "dark") == "bright")
+            {
+                ulong bSig = MixStr(Mix(Mix(14695981039346656037UL, (ulong)s.grid.w), (ulong)s.grid.h), s.grid.roomId);
+                var bBucket = s.grid.Cache.lightFast;
+                if (bBucket.TryGetValue(bSig, out var bHit)) return bHit;
+                var brightMap = new LightGrid(s.grid.w, s.grid.h);
+                for (int y = 0; y < s.grid.h; y++)
+                    for (int x = 0; x < s.grid.w; x++)
+                        brightMap.Set(x, y, Grid.CellAt(s.grid, x, y) == CellKind.Void ? 0 : 2);
+                if (bBucket.Count > 256) bBucket.Clear();
+                bBucket[bSig] = brightMap;
+                return brightMap;
+            }
+
+            ulong sig = MixStr(14695981039346656037UL, s.ambient ?? "dark");
+            sig = Mix(Mix(sig, (ulong)s.grid.w), (ulong)s.grid.h);
+            foreach (var e in s.entities.Values)
+            {
+                if (e.light != null && !e.lightOff && !e.dead && e.state != "broken" && (e.light.bright > 0 || e.light.dim > 0))
+                {
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.pos.x)));
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.pos.y)));
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.light.bright)));
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.light.dim)));
+                }
+                if (e.opaque)
+                {
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.pos.x)));
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.pos.y)));
+                    sig = Mix(sig, (ulong)(((e.size?.w ?? 1) << 10) | ((e.size?.h ?? 1) << 2) | (Los.IsPost(e) ? 2 : 1)));
+                }
+            }
+            if (s.surfaces.Count > 0)
+                foreach (var kv in s.surfaces)
+                    if (kv.Value.kind == "fire") sig = MixStr(sig, kv.Key);
+            sig = Mix(sig, 0x55aa);
+            if (s.clouds.Count > 0)
+                foreach (var kv in s.clouds)
+                    if (kv.Value > 0) sig = MixStr(sig, kv.Key);
+            sig = Mix(sig, 0xaa55);
+            foreach (var kv in s.grid.edges)
+            {
+                sig = MixStr(sig, kv.Key);
+                sig = Mix(sig, kv.Value.kind?[0] ?? 0u);
+                sig = Mix(sig, kv.Value.door?.state?[0] ?? 0u);
+                sig = Mix(sig, kv.Value.secret != null && kv.Value.secret.found ? 1UL : 0UL);
+            }
+
+            var bucket = s.grid.Cache.lightFast;
+            if (bucket.TryGetValue(sig, out var hit)) return hit;
+            var res = Compute(s, Los.OpaqueTiles(s));
             if (bucket.Count > 256) bucket.Clear();
-            bucket[key] = res;
+            bucket[sig] = res;
             return res;
         }
 
@@ -102,6 +147,7 @@ namespace Aetherfall.Engine
         public static Func<Tile, string> Field(EngineState s, Blockers opaque)
         {
             int w = s.grid.w, h = s.grid.h, amb = RankOf(s.ambient ?? "dark");
+            if (amb == 2) return p => Grid.CellAt(s.grid, p.CellX, p.CellY) == CellKind.Void ? "dark" : "bright";
             var srcs = All(s);
             var lit = new byte[srcs.Count][];
             return p =>

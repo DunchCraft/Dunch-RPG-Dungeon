@@ -34,8 +34,10 @@ namespace Aetherfall.Data
 
     public sealed class RoomDressing
     {
-        /// <summary>dungeon (default) or tavern</summary>
+        /// <summary>dungeon (default), tavern, wildlands or village</summary>
         public string theme;
+        /// <summary>Under the open sky: no walls, grass underfoot and a sun or a low evening light.</summary>
+        public bool Outdoors => theme == "wildlands" || theme == "village";
         public List<DressItem> items = new List<DressItem>();
         public List<DressLight> lights = new List<DressLight>();
         public int ambient;

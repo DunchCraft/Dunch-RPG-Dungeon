@@ -24,7 +24,7 @@ namespace Aetherfall.Engine
         public AdvState advState;
         /// <summary>none, half or full</summary>
         public string cover = "none";
-        public int ac = 10, bonus;
+        public int ac = 10, bonus, elevation;
         public Weapon weapon;
         public List<Mod> acMods = new List<Mod>();
         public List<Mod> hitMods = new List<Mod>();
@@ -81,8 +81,9 @@ namespace Aetherfall.Engine
             return best;
         }
 
-        /// <summary>Within so many tiles of each other with no wall between.</summary>
-        public static bool Adjacent(EngineState s, Tile a, Tile b, double reach = 1) => Grid.Span(a, b) <= reach && Los.CanReach(s, a, b);
+        /// <summary>Within so many tiles of each other with no wall or sheer cliff between.</summary>
+        public static bool Adjacent(EngineState s, Tile a, Tile b, double reach = 1) =>
+            Grid.Span(a, b) <= reach && (reach > 1.5 || !Grid.IsCliff(s.grid, a, b)) && Los.CanReach(s, a, b);
 
         /// <summary>A creature's blow can land on the target: close enough, and nothing solid in between.</summary>
         public static bool InReach(EngineState s, Entity a, Entity b, double reach = 1) =>
@@ -104,8 +105,9 @@ namespace Aetherfall.Engine
         public static Weapon WeaponOf(Entity e)
         {
             int mod = Stats.AbilityMod(Stats.Of(e).STR);
+            int dex = Stats.AbilityMod(Stats.Of(e).DEX);
             var baseW = Items.Get(e.equipped?.Get("main_hand"))?.weapon;
-            int stat = baseW != null && baseW.light ? Math.Max(mod, Stats.AbilityMod(Stats.Of(e).DEX)) : mod;
+            int stat = baseW != null && IsRanged(baseW) ? dex : baseW != null && baseW.light ? Math.Max(mod, dex) : mod;
             Weapon w;
             if (baseW != null)
             {
@@ -148,22 +150,44 @@ namespace Aetherfall.Engine
         /// <summary>Half cover: a cover prop (tombs, crates, flipped tables) or another creature in the way; full cover: a cover_full prop.</summary>
         public static string CoverBetween(EngineState s, Tile from, Tile to, params string[] ignore)
         {
-            var best = "none";
-            var between = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var t in TilesBetween(from, to)) between.Add(Str.Key(t));
+            var between = TilesBetween(from, to);
             if (between.Count == 0) return "none";
+            int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+            for (int i = 0; i < between.Count; i++)
+            {
+                int bx = (int)between[i].x, by = (int)between[i].y;
+                if (bx < minX) minX = bx;
+                if (bx > maxX) maxX = bx;
+                if (by < minY) minY = by;
+                if (by > maxY) maxY = by;
+            }
+            var best = "none";
             foreach (var kv in s.entities)
             {
                 var e = kv.Value;
-                if (Array.IndexOf(ignore, kv.Key) >= 0 || e.dead || e.state == "broken") continue;
-                if (!Entities.Footprint(e).Exists(t => between.Contains(Str.Key(t)))) continue;
-                if (e.tags.Contains("cover_full")) return "full";
-                if (e.tags.Contains("cover_half") || (Entities.IsCreature(e) && !Conditions.Has(e, "shade") && !Conditions.Has(e, "downed"))) best = "half";
+                if (e.dead || e.state == "broken") continue;
+                bool full = e.tags.Contains("cover_full");
+                bool half = !full && (e.tags.Contains("cover_half") || (Entities.IsCreature(e) && !Conditions.Has(e, "shade") && !Conditions.Has(e, "downed")));
+                if (!full && (!half || best == "half")) continue;
+                int ex0 = e.pos.CellX, ey0 = e.pos.CellY;
+                int ex1 = ex0 + (e.size?.w ?? 1) - 1, ey1 = ey0 + (e.size?.h ?? 1) - 1;
+                if (ex1 < minX || ex0 > maxX || ey1 < minY || ey0 > maxY) continue;
+                if (ignore != null && Array.IndexOf(ignore, kv.Key) >= 0) continue;
+                for (int i = 0; i < between.Count; i++)
+                {
+                    int bx = (int)between[i].x, by = (int)between[i].y;
+                    if (bx >= ex0 && bx <= ex1 && by >= ey0 && by <= ey1)
+                    {
+                        if (full) return "full";
+                        best = "half";
+                        break;
+                    }
+                }
             }
             return best;
         }
 
-        private static bool InFrontCone(Entity obs, Tile t, double deg)
+        internal static bool InFrontCone(Entity obs, Tile t, double deg)
         {
             double dx = t.x - obs.pos.x, dy = t.y - obs.pos.y, d = Math.Sqrt(dx * dx + dy * dy);
             if (d == 0) return true;
@@ -171,9 +195,9 @@ namespace Aetherfall.Engine
             return (dx * fx + dy * fy) / d >= Math.Cos(deg / 2 * Math.PI / 180) - 1e-9;
         }
 
-        private static readonly string[] Exposed = { "restrained", "blinded", "stunned", "downed" };
+        internal static readonly string[] Exposed = { "restrained", "blinded", "stunned", "downed" };
 
-        public static AttackPreview PreviewAttack(EngineState s, string aId, string tId, Weapon weapon = null)
+        public static AttackPreview PreviewAttack(EngineState s, string aId, string tId, Weapon weapon = null, Blockers opaque = null, IReadOnlyList<Entity> creatures = null)
         {
             Entity a = s.entities[aId], t = s.entities[tId];
             var w = weapon ?? WeaponOf(a);
@@ -186,12 +210,14 @@ namespace Aetherfall.Engine
             if (Conditions.Has(a, "stunned")) return Fail("stunned");
             if (!Alive(t) || Conditions.Has(t, "shade")) return Fail("no valid target");
             if (IsProp(t) && t.hp == null && !t.tags.Contains("breakable") && !t.tags.Contains("flammable")) return Fail($"{t.name} can't be damaged");
+            IEnumerable<Entity> CreaturePool() => (IEnumerable<Entity>)creatures ?? s.entities.Values;
             if (ranged)
             {
                 if (dist > (w.longRange ?? w.range.Value)) return Fail($"out of range ({Str.Num(dist)} > {Str.Num(w.longRange ?? w.range.Value)} tiles)");
-                if (!Entities.Footprint(t).Exists(q => Los.HasLineOfSight(s, a.pos, q))) return Fail("no line of sight");
+                opaque = opaque ?? Los.OpaqueTiles(s);
+                if (!Entities.Footprint(t).Exists(q => Los.HasLineOfSight(s, a.pos, q, opaque))) return Fail("no line of sight");
                 if (dist > w.range.Value) advState.dis.Add("long range");
-                foreach (var o in s.entities.Values)
+                foreach (var o in CreaturePool())
                 {
                     if (!Entities.IsCreature(o) || o.id == aId || o.faction == a.faction || o.faction == "neutral" || !Alive(o) || Conditions.IsOut(o) || !Adjacent(s, o.pos, a.pos) || (Awareness.IsWatcher(o) && o.awareness != "ALERT")) continue;
                     advState.dis.Add($"{o.name} is in your face");
@@ -210,7 +236,7 @@ namespace Aetherfall.Engine
                     if (Conditions.Has(t, c)) advState.adv.Add($"target is {c}");
                 if ((s.turn.res.Get(tId)?.dodging ?? false) && !Conditions.IsOut(t) && !Conditions.Has(t, "stunned") && !Conditions.Has(t, "restrained")) advState.dis.Add("target is dodging");
                 if (Conditions.Has(t, "guiding_light")) advState.adv.Add("Guiding Bolt's light");
-                if (!ranged && Conditions.Has(a, "shadow_poise")) advState.adv.Add("Shadowstep: striking from the shadows");
+                if (Conditions.Has(a, "shadow_poise")) advState.adv.Add("Shadowstep: striking from the shadows");
                 if (Conditions.Has(a, "blessed")) advState.adv.Add("Dark Blessing");
             }
             int ac = IsProp(t) ? 11 : Stats.Ac(t);
@@ -219,19 +245,27 @@ namespace Aetherfall.Engine
             if (cover == "half") acMods.Add(new Mod("Target in half cover (+2 AC)", -2));
             if (!IsProp(t))
             {
+                if (ranged)
+                {
+                    int elev = Grid.ElevationBonus(s.grid, a.pos, t.pos);
+                    p.elevation = elev;
+                    if (elev > 0) hitMods.Add(new Mod($"High ground (+{Str.Num(elev)})", elev));
+                    else if (elev < 0) hitMods.Add(new Mod($"Low ground (-{Str.Num(-elev)})", elev));
+                }
                 if (Conditions.Has(t, "shielded")) acMods.Add(new Mod("Shield spell (+5 AC)", -5));
                 if (t.classKit != null && t.classKit.abilities.Contains("shield_wall") && !Conditions.IsOut(t) && InFrontCone(t, a.pos, 90)) acMods.Add(new Mod("Shield Wall, attacked from the front (+2 AC — flank to bypass)", -2));
-                if (a.classKit != null && a.classKit.abilities.Contains("pack_swarm"))
+                if (a.classKit != null && (a.classKit.abilities.Contains("pack_swarm") || a.classKit.abilities.Contains("pack_tactics")))
                 {
+                    bool undeadOnly = a.classKit.abilities.Contains("pack_swarm") && !a.classKit.abilities.Contains("pack_tactics");
                     int pack = 0;
-                    foreach (var o in s.entities.Values)
-                        if (o.id != aId && o.undead && !o.dead && o.faction == a.faction && Adjacent(s, o.pos, t.pos)) pack++;
-                    if (pack > 0) hitMods.Add(new Mod($"Pack Swarm (+{Str.Num(pack)}: undead allies around the target)", pack));
+                    foreach (var o in CreaturePool())
+                        if (o.id != aId && Entities.IsCreature(o) && (!undeadOnly || o.undead) && !o.dead && !Conditions.IsOut(o) && o.faction == a.faction && Adjacent(s, o.pos, t.pos)) pack++;
+                    if (pack > 0) hitMods.Add(new Mod(undeadOnly ? $"Pack Swarm (+{Str.Num(pack)}: undead allies around the target)" : $"Pack Tactics (+{Str.Num(pack)}: allies around the target)", pack));
                 }
             }
             bool flanked = false;
             if (!IsProp(t))
-                foreach (var o in s.entities.Values)
+                foreach (var o in CreaturePool())
                     if (o.id != aId && o.id != tId && Entities.IsCreature(o) && o.faction == a.faction && !o.dead && !Conditions.IsOut(o) && !Conditions.Has(o, "stunned") && Adjacent(s, o.pos, t.pos)) { flanked = true; break; }
             var adv = advState.Resolve();
             hitMods.AddRange(AttackTalentMods(a, t, adv == "adv"));
@@ -284,7 +318,7 @@ namespace Aetherfall.Engine
                     if (!o.spell && a.classKit != null && a.classKit.abilities.Contains("extra_attack")) sim.Emit(new Ev.StrikesLeft { entity = aId, left = strikes + 1 });
                 }
             }
-            if (!p.ranged && Conditions.Has(s.entities[aId], "shadow_poise")) Conditions.Remove(sim, aId, "shadow_poise");
+            if (Conditions.Has(s.entities[aId], "shadow_poise")) Conditions.Remove(sim, aId, "shadow_poise");
             if (Conditions.Has(s.entities[aId], "blessed")) Conditions.Remove(sim, aId, "blessed");
             bool targetUnaware = Awareness.IsWatcher(s.entities[tId]) && s.entities[tId].awareness != "ALERT";
             var label = o.label ?? p.weapon.label;
@@ -305,11 +339,11 @@ namespace Aetherfall.Engine
                 c.ruleTag += " · AC " + string.Join(" + ", lines);
             }
             // the Wizard's armed Shield: only when +5 AC turns this hit into a miss
-            if (c.Passed && c.outcome != "crit_success" && !IsProp(t) && ReactionReady(s, t, "shield_spell", "slots_1") && c.total - 5 < c.dc.Value)
+            if (c.Passed && c.outcome != "crit_success" && !IsProp(t) && ReactionReady(s, t, "shield_spell") && c.total - 5 < c.dc.Value)
             {
                 sim.Emit(new Ev.ReactionUsed { entity = tId, reaction = "shield_spell", trigger = aId });
                 sim.Emit(new Ev.ResourceSpent { entity = tId, kind = "reaction", amount = 1 });
-                PoolAdd(sim, tId, "slots_1", -1);
+                Abils.StartCooldown(sim, tId, "shield_spell");
                 WardRecharge(sim, tId, true);
                 Conditions.Add(sim, tId, "shielded", null, tId);
                 c.modifiers.Add(new Mod("Shield spell (+5 AC, reaction)", -5));
@@ -360,14 +394,14 @@ namespace Aetherfall.Engine
                     foreach (var fid in s.entities.KeyList())
                     {
                         var f = s.entities[fid];
-                        if (fid == tId || f.faction != t.faction || !Adjacent(s, f.pos, t.pos)) continue;
-                        if (!ReactionReady(s, f, "intercept", "maneuver_dice")) continue;
+                        if (fid == tId || f.faction != t.faction || !Adjacent(s, f.pos, t.pos) || IsRanged(WeaponOf(f))) continue;
+                        if (!ReactionReady(s, f, "intercept")) continue;
                         int cut = Stats.RollDice(sim.rng, new Dice(1, 8, Stats.Prof(f)));
                         if (TalentRules.Has(f, "ftr_ay_3")) cut += Stats.RollDice(sim.rng, new Dice(1, 6));
                         var fname = f.name;
                         sim.Emit(new Ev.ReactionUsed { entity = fid, reaction = "intercept", trigger = aId, target = tId });
                         sim.Emit(new Ev.ResourceSpent { entity = fid, kind = "reaction", amount = 1 });
-                        PoolAdd(sim, fid, "maneuver_dice", -1);
+                        Abils.StartCooldown(sim, fid, "intercept");
                         amt = Math.Max(0, amt - cut);
                         AddNote(ref note, $"−{Str.Num(cut)} Intercepted by {fname}");
                         break;
@@ -389,21 +423,33 @@ namespace Aetherfall.Engine
                 if (w.onHit != null && !s.entities[tId].dead && !IsProp(tt) && !Conditions.IsOut(s.entities[tId])) Conditions.Add(sim, tId, w.onHit.condition, w.onHit.turns, aId);
                 if (w.element != null) Surfaces.ApplyElement(sim, new List<Tile> { tt.pos }, w.element, new ElementOpts { source = aId });
             }
-            else if (!p.ranged && !IsProp(t) && ReactionReady(s, t, "riposte", "maneuver_dice") && Adjacent(s, a.pos, t.pos) && !o.reaction)
+            else if (!p.ranged && !IsProp(t) && !IsRanged(WeaponOf(t)) && ReactionReady(s, t, "riposte") && Adjacent(s, a.pos, t.pos) && !o.reaction)
             {
                 // the Fighter's Riposte: a melee miss invites the counter
                 sim.Emit(new Ev.ReactionUsed { entity = tId, reaction = "riposte", trigger = aId, target = aId });
                 sim.Emit(new Ev.ResourceSpent { entity = tId, kind = "reaction", amount = 1 });
-                PoolAdd(sim, tId, "maneuver_dice", -1);
+                Abils.StartCooldown(sim, tId, "riposte");
                 WeaponAttack(sim, tId, aId, new AttackOpts
                 {
                     reaction = true, costAction = false, bonusDice = new Dice(1, 8), extraDice = TalentRules.Has(s.entities[tId], "ftr_ay_3") ? new Dice(1, 6) : null,
-                    label = "Riposte", ruleTag = "Riposte (reaction): weapon attack + 1d8 superiority die",
+                    label = "Riposte", ruleTag = "Riposte (reaction): weapon attack + 1d8",
                 });
             }
             if (s.parley?.npcId == tId) sim.Emit(new Ev.ParleyEnded { npcId = tId, outcome = "interrupted", actor = aId });
             if (!tactical)
             {
+                var struck = s.E(tId);
+                if (struck != null && IsProp(struck))
+                {
+                    var alerted = Awareness.ProcessNoise(sim, struck.pos, 5, $"smashing {struck.name}", false, s.entities[aId].faction);
+                    if (alerted.Count > 0) Turns.StartCombat(sim, $"{s.entities[aId].name} smashes {struck.name}", false);
+                    return new AttackResult { ok = true, hit = hit, crit = crit, damage = dealt };
+                }
+                if (struck != null && !struck.dead && struck.faction == "neutral" && s.entities[aId].faction == "party" && s.grid.roomId != "t00_boar_and_bone")
+                {
+                    sim.Emit(new Ev.FactionChanged { entity = tId, faction = "hostile" });
+                    sim.Emit(new Ev.AwarenessChanged { entity = tId, awareness = "ALERT", cause = "attacked" });
+                }
                 Turns.StartCombat(sim, $"{s.entities[aId].name} attacks", true);
                 return new AttackResult { ok = true, hit = hit, crit = crit, damage = dealt };
             }
@@ -413,16 +459,14 @@ namespace Aetherfall.Engine
             return new AttackResult { ok = true, hit = hit, crit = crit, damage = dealt };
         }
 
-        /// <summary>An armed reaction its owner can pay for right now (one use of each pool named).</summary>
-        public static bool ReactionReady(EngineState s, Entity e, string id, params string[] pools)
+        /// <summary>An armed reaction its owner can use right now.</summary>
+        public static bool ReactionReady(EngineState s, Entity e, string id)
         {
             var k = e.classKit;
             if (k == null || !k.abilities.Contains(id) || (k.reactionsArmed.TryGetValue(id, out var armed) && !armed)) return false;
             if (e.dead || Conditions.IsOut(e) || Conditions.Has(e, "stunned") || e.surprised || Conditions.Has(e, "shocked")) return false;
             if ((s.turn.res.Get(e.id)?.reaction ?? 1) < 1) return false;
-            foreach (var p in pools)
-                if ((k.pools.Get(p)?.cur ?? 0) < 1) return false;
-            return true;
+            return Abils.CooldownLeft(e, id) == 0;
         }
 
         public static void PoolAdd(Sim sim, string id, string pool, int delta)
@@ -519,8 +563,13 @@ namespace Aetherfall.Engine
                     CheckCombatOver(sim);
                 }
             }
-            else if (raw > 0 && Awareness.IsWatcher(me) && me.awareness != "ALERT")
-                sim.Emit(new Ev.AwarenessChanged { entity = id, awareness = "ALERT", cause = "took damage" });
+            else
+            {
+                if (raw > 0 && (type == "fire" || type == "acid") && me.classKit != null && me.classKit.abilities.Contains("troll_regen"))
+                    Conditions.Add(sim, id, "regen_suppressed", null, source);
+                if (raw > 0 && Awareness.IsWatcher(me) && me.awareness != "ALERT")
+                    sim.Emit(new Ev.AwarenessChanged { entity = id, awareness = "ALERT", cause = "took damage" });
+            }
             return raw;
         }
 
@@ -587,9 +636,19 @@ namespace Aetherfall.Engine
         {
             var e = sim.s.E(id);
             if (e == null || e.dead || Conditions.Has(e, "shade")) return 0;
-            int amt = Math.Max(0, Math.Min(amount, (e.maxHp ?? amount) - (e.hp ?? 0)));
+            int amt = Math.Max(0, Math.Min(amount, Trauma.Ceiling(e) - (e.hp ?? 0)));
             sim.Emit(new Ev.Healed { entity = id, amount = amt, source = source });
             return amt;
+        }
+
+        /// <summary>A healing draught mends Trauma first (its roll, or half the wounds if that is more), then heals into the room it made.</summary>
+        public static void Draught(Sim sim, string id, int amount, string source)
+        {
+            var e = sim.s.E(id);
+            if (e == null || e.dead || Conditions.Has(e, "shade")) return;
+            int wounds = Trauma.Of(e);
+            if (wounds > 0) sim.Emit(new Ev.TraumaSet { entity = id, trauma = Math.Max(0, wounds - Math.Max(amount, (wounds + 1) / 2)) });
+            Heal(sim, id, amount, source);
         }
 
         /// <summary>The last hostile fell: combat ends on its own.</summary>
@@ -660,7 +719,7 @@ namespace Aetherfall.Engine
                     if (e.hp == null && !e.tags.Exists(t => t == "breakable" || t == "flammable" || t == "powder_keg")) continue;
                     DealDamage(sim, id, RollArea() * (fx.propMul > 0 ? fx.propMul : 1), fx.damageType, fx.sourceId);
                 }
-            if (fx.element != null) Surfaces.ApplyElement(sim, fx.tiles, fx.element, new ElementOpts { source = fx.sourceId, ignitePlain = fx.ignite });
+            if (fx.element != null) Surfaces.ApplyElement(sim, fx.tiles.FindAll(t => Los.CanReach(s, fx.origin, t)), fx.element, new ElementOpts { source = fx.sourceId, ignitePlain = fx.ignite });
             if (fx.noise > 0) Awareness.ProcessNoise(sim, fx.origin, fx.noise, fx.label);
         }
 

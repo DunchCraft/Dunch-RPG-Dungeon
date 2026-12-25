@@ -22,8 +22,10 @@ namespace Aetherfall.UI
     public sealed class HeroVM
     {
         public string id, name, cls, portrait, badge, sub;
+        /// <summary>roster trim colour; 0 for the class's own</summary>
+        public int trim;
         public int level, hp, maxHp, temp, ward, wardMax, key;
-        /// <summary>Hit points locked away until a long rest. No rule deals it yet, so it is always 0.</summary>
+        /// <summary>Hit points only a healing draught or a rest can win back.</summary>
         public int trauma;
         public List<PoolVM> pools;
         public List<CondVM> conds;
@@ -33,6 +35,7 @@ namespace Aetherfall.UI
     public sealed class TurnVM
     {
         public string id, name, portrait, faction, hpText;
+        public int trim;
         public bool current, lost, unknown;
         public float hp;
         public int init;
@@ -44,10 +47,12 @@ namespace Aetherfall.UI
         public string id, icon, name, econ, cost, desc, key, count, reason;
         public List<string> badges = new List<string>();
         public bool on, armed;
+        /// <summary>turns still to wait (0 = ready) and how many a use costs</summary>
+        public int cooling, cooldown;
         public TipVM Tip() => new TipVM
         {
             icon = icon, name = name, desc = desc, reason = reason, badges = badges,
-            cost = HudModel.EconLabel(econ) + (string.IsNullOrEmpty(cost) ? "" : " · " + cost),
+            cost = HudModel.EconLabel(econ) + (string.IsNullOrEmpty(cost) ? "" : " · " + cost) + (cooldown > 0 ? $" · Cooldown: {cooldown} Turn{(cooldown > 1 ? "s" : "")}" : ""),
         };
     }
 
@@ -71,12 +76,16 @@ namespace Aetherfall.UI
         public long seed;
         public int level, rounds, events, foes, relics;
         public List<(string name, string status)> roster = new List<(string, string)>();
+        /// <summary>the party went through the waygate</summary>
+        public bool actComplete;
     }
 
     [NoAutoStaticsCleanup]     // its statics are read-only tables
     public sealed class HudModel
     {
-        public bool tavern, tactical, canAct;
+        public bool tavern, tactical, canAct, floor;
+        /// <summary>on one of the open-air boards</summary>
+        public bool outdoor;
         public string room, statusLine, heroName;
         public List<HeroVM> heroes = new List<HeroVM>();
         public List<TurnVM> turns = new List<TurnVM>();
@@ -88,28 +97,16 @@ namespace Aetherfall.UI
         public static string EconLabel(string econ) =>
             econ == "act" ? "Action" : econ == "bon" ? "Bonus Action" : econ == "rx" ? "Reaction" : "Free";
 
-        static readonly Dictionary<string, string> PoolLabel = new Dictionary<string, string>
-        {
-            { "maneuver_dice", "Maneuver d8" }, { "second_wind", "Second Wind" }, { "guile", "Guile" }, { "faith", "Channel Divinity" },
-            { "slots_1", "Level 1 slots" }, { "slots_2", "Level 2 slots" }, { "slots_3", "Level 3 slots" }, { "arcane_recovery", "Arcane Recovery" },
-            { "arcane_ward", "Arcane Ward" }, { "action_surge", "Action Surge" },
-        };
-        static readonly Dictionary<string, string> PoolKind = new Dictionary<string, string>
-        {
-            { "maneuver_dice", "die" }, { "guile", "spark" }, { "faith", "burst" }, { "slots_1", "slot" }, { "slots_2", "slot2" }, { "slots_3", "slot3" },
-        };
-        static readonly Dictionary<string, string> PoolUnit = new Dictionary<string, string>
-        {
-            { "maneuver_dice", "die" }, { "second_wind", "use" }, { "guile", "Guile" }, { "faith", "Faith" }, { "slots_1", "L1 slot" },
-            { "slots_2", "L2 slot" }, { "slots_3", "L3 slot" }, { "arcane_recovery", "use" }, { "action_surge", "use" },
-        };
+        static readonly Dictionary<string, string> PoolLabel = new Dictionary<string, string> { { "guile", "Guile" }, { "arcane_ward", "Arcane Ward" } };
+        static readonly Dictionary<string, string> PoolKind = new Dictionary<string, string> { { "guile", "spark" } };
+        static readonly Dictionary<string, string> PoolUnit = new Dictionary<string, string> { { "guile", "Guile" } };
         static readonly Dictionary<string, string> CondIcon = new Dictionary<string, string>
         {
             { "prone", "c_prone" }, { "burning", "c_fire" }, { "poisoned", "c_poison" }, { "blinded", "c_light" }, { "restrained", "c_bound" },
             { "frightened", "c_fear" }, { "stunned", "c_stun" }, { "stabilized", "c_bless" }, { "downed", "c_down" }, { "shade", "c_shade" },
             { "shocked", "c_stun" }, { "inspired_help", "c_bless" }, { "bleeding", "c_down" }, { "crippled", "c_slow" }, { "chilled", "c_slow" },
             { "turned", "c_fear" }, { "shielded", "c_guard" }, { "guiding_light", "c_light" }, { "glowing", "c_light" }, { "shadow_poise", "c_hidden" },
-            { "slowed", "c_slow" }, { "spirit_guardians", "c_bless" }, { "blessed", "c_bless" },
+            { "slowed", "c_slow" }, { "spirit_guardians", "c_bless" }, { "blessed", "c_bless" }, { "regen_suppressed", "c_fire" },
         };
 
         public static string Words(string id)
@@ -121,12 +118,15 @@ namespace Aetherfall.UI
 
         public static string Signed(int n) => (n >= 0 ? "+" : "−") + Math.Abs(n);
 
+        public static int TrimOf(Entity e) => e.kind == "pc" && e.faction == "party" ? e.tint ?? 0 : 0;
+
         public static string PortraitOf(Entity e)
         {
             if (e.id == "bramwell") return "hire_pc_fighter";
             if (e.id == "sera") return "hire_pc_cleric";
             if (e.kind == "npc") return "hire_" + e.asset;
             if (e.archetype != null) return e.archetype;
+            if (e.kind == "pc" && e.classKit != null) return HeroPortraits.KeyOf(e);
             if (e.asset == "en_skeleton_archer") return "crypt_longbowman";
             if (e.asset == "en_skeleton_warrior") return "bone_thrall";
             return e.classKit?.classId ?? e.id;
@@ -175,13 +175,61 @@ namespace Aetherfall.UI
         static string CostOf(AbilityDef d) => d.pools == null ? "" :
             string.Join(" · ", d.pools.Select(p => p.Value + " " + (PoolUnit.TryGetValue(p.Key, out var unit) ? unit : Words(p.Key))));
 
-        static List<string> BadgesOf(AbilityDef d, int range)
+        static int? SaveDcOf(Entity e, AbilityDef d)
+        {
+            if (e == null) return null;
+            if (d.id == "maneuver_trip" || d.id == "maneuver_push")
+                return 8 + Stats.Prof(e) + Stats.Mod(e, "STR") + (TalentRules.Has(e, "ftr_am_2") ? 2 : 0);
+            if (d.id == "grease") return Abils.SpellDC(e) + (TalentRules.Has(e, "wiz_am_1") ? 2 : 0);
+            if (d.spell) return Abils.SpellDC(e);
+            return null;
+        }
+
+        static string DescOf(Entity e, AbilityDef d, int range)
+        {
+            var text = d.desc.Replace("up to 6 tiles", "up to " + range + " tiles").Replace("within 5", "within " + range);
+            if (SaveDcOf(e, d) is int dc) text = Regex.Replace(text, @"DC \d+", "DC " + Str.Num(dc));
+            if (d.spell && e != null) text = Regex.Replace(text, @"attack \+\d+", "attack +" + Str.Num(Abils.SpellAttackBonus(e)));
+            if (e != null)
+            {
+                int k = Abils.Cantrip(e);
+                if (d.id == "fire_bolt")
+                {
+                    int b = TalentRules.Has(e, "wiz_em_1") ? 2 : 0;
+                    text = text.Replace("1d10 fire", $"{Str.Num(k)}d10{(b > 0 ? "+" + Str.Num(b) : "")} fire");
+                }
+                else if (d.id == "ray_of_frost" || d.id == "shocking_grasp")
+                {
+                    int b = TalentRules.Has(e, "wiz_em_1") ? 2 : 0;
+                    text = Regex.Replace(text, @"1d8 (cold|lightning)", $"{Str.Num(k)}d8{(b > 0 ? "+" + Str.Num(b) : "")} $1");
+                }
+                else if (d.id == "sacred_flame")
+                {
+                    int b = TalentRules.Has(e, "clr_am_1") ? 2 : 0;
+                    text = text.Replace("1d8 radiant", $"{Str.Num(k)}d8{(b > 0 ? "+" + Str.Num(b) : "")} radiant");
+                }
+                else if (d.id == "healing_word")
+                {
+                    int b = Stats.Mod(e, "WIS") + (TalentRules.Has(e, "clr_em_1") ? 2 : 0);
+                    text = text.Replace("1d4 + 3", b >= 0 ? $"1d4 + {Str.Num(b)}" : $"1d4 - {Str.Num(-b)}");
+                }
+                else if (d.id == "magic_missile" && TalentRules.Has(e, "wiz_am_2"))
+                    text = text.Replace("1d4+1", "1d4+2");
+            }
+            return text;
+        }
+
+        static List<string> BadgesOf(Entity e, AbilityDef d, int range)
         {
             var b = new List<string> { d.target == "self" ? "Self" : range <= 1 ? "Melee" : "Range " + range };
             if (d.shape != null) b.Add(d.shape == "square" ? $"{d.size}×{d.size} area" : "Radius " + d.size);
-            var save = Regex.Match(d.desc, @"\b(STR|DEX|CON|INT|WIS|CHA) save(?: \(DC (\d+)\))?");
-            if (save.Success) b.Add(save.Groups[1].Value + " save" + (save.Groups[2].Success ? " DC " + save.Groups[2].Value : ""));
-            if (d.spell) b.Add(d.slotted ? "Spell" : "Cantrip");
+            var save = Regex.Match(d.desc, @"\b(STR|DEX|CON|INT|WIS|CHA) save(?: \(?DC (\d+)\)?)?");
+            if (save.Success)
+            {
+                var dc = SaveDcOf(e, d);
+                b.Add(save.Groups[1].Value + " save" + (dc != null ? " DC " + Str.Num(dc.Value) : save.Groups[2].Success ? " DC " + save.Groups[2].Value : ""));
+            }
+            if (d.spell) b.Add(d.leveled ? "Spell" : "Cantrip");
             return b;
         }
 
@@ -196,14 +244,27 @@ namespace Aetherfall.UI
         {
             var prompts = new List<string>();
             void Add(string p) { if (p != null && !prompts.Contains(p)) prompts.Add(p); }
-            foreach (var e in s.entities.Values.Where(x => x.kind == "prop").OrderBy(x => Grid.Span(a.pos, x.pos)))
+            var candidates = new List<(Entity prop, string kind, int span)>();
+            foreach (var e in s.entities.Values)
             {
+                if (e.kind != "prop") continue;
                 var kind = StuntRules.PropKind(e);
-                if (!Los.HasLineOfSight(s, a.pos, e.pos)) continue;
-                if (e.tags.Contains("flippable") && Combat.DistTo(a, e) <= 1 && e.state != "flipped") Add("Flip the table");
-                if (kind == null || Combat.DistTo(a, e) > (kind == "rug" || kind == "shelf" ? 1 : 12)) continue;
-                Add(kind == "rug" ? "Pull rug" : kind == "shelf" ? "Tip shelf" : kind == "brazier" ? "Shoot brazier" : kind == "chandelier" ? "Drop chandelier" :
-                    kind == "barrel_oil" ? "Spill oil barrel" : kind == "barrel_water" ? "Break water barrel" : "Shoot keg");
+                bool flippable = e.tags.Contains("flippable") && e.state != "flipped" && Combat.DistTo(a, e) <= 1;
+                bool stunt = kind != null && Combat.DistTo(a, e) <= (kind == "rug" || kind == "shelf" ? 1 : 12);
+                if (flippable || stunt) candidates.Add((e, kind, Grid.Span(a.pos, e.pos)));
+            }
+            if (candidates.Count > 0)
+            {
+                candidates.Sort((x, y) => x.span != y.span ? x.span.CompareTo(y.span) : string.CompareOrdinal(x.prop.id, y.prop.id));
+                var opaque = Los.OpaqueTiles(s);
+                foreach (var (e, kind, _) in candidates)
+                {
+                    if (!Los.HasLineOfSight(s, a.pos, e.pos, opaque)) continue;
+                    if (e.tags.Contains("flippable") && Combat.DistTo(a, e) <= 1 && e.state != "flipped") Add("Flip the table");
+                    if (kind == null || Combat.DistTo(a, e) > (kind == "rug" || kind == "shelf" ? 1 : 12)) continue;
+                    Add(kind == "rug" ? "Pull rug" : kind == "shelf" ? "Tip shelf" : kind == "brazier" ? "Shoot brazier" : kind == "chandelier" ? "Drop chandelier" :
+                        kind == "barrel_oil" ? "Spill oil barrel" : kind == "barrel_water" ? "Break water barrel" : "Shoot keg");
+                }
             }
             if (s.searchedRooms == null || !s.searchedRooms.Get(Grid.RoomKeyAt(s.grid, a.pos)))
                 foreach (var p in SearchChips) Add(p);
@@ -217,7 +278,11 @@ namespace Aetherfall.UI
 
         public static HudModel Build(EngineState s, string selected, string room, string pending, string throwing)
         {
-            var model = new HudModel { room = room, tactical = s.mode == "tactical", tavern = s.grid.roomId == "t00_boar_and_bone" };
+            var model = new HudModel
+            {
+                room = room, tactical = s.mode == "tactical", tavern = s.grid.roomId == "t00_boar_and_bone",
+                floor = s.grid.roomId == "t00_act1_floor", outdoor = Aetherfall.Data.Zones.IsOutdoor(s),
+            };
             var tactical = model.tactical;
             var party = Party(s);
             var pcs = party.Where(x => x.kind == "pc").ToList();
@@ -229,9 +294,9 @@ namespace Aetherfall.UI
                 var index = pcs.IndexOf(x);
                 model.heroes.Add(new HeroVM
                 {
-                    id = x.id, name = x.name, level = x.classKit?.level ?? 1, portrait = PortraitOf(x), hp = x.hp ?? 0, maxHp = x.maxHp ?? 1,
+                    id = x.id, name = x.name, level = x.classKit?.level ?? 1, portrait = PortraitOf(x), trim = TrimOf(x), hp = x.hp ?? 0, maxHp = x.maxHp ?? 1,
                     ward = ward?.cur ?? 0, wardMax = ward?.max ?? 0, temp = x.tempHp ?? 0,
-                    pools = PoolsOf(x).Where(p => p.id == "maneuver_dice" || p.id == "guile" || p.id == "faith" || p.id.StartsWith("slots_", StringComparison.Ordinal)).ToList(),
+                    pools = PoolsOf(x).Where(p => p.id == "guile").ToList(), trauma = Trauma.Of(x),
                     conds = ConditionsOf(x), selected = x.id == selected, active = s.turn.active == x.id, isOut = Down(x), key = index < 0 ? 0 : index + 1,
                     cls = cls == x.name ? "" : cls, badge = x.hidden ? "hidden" : klass != null && klass != "monster" ? klass : "guest",
                     sub = Conditions.Has(x, "shade") ? "Shade" : x.deathSaves != null ? $"Death saves: {x.deathSaves.pass} passed, {x.deathSaves.fail} failed" : "",
@@ -245,7 +310,7 @@ namespace Aetherfall.UI
                     int hp = x.hp ?? 0, max = x.maxHp ?? 0;
                     model.turns.Add(new TurnVM
                     {
-                        id = x.id, name = x.disguised ? "Something" : x.name, portrait = PortraitOf(x), faction = x.faction, current = s.turn.active == x.id, lost = x.dead,
+                        id = x.id, name = x.disguised ? "Something" : x.name, portrait = PortraitOf(x), trim = TrimOf(x), faction = x.faction, current = s.turn.active == x.id, lost = x.dead,
                         hp = max > 0 ? Math.Max(0f, Math.Min(1f, (float)hp / max)) : 0,
                         hpText = x.faction == "party" ? $"{hp}/{max} HP" : hp <= 0 ? "Defeated" : hp < max / 2.0 ? "Bloodied" : hp < max ? "Wounded" : "Unhurt",
                         init = i.total, conds = ConditionsOf(x), unknown = x.disguised,
@@ -253,7 +318,8 @@ namespace Aetherfall.UI
                 }
             var active = s.turn.active != null ? s.E(s.turn.active) : null;
             var mine = s.turn.active == selected;
-            model.statusLine = tactical ? $"Round {s.round} · {(mine ? "Your turn" : (active?.name ?? "Initiative") + "'s turn")}" : "Exploration";
+            model.statusLine = tactical ? $"Round {s.round} · {(mine ? "Your turn" : (active?.name ?? "Initiative") + "'s turn")}"
+                : Waygate.Of(s)?.state == Waygate.Unsealed ? "The Waygate stands open" : "Exploration";
             model.points = pcs.Sum(x => Math.Max(0, Talents.PointsForLevel(x.classKit?.level ?? 1) - (x.talents?.Count ?? 0)));
             model.summary = Summary(s, party, room);
 
@@ -265,6 +331,8 @@ namespace Aetherfall.UI
             model.bar = Bar(s, e, tactical, mine, pending, throwing);
             return model;
         }
+
+        static string Feet(double units) => $"{Math.Round(units * 5)} ft";
 
         static BarVM Bar(EngineState s, Entity e, bool tactical, bool mine, string pending, string throwing)
         {
@@ -281,20 +349,34 @@ namespace Aetherfall.UI
             SlotVM Slot(string slotId, string name, string econ, string desc, string reason = null, bool on = false, string key = null, string icon = null, params string[] badges) =>
                 new SlotVM { id = slotId, icon = icon ?? slotId, name = name, econ = econ, cost = "", desc = desc, reason = reason, on = on, key = key, badges = badges.ToList() };
 
-            var abilities = Hotbar(e).Select((d, i) => new SlotVM
+            var wpn = Combat.WeaponOf(e);
+            bool rangedWpn = Combat.IsRanged(wpn);
+            string AbilityIcon(AbilityDef d) => d.id == "feinting_strike" ? (rangedWpn ? "pinning_arrow" : "sneak_attack") : d.id;
+
+            var abilities = Hotbar(e).Select((d, i) =>
             {
-                id = d.id, icon = d.id, name = d.name.Replace("Channel Divinity: ", ""), econ = EconOf(d), key = i < 8 ? (i + 2).ToString() : null, cost = CostOf(d),
-                badges = BadgesOf(d, Abils.Range(e, d.id)), desc = d.desc.Replace("up to 6 tiles", "up to " + Abils.Range(e, d.id) + " tiles"),
-                reason = shade || down || !myTurn ? Block() : Abils.Blocked(s, id, d), on = pending == "ability:" + d.id,
-                count = d.pools != null && d.pools.Count > 0 && kit.pools.Get(d.pools.Keys.First()) is Pool pool ? pool.cur.ToString() : null,
+                int rng = Abils.Range(e, d.id);
+                return new SlotVM
+                {
+                    id = d.id, icon = AbilityIcon(d), name = d.name.Replace("Channel Divinity: ", ""), econ = EconOf(d), key = i < 8 ? (i + 2).ToString() : null, cost = CostOf(d),
+                    badges = BadgesOf(e, d, rng), desc = DescOf(e, d, rng),
+                    reason = shade || down || !myTurn ? Block() : Abils.Blocked(s, id, d), on = pending == "ability:" + d.id,
+                    cooling = tactical ? Abils.CooldownLeft(e, d.id) : 0, cooldown = Abils.CooldownFor(e, d.id),
+                    count = d.pools != null && d.pools.Count > 0 && kit.pools.Get(d.pools.Keys.First()) is Pool pool ? pool.cur.ToString() : null,
+                };
             }).ToList();
-            var reactions = kit == null || kit.classId == "monster" ? new List<SlotVM>() : Abils.Of(e).Where(d => d.target == "reaction").Select(d => new SlotVM
+            var reactions = kit == null || kit.classId == "monster" ? new List<SlotVM>() : Abils.Of(e).Where(d => d.target == "reaction").Select(d =>
             {
-                id = d.id, icon = d.id, name = d.name, econ = "rx", cost = CostOf(d), badges = BadgesOf(d, Abils.Range(e, d.id)), desc = d.desc,
-                armed = kit.reactionsArmed.Get(d.id), reason = down ? e.name + " is down" : null,
+                int rng = Abils.Range(e, d.id);
+                return new SlotVM
+                {
+                    id = d.id, icon = d.id, name = d.name, econ = "rx", cost = CostOf(d), badges = BadgesOf(e, d, rng), desc = DescOf(e, d, rng),
+                    armed = kit.reactionsArmed.Get(d.id), reason = down ? e.name + " is down" : null,
+                    cooling = tactical ? Abils.CooldownLeft(e, d.id) : 0, cooldown = Abils.CooldownFor(e, d.id),
+                };
             }).ToList();
 
-            var torch = s.entities.Values.FirstOrDefault(x => x.light != null && x.faction == "party");
+            var torch = e.light != null && e.faction == "party" ? e : s.entities.Values.FirstOrDefault(x => x.light != null && x.faction == "party");
             var flasks = Props.StartingPouch().Keys.Select(item => new SlotVM
             {
                 id = item, icon = item, name = Props.ItemLabel(item), econ = "act", count = s.inventory.Get(item).ToString(), desc = "", cost = "",
@@ -310,7 +392,7 @@ namespace Aetherfall.UI
                 heroId = id, hero = e.name, sub = shade ? "Shade" : e.hp != null ? $"{e.hp}/{e.maxHp} HP" : "", tactical = tactical, mine = mine,
                 action = r?.action ?? 0, actionMax = Math.Max(1, r?.action ?? 0), bonus = r?.bonus ?? 0, reaction = e.surprised ? 0 : r?.reaction ?? 1,
                 attack = Slot("attack", "Weapon Attack", "act", "Strike with the weapon in hand. Click an enemy, or a barrel, to attack it.",
-                    Block(needAction), pending == "attack", "1", null, "Weapon"),
+                    Block(needAction), pending == "attack", "1", rangedWpn ? "pinning_arrow" : null, rangedWpn ? "Range " + Str.Num(wpn.range.Value) : "Weapon"),
                 actions = abilities.Where(a => a.econ == "act").ToList(),
                 bonusActions = abilities.Where(a => a.econ == "bon").ToList(),
                 free = abilities.Where(a => a.econ == "free" || a.econ == "rx").ToList(),
@@ -320,6 +402,10 @@ namespace Aetherfall.UI
                 spentBon = tactical && mine && (r?.bonus ?? 0) < 1,
                 spentRx = tactical && (e.surprised ? 0 : r?.reaction ?? 1) < 1,
             };
+            var leap = Feet(Jump.Range(e));
+            bar.bonusActions.Add(Slot(Jump.Id, "Jump", "bon",
+                $"Leap up to {leap} over chasms, traps and bad ground. Costs 10 ft of movement in a fight; free while exploring.",
+                shade || down || !myTurn ? Block() : Jump.Blocked(s, id), pending == "jump", "J", null, "Range " + leap));
             bar.common.Add(Slot("dash", "Dash", "act", "Double your movement this turn.", Block(onlyCombat ?? needAction)));
             bar.common.Add(Slot("disengage", "Disengage", "act", "Your movement no longer provokes opportunity attacks this turn.", Block(onlyCombat ?? needAction)));
             bar.common.Add(Slot("dodge", "Dodge", "act", "Attacks against you have disadvantage until your next turn.", Block(onlyCombat ?? needAction)));
@@ -330,21 +416,35 @@ namespace Aetherfall.UI
             bar.common.Add(throwSlot);
             bar.common.Add(Slot("stabilize", "Stabilize", "act", "Stop a downed ally next to you from dying (Medicine DC 10).",
                 Block(needAction), pending == "stabilize", null, null, "Melee"));
-            bar.common.Add(Slot("heal", "Heal Draught", "act", "Pour a healing draught into an adjacent ally, or drink it yourself.",
-                Block(needAction), pending == "heal", null, null, "Melee"));
-            if (shade) bar.common.Add(Slot("help", "Help", "free", "As a Shade: give an ally advantage on their next roll.", null, pending == "help"));
+            int draughts = s.stash.Get("healing_draught_item");
+            var healSlot = Slot("heal", "Heal Draught", "act", "Pour a Healing Draught from the party stash into an adjacent ally, or drink it yourself.",
+                Block(draughts < 1 ? "No Healing Draughts in stash" : needAction), pending == "heal", null, null, "Melee");
+            healSlot.count = draughts.ToString();
+            bar.common.Add(healSlot);
+            if (shade) bar.common.Add(Slot("help", "Help", "act", "As a Shade: give an ally within 6 tiles advantage on their next roll.",
+                !myTurn ? "Not your turn" : tactical && (r?.action ?? 0) < 1 ? "Already helped this turn" : null, pending == "help"));
 
             bar.turn.Add(Slot("hide", e.hidden ? "Stop Hiding" : "Hide", tactical && !e.hidden ? "act" : "free",
                 e.hidden ? "Step out of hiding." : "Slip out of sight. Works best in shadow, behind cover, away from watchers.", Block(), e.hidden, "H"));
             bar.turn.Add(Slot("group_hide", "Group Hide", "free", "Douse the torch, then every hero not in plain sight tries to hide.",
                 tactical ? "Exploring only. In combat each hero hides on their own turn" : Block(), false, "Shift+H"));
+            var torchBlock = torch == null ? "No torch" : tactical && (s.turn.active != torch.id || (s.turn.res.Get(torch.id)?.freeInteract ?? 0) < 1)
+                ? (s.turn.active != torch.id ? $"Not {torch.name}'s turn" : "No free interaction left") : null;
             bar.turn.Add(Slot("torch", torch == null ? "Torch" : torch.lightOff ? "Light Torch" : "Douse Torch", "free",
-                torch == null ? "Nobody is carrying a torch." : torch.name + "'s torch. Light helps you see, and helps them see you.", torch == null ? "No torch" : null));
+                torch == null ? "Nobody is carrying a torch." : torch.name + "'s torch. Light helps you see, and helps them see you.", torchBlock));
             bar.turn.Add(Slot("interact", "Interact", "free", "Loot a container or use a lever (free), or flip a table or push a prop (Action).", Block(), pending == "interact"));
             bar.turn.Add(Slot("delay", "Delay", "free", "Step back in the initiative order and act later this round.", Block(onlyCombat)));
-            bar.turn.Add(Slot("short_rest", "Short Rest", "free", "Catch your breath: short-rest pools refill and each hero may spend a Hit Die.", tactical ? "Not during combat" : null));
-            if (s.parley == null && Parley.Nearby(s, id).Count > 0)
-                bar.turn.Insert(0, Slot("parley", "Parley", "free", "Talk to the nearest available speaker. Shift-click a guard to attack instead.", Block(), false, null, "speech", "8 tiles", "Line of sight"));
+            var restWhy = Abils.ShortRestBlocked(s);
+            if (!string.IsNullOrEmpty(restWhy)) restWhy = char.ToUpperInvariant(restWhy[0]) + restWhy.Substring(1);
+            int restsLeft = Abils.ShortRestsLeft(s);
+            var shortRest = Slot("short_rest", "Short Rest", "free",
+                $"Catch your breath ({restsLeft}/{Abils.MaxShortRests} left): clears Trauma, refreshes short-rest pools, and heals each wounded hero. Leave to the tavern for a Long Rest.",
+                restWhy, false, null, null, $"{restsLeft}/{Abils.MaxShortRests} left");
+            shortRest.count = restsLeft.ToString();
+            bar.turn.Add(shortRest);
+            var speakers = s.parley == null ? Parley.Nearby(s, id) : null;
+            if (speakers != null && speakers.Count > 0)
+                bar.turn.Insert(0, Slot("parley", "Parley", "free", "Talk to the nearest available speaker. Shift-click a guard to attack instead.", Block(), false, null, "speech", Parley.RangeOf(speakers[0]) + " tiles", "Line of sight"));
 
             if (r != null && r.disengaged && tactical) bar.tags.Add(new TagVM { label = "Disengaged", tip = "Moving does not provoke this turn.", tone = "steel" });
             if (r != null && r.dodging && tactical) bar.tags.Add(new TagVM { label = "Dodging", tip = "Attacks against you have disadvantage.", tone = "steel" });
@@ -376,15 +476,21 @@ namespace Aetherfall.UI
             var all = s.entities.Values.ToList();
             var floor = s.grid.roomId == "t00_act1_floor";
             var boss = all.FirstOrDefault(e => e.archetype == "vaelen_ashcrown");
-            if (!floor && boss == null) return null;
+            var outdoor = Aetherfall.Data.Zones.IsOutdoor(s);
             string Status(Entity e) => e.dead ? "Fallen" : Conditions.Has(e, "shade") ? "Shade" : Conditions.Has(e, "downed") ? "Downed" : "Standing";
-            var defeat = party.Any(e => e.kind == "pc") && party.All(e => Status(e) != "Standing");
-            if (!defeat && !(boss != null && boss.dead && s.mode == "free_roam")) return null;
+            bool StillRollingDeathSaves(Entity e) => s.mode == "tactical" && Conditions.Has(e, "downed") && !Conditions.Has(e, "stabilized") && !e.dead && !Conditions.Has(e, "shade");
+            var defeat = party.Any(e => e.kind == "pc") && party.All(e => Status(e) != "Standing" && !StillRollingDeathSaves(e));
+            // out in the country or a practice room a fight can be lost, while victory belongs to the floor or boss trial
+            if (!defeat && !floor && !outdoor && boss == null) return null;
+            // a floor with a waygate is won by stepping through it, once the looting is done
+            var gate = floor ? Waygate.Of(s) : null;
+            var won = gate != null ? gate.state == Waygate.Entered : boss != null && boss.dead && s.mode == "free_roam";
+            if (!defeat && !won) return null;
             bool Relic(string id) => Items.Get(id) is Item item && item.consumable == null && item.rarity != "common";
             var held = party.Where(e => e.equipped != null).SelectMany(e => e.equipped.Values).Count(Relic);
             return new SummaryVM
             {
-                outcome = defeat ? "defeat" : "victory", room = floor ? "Act I · The Whispering Cellars" : room, seed = s.seed,
+                outcome = defeat ? "defeat" : "victory", actComplete = !defeat && gate != null, room = floor ? "Act I · The Whispering Cellars" : outdoor ? s.grid.name : room, seed = s.seed,
                 level = party.FirstOrDefault(e => e.kind == "pc")?.classKit?.level ?? 1, rounds = s.round, events = s.seq,
                 foes = all.Count(e => e.faction == "hostile" && e.dead),
                 relics = held + s.stash.Where(p => Relic(p.Key)).Sum(p => p.Value),

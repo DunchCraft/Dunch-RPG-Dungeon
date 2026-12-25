@@ -9,6 +9,7 @@ using System.Linq;
 using Aetherfall.Engine;
 using Aetherfall.UI;
 using Aetherfall.View;
+using Aetherfall.Data;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -233,7 +234,7 @@ namespace Aetherfall.Tests.PlayMode
             var windows = new (string name, Action open)[]
             {
                 ("guide", () => hud.Modals.Guide()), ("key", () => hud.Modals.Key()), ("lobby", () => hud.Modals.Lobby()),
-                ("boards", () => hud.Modals.Boards()), ("quest", () => hud.Modals.Quest()),
+                ("boards", () => hud.Modals.Boards()), ("quest", () => hud.Modals.Quest()), ("roster", () => hud.Modals.Ledger()),
             };
             foreach (var (name, open) in windows)
             {
@@ -398,7 +399,90 @@ namespace Aetherfall.Tests.PlayMode
             var lost = bar.Q(className: "trauma");
             Assert.That(lost.worldBound.width, Is.EqualTo(30).Within(1.5f));
             Assert.That(lost.worldBound.xMax, Is.EqualTo(bar.worldBound.xMax).Within(1.5f));
-            Assert.That(Root.Q(className: "rail-entry").Q(className: "trauma"), Is.Null, "no rule deals trauma yet");
+            Assert.That(Root.Q(className: "rail-entry").Q(className: "trauma"), Is.Null, "an unhurt party carries no trauma");
+        }
+
+        [UnityTest]
+        public IEnumerator CooldownsTraumaAndJumpShowOnTheHud([ValueSource(nameof(Sizes))] string size)
+        {
+            var suffix = size.Split('x')[0];
+            yield return Make(Room, size);
+            yield return Fight();
+            var id = board.Selected;
+            var hero = board.State.E(id);
+            var slot = hud.Model.bar.actions.Concat(hud.Model.bar.bonusActions).First(s => AbilityDefs.Get(s.id)?.cooldown > 0);
+            hero.classKit.cooldowns[slot.id] = 2;
+            hero.trauma = 3;
+            hero.hp = hero.maxHp - 4;
+            hud.Refresh();
+            yield return Settle();
+            Assert.That(Root.Q(className: "cooling"), Is.Not.Null, "a cooling slot is veiled");
+            Assert.That(Root.Query(className: "cooling-turns").ToList().Select(e => ((Label)e).text), Does.Contain("2T"));
+            Assert.That(Root.Q(className: "trauma"), Is.Not.Null, "the wound shows on the party card");
+
+            board.CommonAction("jump");
+            // across the view, so the arc is not hidden behind the jumper in the picture
+            float Across(Tile t) => Mathf.Abs(board.Rig.Camera.WorldToViewportPoint(new Vector3((float)(t.x + 0.5) * 2, 0, -(float)(t.y + 0.5) * 2)).x
+                - board.Rig.Camera.WorldToViewportPoint(board.Token(id).Position).x);
+            var spot = Enumerable.Range(0, 81).Select(i => new Tile(hero.pos.x + i % 9 - 4, hero.pos.y + i / 9 - 4))
+                .Where(t => Jump.Check(board.State, id, t) == null).OrderByDescending(Across).First();
+            board.Hover(new Ray(new Vector3((float)(spot.x + 0.5) * 2, 10, -(float)(spot.y + 0.5) * 2), Vector3.down));
+            board.Preview();
+            yield return Frames(6);
+            Assert.That(board.Hint, Does.Contain("Jump"));
+            var problems = new List<string>();
+            Fits(problems, "fight " + size);
+            yield return Capture("phase15a_jump_cooldown_trauma_" + suffix);
+
+            board.Click();
+            yield return Frames(120);
+            Assert.That(board.State.E(id).pos.Dist(spot), Is.LessThan(0.75), "the leap was made");
+            Assert.That(board.Token(id).Moving, Is.False, "and has landed");
+
+            hud.Pick(id);
+            hud.Tome.Open(TomeTab.Character);
+            yield return Settle();
+            Assert.That(Root.Q(className: "t-hpbar").Q(className: "trauma"), Is.Not.Null, "the tome's health bar shows the wound");
+            Fits(problems, "tome " + size);
+            yield return Capture("phase15a_tome_trauma_" + suffix);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        [UnityTest]
+        public IEnumerator ShiftClickWalksOverAndTalks()
+        {
+            yield return Make(Scenarios.Tavern, "1280x760");
+            var from = board.State.E(board.Selected).pos;
+            var npc = board.State.entities.Values.Where(e => e.kind == "npc" && e.faction == "neutral" && Parley.CanTalk(e))
+                .OrderByDescending(e => from.Dist(e.pos)).First();
+            PointAt(npc.pos);
+            board.Click(true);
+            yield return Frames(900);
+            Assert.That(board.State.parley?.npcId, Is.EqualTo(npc.id));
+        }
+
+        [UnityTest]
+        public IEnumerator ShiftClickOnAnEnemyAttacksIt()
+        {
+            yield return Make(Room, "1280x760");
+            yield return Fight();
+            var id = board.Selected;
+            var hero = board.State.E(id);
+            var foe = board.State.entities.Values.First(e => e.faction == "hostile" && !e.dead && e.kind != "prop");
+            foe.pos = new[] { new Tile(1, 0), new Tile(-1, 0), new Tile(0, 1), new Tile(0, -1) }
+                .Select(d => new Tile(hero.pos.x + d.x, hero.pos.y + d.y)).First(t => Pathfinding.CanStand(board.State, foe.id, t));
+            var seen = new List<EngineEvent>();
+            board.Fed += seen.AddRange;
+            PointAt(foe.pos);
+            board.Click(true);
+            yield return Frames(60);
+            Assert.That(seen.OfType<Ev.Attacked>().Any(a => a.attacker == id && a.target == foe.id), "the click was an attack, not a walk");
+        }
+
+        void PointAt(Tile at)
+        {
+            board.Hover(new Ray(new Vector3((float)(at.x + 0.5) * 2, 10, -(float)(at.y + 0.5) * 2), Vector3.down));
+            board.Preview();
         }
 
         // ---------------------------------------------------------------- pictures to look at
@@ -439,6 +523,173 @@ namespace Aetherfall.Tests.PlayMode
             var lit = picture.GetPixels32().Average(p => (p.r + p.g + p.b) / 3f);
             Object.DestroyImmediate(picture);
             Assert.That(lit, Is.InRange(3f, 200f), name + " is black or blown out");
+        }
+
+        [UnityTest]
+        public IEnumerator CaptureWaygate([ValueSource(nameof(Sizes))] string size)
+        {
+            var suffix = size.Split('x')[0];
+            yield return Make(Scenarios.Tavern, size);
+            var floor = Scenarios.Contract(new FloorOptions { seed = 731 });
+            var state = floor.state;
+            var gate = Waygate.Of(state);
+            var boss = state.entities.Values.Single(e => e.archetype == Waygate.Warden);
+            foreach (var id in state.entities.Values.Where(e => e.faction == "hostile" && e != boss).Select(e => e.id).ToList()) state.entities.Remove(id);
+            var places = new[] { (0, -2), (2, -2), (-1, -3), (3, -3) };
+            var heroes = Campaign.Members(state);
+            for (var i = 0; i < heroes.Count; i++) heroes[i].pos = new Tile(gate.pos.x + places[i].Item1, gate.pos.y + places[i].Item2);
+            boss.pos = new Tile(gate.pos.x - 3, gate.pos.y - 4);
+            var view = new Rect((float)gate.pos.x - 3, (float)gate.pos.y - 7, 9, 8);
+            // square on to the far wall, with the gate clear of the side panels
+            void Face()
+            {
+                board.Rig.Yaw = 0;
+                board.Rig.Zoom = 1.2f;
+                board.Rig.Look(new Vector3((float)(gate.pos.x + 1.5) * 2, 0, -(float)(gate.pos.y - 2) * 2));
+            }
+            board.Load(state, floor.dressing, floor.title, view);
+            Face();
+            yield return Frames(30);
+            yield return Capture("phase15c_waygate_sealed_" + suffix);
+
+            var fallen = board.State.Copy();
+            fallen.E(boss.id).dead = true;
+            fallen.E(boss.id).hp = 0;
+            board.Load(fallen, floor.dressing, floor.title, view);
+            Face();
+            board.Dispatch(new In.Roll { sides = 20, tag = "test" });
+            Assert.That(board.State.E(gate.id).state, Is.EqualTo(Waygate.Unsealed));
+            yield return Frames(150);
+            yield return Capture("phase15c_waygate_unsealed_" + suffix);
+        }
+
+        [UnityTest]
+        public IEnumerator CaptureChasmPassageAndTheRunUnderWay([ValueSource(nameof(Sizes))] string size)
+        {
+            var suffix = size.Split('x')[0];
+            yield return Make(Scenarios.Tavern, size);
+            var seed = 1;
+            while (!FloorBuilder.Build(seed).connections.Any(c => c.chasm != null && c.dir == "S")) seed++;
+            var passage = FloorBuilder.Build(seed).connections.First(c => c.chasm != null && c.dir == "S");
+            var floor = Scenarios.Contract(new FloorOptions { seed = seed });
+            var ledge = passage.corridor[0];
+            var rogue = floor.state.E("hero_2");
+            rogue.pos = ledge;
+            board.Load(floor.state, floor.dressing, floor.title, new Rect((float)ledge.x - 3, (float)ledge.y - 3, 7, 8));
+            board.Select(rogue.id);
+            board.Rig.Yaw = Mathf.PI / 5;
+            board.Rig.Zoom = 1.5f;
+            board.Rig.Look(new Vector3((float)(passage.corridor[1].x + 0.5) * 2, 0, -(float)(passage.corridor[1].y + 0.5) * 2));
+            board.CommonAction("jump");
+            var landing = passage.corridor[2];
+            board.Hover(new Ray(new Vector3((float)(landing.x + 0.5) * 2, 10, -(float)(landing.y + 0.5) * 2), Vector3.down));
+            board.Preview();
+            yield return Frames(30);
+            Assert.That(board.Hint, Does.Contain("Jump"));
+            yield return Capture("phase15c_chasm_gate_" + suffix);
+
+            var folder = Path.Combine(Application.temporaryCachePath, "run-window-" + suffix);
+            Directory.CreateDirectory(folder);
+            var run = Encounters.BuildFloorEncounter(FloorBuilder.Build(731), new FloorOptions { seed = 731 });
+            File.WriteAllText(Path.Combine(folder, SaveCodec.FileName), SaveCodec.Write(new SoloSave
+            {
+                guideSeen = true, carryover = Campaign.Extract(run), roster = Aetherfall.Data.Party.Default(), partyLevel = 1,
+                activeRun = new SavedRun { seed = 731, state = run, layout = FloorBuilder.Version },
+            }));
+            var solo = board.gameObject.AddComponent<SoloSaveManager>();
+            solo.Setup(board, hud, null, null, folder);
+            hud.solo = solo;
+            solo.Launch();
+            yield return Settle();
+            hud.Modals.Quest();
+            yield return Capture("phase15c_run_under_way_" + suffix);
+            var problems = new List<string>();
+            Fits(problems, "run under way " + size);
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            Object.DestroyImmediate(solo);
+            Directory.Delete(folder, true);
+        }
+
+        [UnityTest]
+        public IEnumerator HeroPortraitsAndTheRosterShowTheLookThatWasChosen()
+        {
+            yield return Make(Scenarios.Tavern, "1920x1080");
+            var hero = board.State.entities.Values.First(e => e.kind == "pc" && e.classKit != null);
+
+            var key = HeroPortraits.KeyOf(hero);
+            var mine = hud.Kit.Looks(key);
+            Assert.That(mine, Is.Not.Null, "a head shot of the hero's own body and gear");
+            Assert.That(hud.Kit.Looks(key), Is.SameAs(mine), "drawn once");
+            var pixels = mine.texture.GetPixels32();
+            Assert.That(pixels.Count(p => p.a > 200), Is.InRange(pixels.Length / 8, pixels.Length * 9 / 10), "a head and shoulders on a clear ground");
+
+            var helmed = hero.Copy();
+            helmed.equipped["helm"] = "bone_crown";
+            Assert.That(HeroPortraits.KeyOf(helmed), Is.Not.EqualTo(key), "new headgear is a new picture");
+            var booted = hero.Copy();
+            booted.equipped["boots"] = "stride";
+            Assert.That(HeroPortraits.KeyOf(booted), Is.EqualTo(key), "boots are not in a head shot");
+
+            hud.Modals.Roster("Roster Ledger", "Muster", Aetherfall.Data.Party.Of("fighter", "cleric"), (_, __) => { });
+            yield return Settle();
+            Assert.That(Q("roster-beard-0").ClassListContains("off"), Is.False);
+            Assert.That(Q("roster-beard-1").ClassListContains("off"), Is.True, "the cleric starts as a woman");
+            var miniature = Pixels(Q("roster-preview-0").resolvedStyle.backgroundImage.renderTexture);
+            Click(Q("roster-sex-0"));
+            Click(Q("roster-build-0"));
+            Click(Q("roster-hair-0"));
+            yield return Settle();
+            yield return Frames(30);
+            Assert.That(hud.Modals.Draft[0].look, Is.EqualTo("f-slender-1"));
+            Assert.That(hud.Modals.Draft[1].look, Is.Null, "an untouched hero keeps the class's own look");
+            Assert.That(Pixels(Q("roster-preview-0").resolvedStyle.backgroundImage.renderTexture), Is.Not.EqualTo(miniature), "the miniature follows");
+            yield return Capture("18b_roster_looks");
+            var problems = new List<string>();
+            Fits(problems, "roster");
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            hud.Modals.CloseAll();
+
+            yield return Fight();
+            yield return Capture("18b_hud_portraits");
+
+            // in the running game the elbows are eased after the animator has posed them
+            var body = Object.FindObjectsByType<ElbowEase>(FindObjectsInactive.Exclude).First().gameObject;
+            var animator = body.GetComponent<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var deepest = 0f;
+            animator.Play(AnimParams.CastBuff, 0, 0);
+            for (var i = 0; i < 90; i++)
+            {
+                yield return null;       // the transforms still hold the frame just drawn
+                var bend = body.GetComponent<ElbowEase>();
+                deepest = Mathf.Max(deepest, bend.Bend(true), bend.Bend(false));
+            }
+            Assert.That(deepest, Is.InRange(ElbowEase.From, ElbowEase.Most + 0.5f), "the casting arm bends, but not shut");
+            hud.Tome.Open(TomeTab.Inventory);
+            yield return Capture("18b_tome_hero");
+        }
+
+        [UnityTest]
+        public IEnumerator CaptureRoster([ValueSource(nameof(Sizes))] string size)
+        {
+            var suffix = size.Split('x')[0];
+            var problems = new List<string>();
+            yield return Make(Scenarios.Tavern, size);
+            var party = Aetherfall.Data.Party.Of("fighter", "fighter", "wizard", "wizard");
+            party[1].name = "Mira Stonehand";
+            party[3].tint = 3;
+            hud.Modals.Roster("Roster Ledger", "Muster", party, (_, __) => { });
+            yield return Capture("phase15b_roster_" + suffix);
+            Fits(problems, "roster of four");
+            foreach (var i in new[] { 0, 1, 2, 3 })
+                Assert.That(Q("roster-preview-" + i).resolvedStyle.backgroundImage.renderTexture, Is.Not.Null, "a miniature for slot " + i);
+
+            for (var i = 3; i > 0; i--) { Click(Q("roster-remove-" + i)); yield return Settle(); }
+            Assert.That(hud.Modals.Draft, Has.Count.EqualTo(1));
+            Assert.That(Q("roster-remove-0").ClassListContains("off"), Is.True, "a party is never empty");
+            yield return Capture("phase15b_roster_solo_" + suffix);
+            Fits(problems, "roster of one");
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 
         [UnityTest]

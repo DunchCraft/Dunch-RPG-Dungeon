@@ -41,6 +41,16 @@ python Tools/BlenderForge/run_forge.py catalog | sheet | verify
   Unity must cover the largest of them or the model is culled mid-swing.
 - Submeshes with `defaultHidden` are alternate states (`stateOf`), for example `Portal_Unsealed` on the Act II waygate.
 
+## Modular heroes (18B)
+
+`hero_parts.py` cuts the pack's characters into swappable parts, male and female (`-- --sex m,f`, both by default), in
+two builds, and writes `Art/Remastered/Heroes/<sex>/` (not part of `run_forge.py` or the catalog). Then run Unity menu
+`Aetherfall > Build Hero Wardrobes`, or `Capture Hero Wardrobes` for the contact sheets in `Builds/Screenshots`.
+
+After any change to the parts, run the EditMode tests: `HeroClippingTests` holds each look to the skin it showed when its
+pictures were last reviewed. Look at the new pictures, then copy the `*.measured.txt` figures from `Builds/Screenshots`
+into `Assets/_Aetherfall/Tests/EditMode/HeroClippingBaseline.txt`.
+
 ## Adding a model
 
 Create `generated/<asset_id>.py` with a `build(k)` function that ends in `k.finish(...)`, add the id to `IDS` in

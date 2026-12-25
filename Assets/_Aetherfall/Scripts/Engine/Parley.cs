@@ -29,6 +29,9 @@ namespace Aetherfall.Engine
     public static class Parley
     {
         public const int Range = 8;
+        /// <summary>out of doors a shout carries as far as a sentry can see</summary>
+        public const int OpenRange = 12;
+        public static int RangeOf(Entity n) => Bands.Of(n) != null ? OpenRange : Range;
 
         public static bool CanTalk(Entity n) =>
             n != null && !n.dead && !Conditions.IsOut(n) && !n.mindless && n.persona?.resolved == null &&
@@ -43,7 +46,7 @@ namespace Aetherfall.Engine
             var n = s.E(npcId);
             if (n == null || n.dead) return list;
             foreach (var e in s.entities.Values) // id order
-                if (e.faction == "party" && (e.kind == "pc" || e.kind == "npc") && !e.dead && !Conditions.IsOut(e) && Grid.Span(e.pos, n.pos) <= Range && Los.HasLineOfSight(s, e.pos, n.pos)) list.Add(e.id);
+                if (e.faction == "party" && (e.kind == "pc" || e.kind == "npc") && !e.dead && !Conditions.IsOut(e) && Grid.Span(e.pos, n.pos) <= RangeOf(n) && Los.HasLineOfSight(s, e.pos, n.pos)) list.Add(e.id);
             return list;
         }
 
@@ -53,7 +56,7 @@ namespace Aetherfall.Engine
             var list = new List<Entity>();
             if (a == null) return list;
             foreach (var n in s.entities.Values)
-                if (CanTalk(n) && !Bloodied(n) && !Fighting(n) && (n.persona?.patience ?? 1) > 0 && Grid.Span(a.pos, n.pos) <= Range && Los.HasLineOfSight(s, a.pos, n.pos)) list.Add(n);
+                if (CanTalk(n) && !Bloodied(n) && !Fighting(n) && (n.persona?.patience ?? 1) > 0 && Grid.Span(a.pos, n.pos) <= RangeOf(n) && Los.HasLineOfSight(s, a.pos, n.pos)) list.Add(n);
             return Sorting.Stable(list, (x, y) =>
             {
                 int c = Grid.Span(x.pos, a.pos) - Grid.Span(y.pos, a.pos);
@@ -67,7 +70,18 @@ namespace Aetherfall.Engine
             Entity n = s.E(npcId), h = s.E(heroId);
             var v = n?.persona;
             return s.mode == "free_roam" && s.parley == null && n != null && h != null && !h.hidden && n.faction == "hostile" && CanTalk(n) && Conditions.CanAct(h) && !Bloodied(n) && !Fighting(n)
-                   && v != null && !v.challenged && v.patience > 0 && (v.disposition == "wary" || v.disposition == "neutral") && Grid.Span(npcAt, heroAt) <= Range;
+                   && v != null && !v.challenged && v.patience > 0 && (v.disposition == "wary" || v.disposition == "neutral") && Grid.Span(npcAt, heroAt) <= RangeOf(n)
+                   && !Hailed(s, n);
+        }
+
+        /// <summary>One "Halt!" to a band: after someone of theirs has called it, the next trespass is a fight.</summary>
+        private static bool Hailed(EngineState s, Entity n)
+        {
+            var band = Bands.Of(n);
+            if (band == null) return false;
+            foreach (var e in s.entities.Values)
+                if (e.persona?.challenged == true && Bands.Of(e) == band) return true;
+            return false;
         }
 
         /// <summary>The dead wait on the living: when a mindless guard spots a hero, a willing talker who also sees the hero speaks for the garrison first.</summary>
@@ -106,6 +120,14 @@ namespace Aetherfall.Engine
         public static List<string> Followers(EngineState s, string leaderId)
         {
             var l = s.entities[leaderId];
+            // out of doors, whoever answers for a band answers for all of it
+            if (Bands.Of(l) is string band)
+            {
+                var all = new List<string>();
+                foreach (var e in s.entities.Values)
+                    if (e.id != leaderId && Entities.IsCreature(e) && e.faction == l.faction && !e.dead && Bands.Of(e) == band) all.Add(e.id);
+                return all;
+            }
             var room = Grid.RoomKeyAt(s.grid, l.pos);
             var mates = new List<Entity>();
             foreach (var e in s.entities.Values)
@@ -186,7 +208,7 @@ namespace Aetherfall.Engine
             if (Fighting(n)) { No("Already in combat—too late for words"); return; }
             if (s.mode == "tactical" && s.turn.active != entity) { No("Wait for your turn"); return; }
             var participants = Participants(s, target);
-            if (!participants.Contains(entity)) { No("Move within 8 tiles with line of sight"); return; }
+            if (!participants.Contains(entity)) { No($"Move within {Str.Num(RangeOf(n))} tiles with line of sight"); return; }
             var v = n.persona;
             sim.Emit(new Ev.ParleyStarted
             {
@@ -242,7 +264,7 @@ namespace Aetherfall.Engine
             var r = s.turn.res.Get(actor);
             bool read = approach == "read_intent";
             var cost = s.mode == "free_roam" ? "free" : (read || approach == "leave") && (r?.freeSpeech ?? 0) > 0 ? "freeSpeech" : "action";
-            var reason = !p.participants.Contains(actor) ? "Move within 8 tiles with line of sight to join this parley"
+            var reason = !p.participants.Contains(actor) ? $"Move within {Str.Num(RangeOf(n))} tiles with line of sight to join this parley"
                 : !Conditions.CanAct(a) ? "Unable to speak"
                 : s.mode == "tactical" && s.turn.active != actor ? "Wait for your turn"
                 : cost != "free" && (r == null || (cost == "freeSpeech" ? r.freeSpeech : r.action) == 0) ? "No action left this turn"
@@ -350,9 +372,12 @@ namespace Aetherfall.Engine
             {
                 var cause = approach == "provoke_fight" ? "parley turned to steel" : "parley broke down";
                 sim.Emit(new Ev.ParleyEnded { npcId = npcId, actor = actor, outcome = "combat" });
+                if (s.entities[npcId].faction == "neutral" && s.grid.roomId != "t00_boar_and_bone")
+                    sim.Emit(new Ev.FactionChanged { entity = npcId, faction = "hostile" });
                 sim.Emit(new Ev.AwarenessChanged { entity = npcId, awareness = "ALERT", cause = cause });
                 Awareness.ProcessNoise(sim, s.entities[npcId].pos, 5, cause);
                 if (s.mode == "free_roam") Turns.StartCombat(sim, cause, false);
+                else Turns.JoinLateComers(sim);
             }
             else if (p.lastOutcome == "resolved")
             {
@@ -370,6 +395,7 @@ namespace Aetherfall.Engine
                 Reveal(sim, s.entities[npcId], actor);
                 sim.Emit(new Ev.ParleyEnded { npcId = npcId, actor = actor, outcome = approach == "intimidate" ? "yielded" : "stood_down", secret = s.entities[npcId].persona?.secret });
                 Combat.CheckCombatOver(sim);
+                Trails.Offer(sim, sim.s.entities[npcId], actor); // a band from the open road may know a quiet way in
             }
         }
     }

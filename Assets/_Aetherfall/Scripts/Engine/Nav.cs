@@ -34,28 +34,39 @@ namespace Aetherfall.Engine
             new[] { 1, -1 }, new[] { 1, 1 }, new[] { -1, 1 }, new[] { -1, -1 },
         };
 
-        /// <summary>The fixed obstacles of this moment (doors, furniture), memoised.</summary>
+        private static ulong Mix(ulong h, ulong v) => unchecked((h ^ v) * 1099511628211UL);
+        private static ulong MixStr(ulong h, string s)
+        {
+            if (s == null) return Mix(h, 0);
+            for (int i = 0; i < s.Length; i++) h = unchecked((h ^ s[i]) * 1099511628211UL);
+            return Mix(h, 0xff);
+        }
+
+        /// <summary>The fixed obstacles of this moment (doors, furniture), memoised via zero-allocation 64-bit FNV-1a signature.</summary>
         public static Nav Of(EngineState s)
         {
             var g = s.grid;
-            var sig = new StringBuilder();
+            ulong sig = 14695981039346656037UL;
+            sig = Mix(Mix(sig, (ulong)g.w), (ulong)g.h);
             foreach (var kv in g.edges)
-                if (!Grid.EdgePassable(kv.Value)) sig.Append(kv.Key).Append(';');
-            sig.Append('|');
+                if (!Grid.EdgePassable(kv.Value)) sig = MixStr(sig, kv.Key);
+            sig = Mix(sig, 0x7f7f);
+            foreach (var e in s.entities.Values)
+                if (e.kind == "prop" && e.blocks)
+                {
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.pos.x)));
+                    sig = Mix(sig, unchecked((ulong)BitConverter.DoubleToInt64Bits(e.pos.y)));
+                    sig = Mix(sig, (ulong)((e.size?.w ?? 1) * 1024 + (e.size?.h ?? 1)));
+                }
+            var bucket = g.Cache.navFast;
+            if (bucket.TryGetValue(sig, out var nav)) return nav;
             var props = new List<Tile>();
             foreach (var e in s.entities.Values)
                 if (e.kind == "prop" && e.blocks)
-                    foreach (var t in Entities.Footprint(e))
-                    {
-                        props.Add(t);
-                        sig.Append(Str.Num(t.x)).Append(',').Append(Str.Num(t.y)).Append(';');
-                    }
-            var key = sig.ToString();
-            var bucket = g.Cache.nav;
-            if (bucket.TryGetValue(key, out var nav)) return nav;
+                    foreach (var t in Entities.Footprint(e)) props.Add(t);
             nav = Build(g, props);
             if (bucket.Count > 64) bucket.Clear();
-            bucket[key] = nav;
+            bucket[sig] = nav;
             return nav;
         }
 
@@ -79,6 +90,14 @@ namespace Aetherfall.Engine
                 int x = int.Parse(parts[0]), y = int.Parse(parts[1]), i = y * g.w + x;
                 if (x >= 0 && y >= 0 && i < n) (parts[2] == "E" ? nav.wallE : nav.wallS)[i] = true;
             }
+            if (g.heights != null && g.heights.Length >= n)
+                for (int y = 0; y < g.h; y++)
+                    for (int x = 0; x < g.w; x++)
+                    {
+                        int i = y * g.w + x, h0 = g.heights[i];
+                        if (x + 1 < g.w && Math.Abs(h0 - g.heights[i + 1]) >= Grid.CliffStepCm) nav.wallE[i] = true;
+                        if (y + 1 < g.h && Math.Abs(h0 - g.heights[i + g.w]) >= Grid.CliffStepCm) nav.wallS[i] = true;
+                    }
             nav.nx = g.w * 2 - 1;
             nav.ny = g.h * 2 - 1;
             nav.links = new byte[nav.nx * nav.ny];
@@ -166,17 +185,32 @@ namespace Aetherfall.Engine
             return m;
         }
 
+        [ThreadStatic] private static double[] cutScratch;
+
         /// <summary>Movement cost of a straight walk: its length, twice over inside rubble and water.</summary>
         public static double LineCost(Nav n, Tile a, Tile b)
         {
             double dx = b.x - a.x, dy = b.y - a.y, len = Math.Sqrt(dx * dx + dy * dy);
             if (!n.rough || len == 0) return len;
-            var ts = new List<double> { 0, 1 };
-            Cuts(ts, a.x, dx);
-            Cuts(ts, a.y, dy);
-            ts.Sort();
+            var ts = cutScratch ?? (cutScratch = new double[64]);
+            int count = 2;
+            ts[0] = 0; ts[1] = 1;
+            count = Cuts(ref ts, count, a.x, dx);
+            count = Cuts(ref ts, count, a.y, dy);
+            if (ts != cutScratch) cutScratch = ts;
+            if (count <= 12)
+            {
+                for (int i = 1; i < count; i++)
+                {
+                    double v = ts[i];
+                    int j = i - 1;
+                    while (j >= 0 && ts[j] > v) { ts[j + 1] = ts[j]; j--; }
+                    ts[j + 1] = v;
+                }
+            }
+            else Array.Sort(ts, 0, count);
             double cost = 0;
-            for (int i = 1; i < ts.Count; i++)
+            for (int i = 1; i < count; i++)
             {
                 double t = (ts[i - 1] + ts[i]) / 2;
                 int x = (int)Math.Floor(a.x + dx * t + 0.5), y = (int)Math.Floor(a.y + dy * t + 0.5);
@@ -184,15 +218,20 @@ namespace Aetherfall.Engine
             }
             return cost;
         }
-        private static void Cuts(List<double> ts, double p, double d)
+        private static int Cuts(ref double[] ts, int count, double p, double d)
         {
-            if (d == 0) return;
+            if (d == 0) return count;
             double lo = Math.Min(p, p + d), hi = Math.Max(p, p + d);
             for (double k = Math.Ceiling(lo - 0.5) + 0.5; k < hi; k++)
             {
                 double t = (k - p) / d;
-                if (t > 0 && t < 1) ts.Add(t);
+                if (t > 0 && t < 1)
+                {
+                    if (count == ts.Length) Array.Resize(ref ts, ts.Length * 2);
+                    ts[count++] = t;
+                }
             }
+            return count;
         }
     }
 }

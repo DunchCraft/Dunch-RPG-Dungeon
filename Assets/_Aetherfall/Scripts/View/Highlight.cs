@@ -18,6 +18,7 @@ namespace Aetherfall.View
         /// <summary>Glowing areas.</summary>
         public readonly Material Additive;
         public readonly Material Rim;
+        public readonly Shader TerrainShader;
 
         public TabletopMaterials(TabletopAssets assets)
         {
@@ -27,6 +28,7 @@ namespace Aetherfall.View
             Additive = new Material(assets.overlay) { name = "Overlay (additive)" };
             Additive.SetFloat("_DstBlend", (float)BlendMode.One);
             Rim = new Material(assets.rim) { name = "Rim" };
+            TerrainShader = assets.terrain != null ? assets.terrain : Shader.Find("Aetherfall/OutdoorTerrain");
         }
 
         public static Color Colour(Tone tone)
@@ -91,9 +93,18 @@ namespace Aetherfall.View
         void Build()
         {
             built = true;
+            var assembler = source.GetComponentInChildren<ModularHeroAssembler>(true);
+            var wardrobe = assembler?.Wardrobe;
             foreach (var r in source.GetComponentsInChildren<Renderer>(true))
             {
                 if (r.name == "rim") continue;
+                if (wardrobe != null && r is SkinnedMeshRenderer smr)
+                {
+                    bool inactiveWardrobePart = false;
+                    for (int i = 0; i < wardrobe.Count; i++)
+                        if (wardrobe[i] == smr) { inactiveWardrobePart = true; break; }
+                    if (inactiveWardrobePart) continue;
+                }
                 Mesh mesh;
                 Renderer ghost;
                 if (r is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
